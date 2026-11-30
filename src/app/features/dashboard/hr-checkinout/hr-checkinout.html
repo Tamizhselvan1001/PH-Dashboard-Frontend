@@ -1,0 +1,209 @@
+<div class="checkinout-page">
+  <!-- Header Row -->
+  <div class="page-header">
+    <div>
+      <h2 class="page-title">Employee Check In/Out List</h2>
+      <p class="page-subtitle mb-0">Track daily check in/out timings and statuses.</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <button
+        type="button"
+        class="btn-ph-solid"
+        (click)="exportExcel()"
+        [disabled]="exportingExcel || !allRecords.length"
+      >
+        <i class="bi bi-download me-1"></i>
+        {{ exportingExcel ? 'Exporting...' : 'Export Excel' }}
+      </button>
+      <button
+        type="button"
+        class="btn-outline-export"
+        (click)="exportCSV()"
+        [disabled]="exportingCsv || !allRecords.length"
+      >
+        <i class="bi bi-download me-1"></i>
+        {{ exportingCsv ? 'Exporting...' : 'Export CSV' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Error Alert -->
+  @if (errorMsg) {
+    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center" role="alert">
+      <i class="bi bi-exclamation-triangle-fill me-2"></i>
+      <span>{{ errorMsg }}</span>
+      <button type="button" class="btn-close ms-auto" (click)="errorMsg = ''" aria-label="Close"></button>
+    </div>
+  }
+
+  <!-- Filters Card -->
+  <div class="dash-card mb-3">
+    <div class="row g-2 align-items-end">
+      <div class="col-lg-3 col-md-6">
+        <label for="filterEmployee" class="form-label filter-label">Employee</label>
+        <select
+          id="filterEmployee"
+          class="form-select form-select-sm"
+          [(ngModel)]="selectedEmployee"
+        >
+          <option value="">All Employees</option>
+          @for (emp of employees; track emp.emp_id) {
+            <option [value]="emp.emp_id">{{ emp.emp_id }} - {{ emp.name }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="col-lg-2 col-md-3 col-6">
+        <label for="filterFrom" class="form-label filter-label">From Date</label>
+        <input
+          id="filterFrom"
+          type="date"
+          class="form-control form-control-sm"
+          [(ngModel)]="fromDate"
+        />
+      </div>
+
+      <div class="col-lg-2 col-md-3 col-6">
+        <label for="filterTo" class="form-label filter-label">To Date</label>
+        <input
+          id="filterTo"
+          type="date"
+          class="form-control form-control-sm"
+          [(ngModel)]="toDate"
+        />
+      </div>
+
+      <div class="col-lg-2 col-md-4 col-6">
+        <label for="filterMonth" class="form-label filter-label">Month</label>
+        <select
+          id="filterMonth"
+          class="form-select form-select-sm"
+          [(ngModel)]="selectedMonth"
+        >
+          <option value="">Select</option>
+          @for (m of months; track m.value) {
+            <option [ngValue]="m.value">{{ m.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="col-lg-1 col-md-4 col-6">
+        <label for="filterYear" class="form-label filter-label">Year</label>
+        <select
+          id="filterYear"
+          class="form-select form-select-sm"
+          [(ngModel)]="selectedYear"
+        >
+          <option value="">Select</option>
+          @for (y of years; track y) {
+            <option [ngValue]="y">{{ y }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="col-lg-2 col-md-4 d-flex gap-2">
+        <button type="button" class="btn-ph-solid btn-sm flex-fill" (click)="loadLogs()" [disabled]="loading">
+          Apply
+        </button>
+        <button type="button" class="btn-reset btn-sm flex-fill" (click)="resetFilters()" [disabled]="loading">
+          Reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Records Table Card -->
+  <div class="dash-card p-0 overflow-hidden">
+    <div class="records-header">
+      <span class="fw-semibold small">Records Found:</span>
+      <span class="logs-badge">{{ totalCount }} logs</span>
+    </div>
+
+    @if (loading) {
+      <div class="text-center py-5">
+        <div class="spinner-border text-ph-primary" role="status"></div>
+        <p class="mt-2 mb-0 text-muted small">Loading Check In/Out Logs...</p>
+      </div>
+    } @else if (!allRecords.length) {
+      <div class="text-center py-5 text-muted">
+        <i class="bi bi-clock-history fs-2"></i>
+        <p class="mt-2 mb-0">No check in/out logs found.</p>
+      </div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 logs-table">
+          <thead>
+            <tr>
+              <th>EMPLOYEE</th>
+              <th>DATE</th>
+              <th>STATUS</th>
+              <th>IN TIME</th>
+              <th>OUT TIME</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of pagedRecords; track $index) {
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="emp-avatar">{{ getInitials(row.employee) }}</span>
+                    <span class="fw-medium">{{ row.employee }}</span>
+                  </div>
+                </td>
+                <td class="text-muted">{{ row.date }}</td>
+                <td>
+                  <span class="status-present">{{ row.status }}</span>
+                </td>
+                <td class="fw-medium">{{ row.in_time }}</td>
+                <td class="text-muted">{{ row.out_time }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination Footer -->
+      <div class="pagination-footer">
+        <div class="d-flex align-items-center gap-2">
+          <span class="small text-muted">Items per page:</span>
+          <select
+            class="form-select form-select-sm page-size-select"
+            [(ngModel)]="pageSize"
+            (change)="onPageSizeChange()"
+            aria-label="Items per page"
+          >
+            @for (size of pageSizeOptions; track size) {
+              <option [ngValue]="size">{{ size }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="d-flex align-items-center gap-3">
+          <span class="small text-muted">
+            {{ rangeStart }} &ndash; {{ rangeEnd }} of {{ totalCount }}
+          </span>
+          <div class="d-flex gap-1">
+            <button
+              type="button"
+              class="page-arrow-btn"
+              (click)="prevPage()"
+              [disabled]="currentPage <= 1"
+              aria-label="Previous page"
+            >
+              <i class="bi bi-chevron-left"></i>
+            </button>
+            <button
+              type="button"
+              class="page-arrow-btn"
+              (click)="nextPage()"
+              [disabled]="currentPage >= totalPages"
+              aria-label="Next page"
+            >
+              <i class="bi bi-chevron-right"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</div>

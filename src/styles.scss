@@ -1,0 +1,138 @@
+/* ==========================================================
+   PH-Dashboard Global Design Tokens & Base Styles
+   Color palette sourced from: https://phonlineventures.com/
+   ========================================================== */
+
+// ── Bootstrap variable overrides (must come BEFORE @import bootstrap) ──
+$primary:   #6a2a7f;
+$secondary: #b2328b;
+$dark:      #1a1a2e;
+$light:     #f8f9fa;
+
+// ── Bootstrap import (using @import; @use is incompatible with Bootstrap 5 SCSS) ──
+// sass-deprecation: silence @import warning until Bootstrap 6 supports @use
+// stylelint-disable-next-line scss/at-rule-no-unknown
+@import 'bootstrap/scss/bootstrap';
+
+// ── CSS Custom Properties (Design Tokens) ──
+:root {
+  // Brand colors
+  --ph-primary:              #6a2a7f;    // Deep purple (main brand)
+  --ph-primary-dark:         #55206a;    // Darker shade for hover
+  --ph-primary-light:        #9a4db8;    // Lighter purple
+  --ph-secondary:            #b2328b;    // Magenta pink
+  --ph-secondary-dark:       #96256f;    // Darker magenta hover
+  --ph-accent:               #e06bbf;    // Soft pink accent
+
+  // Gradients
+  --ph-gradient-primary:     linear-gradient(135deg, #6a2a7f 0%, #b2328b 100%);
+  --ph-gradient-soft:        linear-gradient(360deg, #9a4db8 0%, #e06bbf 100%);
+  --ph-gradient-soft-bg:     linear-gradient(90deg, #f6dfff 0%, #ffffff 50%, #f6dfff 100%);
+  --ph-gradient-glass:       linear-gradient(135deg, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.4));
+
+  // Backgrounds
+  --ph-bg-body:              #f8f9fa;    // Page background
+  --ph-bg-surface:           #ffffff;    // Card / panel surface
+  --ph-bg-soft:              #f6dfff;    // Very light purple tint
+  --ph-bg-nav:               #ffffff;    // Navbar background
+
+  // Text colors
+  --ph-text-primary:         #1a1a2e;    // Deep navy (headings, body)
+  --ph-text-secondary:       #4a4a6a;    // Muted bluish-purple text
+  --ph-text-accent:          #6a2a7f;    // Accent / link text
+  --ph-text-muted:           #94a3b8;    // Muted gray text
+  --ph-text-on-primary:      #ffffff;    // Text on colored buttons / headers
+
+  // Borders
+  --ph-border-color:         #e9ecef;
+  --ph-border-focus:         rgba(106, 42, 127, 0.4);
+
+  // Shadows
+  --ph-shadow-sm:            0 1px 2px rgba(0, 0, 0, 0.05);
+  --ph-shadow-md:            0 4px 12px rgba(0, 0, 0, 0.08);
+  --ph-shadow-soft:          0 10px 30px rgba(0, 0, 0, 0.05);
+  --ph-shadow-hover:         0 20px 40px rgba(106, 42, 127, 0.2);
+  --ph-shadow-primary:       0 4px 15px rgba(106, 42, 127, 0.3);
+
+  // Border radius
+  --ph-radius-sm:            0.375rem;
+  --ph-radius-md:            0.5rem;
+  --ph-radius-lg:            0.75rem;
+  --ph-radius-xl:            1rem;
+  --ph-radius-pill:          50rem;
+
+  // Typography
+  --ph-font-heading:         'Outfit', 'Segoe UI', system-ui, sans-serif;
+  --ph-font-body:            'Inter', 'Segoe UI', system-ui, sans-serif;
+  --ph-font-size-sm:         0.875rem;
+  --ph-font-size-base:       1rem;
+  --ph-font-size-lg:         1.125rem;
+
+  // Transitions
+  --ph-transition:           0.2s ease-in-out;
+  --ph-transition-slow:      0.4s ease-in-out;
+}
+
+// ── Base Styles ──
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background-color: var(--ph-bg-body);
+  color: var(--ph-text-primary);
+  font-family: var(--ph-font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--ph-font-heading);
+  color: var(--ph-text-primary);
+}
+
+a {
+  color: var(--ph-text-accent);
+  text-decoration: none;
+  transition: color var(--ph-transition);
+
+  &:hover {
+    color: var(--ph-primary-dark);
+  }
+}
+
+// ── Utility Classes ──
+.cursor-pointer { cursor: pointer; }
+
+// Primary gradient background
+.bg-ph-gradient {
+  background: var(--ph-gradient-primary);
+  color: var(--ph-text-on-primary);
+}
+
+// Soft background tint
+.bg-ph-soft {
+  background: var(--ph-gradient-soft-bg);
+}
+
+// Primary text
+.text-ph-primary { color: var(--ph-primary); }
+.text-ph-secondary { color: var(--ph-secondary); }
+.text-ph-muted { color: var(--ph-text-muted); }
+
+// Shadow utilities
+.shadow-ph-sm    { box-shadow: var(--ph-shadow-sm); }
+.shadow-ph-md    { box-shadow: var(--ph-shadow-md); }
+.shadow-ph-soft  { box-shadow: var(--ph-shadow-soft); }
+
+// Card surface override
+.card-ph {
+  background-color: var(--ph-bg-surface);
+  border: 1px solid var(--ph-border-color);
+  border-radius: var(--ph-radius-lg);
+  box-shadow: var(--ph-shadow-soft);
+  transition: box-shadow var(--ph-transition-slow);
+
+  &:hover {
+    box-shadow: var(--ph-shadow-hover);
+  }
+}

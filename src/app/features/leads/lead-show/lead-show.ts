@@ -1,0 +1,458 @@
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
+import { LeadsService } from '../../../services/leads.service';
+import { HrAdminService } from '../../../services/admin.service';
+
+@Component({
+  selector: 'app-lead-show',
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterModule],
+  templateUrl: './lead-show.html',
+  styleUrls: ['./lead-show.scss'],
+})
+export class LeadShowComponent implements OnInit {
+  activeTab: 'live' | 'followup' = 'live';
+
+  loading = true;
+  saving = false;
+  exporting = false;
+  errorMsg = '';
+  successMsg = '';
+
+  // Filters
+  search = '';
+  selectedSource = '';
+  selectedSubSource = '';
+  leadDate = '';
+  selectedEmployee = '';
+  selectedCallStatus = '';
+  selectedConvStatus = '';
+  sortBy = '-created_at';
+
+  // Pagination
+  page = 1;
+  pageSize = 20;
+  totalCount = 0;
+  totalPages = 1;
+
+  leads: any[] = [];
+  employees: any[] = [];
+  uniqueSources: string[] = [];
+
+  selectedLeadIds = new Set<number>();
+
+  callStatusOptions = [
+    'Pending',
+    'Connected',
+    'Not Connected',
+    'RNR',
+    'Busy',
+    'Switched Off',
+    'Follow-up Required',
+    'Not Interested',
+  ];
+
+  conversionStatusOptions = [
+    'New',
+    'In Progress',
+    'Follow-up',
+    'Converted',
+    'Paid',
+    'Not Interested',
+    'Lost',
+  ];
+
+  // View / Edit Modals
+  viewLead: any = null;
+  editLead: any = null;
+  editForm: any = {};
+
+  // Assign / Batch Assign Modal
+  showAssignModal = false;
+  assignMode: 'selected' | 'batch' = 'selected';
+  assignEmpId = '';
+  assignNotes = '';
+  batchCount = 50;
+  batchEmpIds = new Set<string>();
+
+  // Export Preview Modal
+  showExportPreview = false;
+  exportPreviewFormat: 'xlsx' | 'csv' = 'xlsx';
+  exportPreviewRows: any[] = [];
+  loadingExportPreview = false;
+
+  // Request New Leads Modal
+  showRequestModal = false;
+  requestCount = 50;
+  requestNotes = '';
+  requestingLeads = false;
+  myRequests: any[] = [];
+
+  constructor(
+    private leadsService: LeadsService,
+    private adminService: HrAdminService,
+    private cdr: ChangeDetectorRef
+  ) {}
+
+  ngOnInit(): void {
+    this.loadInitial();
+  }
+
+  private buildFilterParams(): any {
+    const p: any = {
+      my_leads: 'true',
+      tab: this.activeTab,
+      page: this.page,
+      page_size: this.pageSize,
+      sort_by: this.sortBy,
+    };
+    if (this.search.trim()) p.search = this.search.trim();
+    if (this.selectedSource) p.source = this.selectedSource;
+    if (this.selectedSubSource.trim()) p.sub_source = this.selectedSubSource.trim();
+    if (this.leadDate) p.lead_date = this.leadDate;
+    if (this.selectedEmployee) p.employee = this.selectedEmployee;
+    if (this.selectedCallStatus) p.call_status = this.selectedCallStatus;
+    if (this.selectedConvStatus) p.conversion_status = this.selectedConvStatus;
+    return p;
+  }
+
+  loadInitial(): void {
+    this.loading = true;
+    this.errorMsg = '';
+    this.cdr.markForCheck();
+
+    forkJoin({
+      leads: this.leadsService.getLeads(this.buildFilterParams()),
+      sources: this.leadsService.getSources().pipe(catchError(() => of([]))),
+      employees: this.adminService.getEmployees().pipe(catchError(() => of([]))),
+      requests: this.leadsService.getLeadRequests().pipe(catchError(() => of([]))),
+    }).subscribe({
+      next: ({ leads, sources, employees, requests }) => {
+        this.applyLeadsRes(leads);
+        this.uniqueSources = Array.from(new Set((sources || []).map((s: any) => s.name)));
+        this.employees = Array.isArray(employees)
+          ? employees
+          : employees?.results || employees?.data || [];
+        this.myRequests = Array.isArray(requests) ? requests : [];
+        this.loading = false;
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.loading = false;
+        this.errorMsg = err?.error?.detail || 'Failed to load leads.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  loadLeads(): void {
+    this.loading = true;
+    this.errorMsg = '';
+    this.cdr.markForCheck();
+
+    this.leadsService.getLeads(this.buildFilterParams()).subscribe({
+      next: (res) => {
+        this.applyLeadsRes(res);
+        this.loading = false;
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.loading = false;
+        this.errorMsg = err?.error?.detail || 'Failed to load leads.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  private applyLeadsRes(res: any): void {
+    this.leads = res?.results || [];
+    this.totalCount = res?.count ?? this.leads.length;
+    this.page = res?.page ?? 1;
+    this.totalPages = res?.total_pages ?? 1;
+  }
+
+  switchTab(tab: 'live' | 'followup'): void {
+    this.activeTab = tab;
+    this.page = 1;
+    this.selectedLeadIds.clear();
+    this.loadLeads();
+  }
+
+  applyFilters(): void {
+    this.page = 1;
+    this.loadLeads();
+  }
+
+  resetFilters(): void {
+    this.search = '';
+    this.selectedSource = '';
+    this.selectedSubSource = '';
+    this.leadDate = '';
+    this.selectedEmployee = '';
+    this.selectedCallStatus = '';
+    this.selectedConvStatus = '';
+    this.page = 1;
+    this.loadLeads();
+  }
+
+  toggleSort(field: string): void {
+    this.sortBy = this.sortBy === field ? `-${field}` : field;
+    this.loadLeads();
+  }
+
+  changePage(newPage: number): void {
+    if (newPage < 1 || newPage > this.totalPages) return;
+    this.page = newPage;
+    this.loadLeads();
+  }
+
+  // ── Selection ───────────────────────────────────────────────────────
+  toggleSelectAll(event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    if (checked) {
+      this.leads.forEach((l) => this.selectedLeadIds.add(l.id));
+    } else {
+      this.leads.forEach((l) => this.selectedLeadIds.delete(l.id));
+    }
+  }
+
+  toggleSelectOne(id: number): void {
+    if (this.selectedLeadIds.has(id)) {
+      this.selectedLeadIds.delete(id);
+    } else {
+      this.selectedLeadIds.add(id);
+    }
+  }
+
+  get allVisibleSelected(): boolean {
+    return this.leads.length > 0 && this.leads.every((l) => this.selectedLeadIds.has(l.id));
+  }
+
+  // ── View & Edit Modals ──────────────────────────────────────────────
+  openView(lead: any): void {
+    this.viewLead = lead;
+    this.cdr.markForCheck();
+  }
+
+  openEdit(lead: any): void {
+    this.editLead = lead;
+    this.editForm = {
+      customer_name: lead.customer_name,
+      email: lead.email || '',
+      call_status: lead.call_status,
+      conversion_status: lead.conversion_status,
+      follow_up_date: lead.follow_up_date || '',
+      comments: lead.comments || '',
+    };
+    this.cdr.markForCheck();
+  }
+
+  saveEdit(): void {
+    if (!this.editLead) return;
+    this.saving = true;
+    this.errorMsg = '';
+    this.successMsg = '';
+    this.cdr.markForCheck();
+
+    const payload = {
+      ...this.editForm,
+      email: this.editForm.email?.trim() || null,
+      follow_up_date: this.editForm.follow_up_date || null,
+    };
+
+    this.leadsService.updateLead(this.editLead.id, payload).subscribe({
+      next: (res) => {
+        this.saving = false;
+        this.editLead = null;
+        this.successMsg = res?.detail || 'Lead updated.';
+        this.cdr.markForCheck();
+        this.loadLeads();
+      },
+      error: (err) => {
+        this.saving = false;
+        this.errorMsg = err?.error?.detail || 'Failed to update lead.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  // ── Assign / Batch Assign ───────────────────────────────────────────
+  openAssignSelected(leadId?: number): void {
+    if (leadId) {
+      this.selectedLeadIds.clear();
+      this.selectedLeadIds.add(leadId);
+    }
+    this.assignMode = 'selected';
+    this.assignEmpId = '';
+    this.assignNotes = '';
+    this.showAssignModal = true;
+    this.cdr.markForCheck();
+  }
+
+  openBatchAssign(): void {
+    this.assignMode = 'batch';
+    this.batchCount = 50;
+    this.batchEmpIds.clear();
+    this.assignNotes = '';
+    this.showAssignModal = true;
+    this.cdr.markForCheck();
+  }
+
+  toggleBatchEmployee(empId: string): void {
+    if (this.batchEmpIds.has(empId)) {
+      this.batchEmpIds.delete(empId);
+    } else {
+      this.batchEmpIds.add(empId);
+    }
+  }
+
+  confirmAssign(): void {
+    this.saving = true;
+    this.errorMsg = '';
+    this.successMsg = '';
+    this.cdr.markForCheck();
+
+    const payload =
+      this.assignMode === 'selected'
+        ? {
+            lead_ids: Array.from(this.selectedLeadIds),
+            emp_id: this.assignEmpId,
+            notes: this.assignNotes.trim(),
+          }
+        : {
+            batch_count: this.batchCount,
+            emp_ids: Array.from(this.batchEmpIds),
+            notes: this.assignNotes.trim(),
+          };
+
+    this.leadsService.assignLeads(payload).subscribe({
+      next: (res) => {
+        this.saving = false;
+        this.showAssignModal = false;
+        this.selectedLeadIds.clear();
+        this.successMsg = res?.detail || 'Leads assigned successfully!';
+        this.cdr.markForCheck();
+        this.loadLeads();
+      },
+      error: (err) => {
+        this.saving = false;
+        this.showAssignModal = false;
+        this.errorMsg = err?.error?.detail || 'Assignment failed.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  // ── Export with Preview ─────────────────────────────────────────────
+  openExportPreview(format: 'xlsx' | 'csv'): void {
+    this.exportPreviewFormat = format;
+    this.showExportPreview = true;
+    this.loadingExportPreview = true;
+    this.exportPreviewRows = [];
+    this.cdr.markForCheck();
+
+    const previewParams = { ...this.buildFilterParams(), page: 1, page_size: 200 };
+    this.leadsService.getLeads(previewParams).subscribe({
+      next: (res) => {
+        this.exportPreviewRows = res?.results || [];
+        this.loadingExportPreview = false;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.exportPreviewRows = this.leads;
+        this.loadingExportPreview = false;
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  confirmExport(): void {
+    this.exportData(this.exportPreviewFormat);
+  }
+
+  exportData(format: 'xlsx' | 'csv'): void {
+    this.exporting = true;
+    this.errorMsg = '';
+    this.cdr.markForCheck();
+    this.leadsService.exportLeads(this.buildFilterParams(), format).subscribe({
+      next: (blob) => {
+        this.exporting = false;
+        this.showExportPreview = false;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `leads_export.${format}`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.exporting = false;
+        this.showExportPreview = false;
+        this.errorMsg = 'Export failed.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  get hasPendingLeadRequest(): boolean {
+    return this.myRequests.some((r) => r.status === 'pending');
+  }
+
+  openRequestModal(): void {
+    this.requestCount = 50;
+    this.requestNotes = '';
+    this.showRequestModal = true;
+    this.cdr.markForCheck();
+  }
+
+  submitLeadRequest(): void {
+    this.requestingLeads = true;
+    this.errorMsg = '';
+    this.successMsg = '';
+    this.cdr.markForCheck();
+
+    this.leadsService
+      .requestNewLeads({
+        requested_count: this.requestCount,
+        notes: this.requestNotes.trim(),
+      })
+      .subscribe({
+        next: (res) => {
+          this.requestingLeads = false;
+          this.showRequestModal = false;
+          this.successMsg = res?.detail || 'New leads request submitted!';
+          if (res?.request) {
+            this.myRequests = [res.request, ...this.myRequests];
+          }
+          this.cdr.markForCheck();
+        },
+        error: (err) => {
+          this.requestingLeads = false;
+          this.showRequestModal = false;
+          this.errorMsg = err?.error?.detail || 'Failed to submit lead request.';
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  getConvBadgeClass(status: string): string {
+    if (status === 'Converted' || status === 'Paid') return 'badge-green';
+    if (status === 'Follow-up' || status === 'In Progress') return 'badge-amber';
+    if (status === 'Not Interested' || status === 'Lost') return 'badge-red';
+    return 'badge-purple';
+  }
+
+  getCallBadgeClass(status: string): string {
+    if (status === 'Connected' || status === 'Converted') return 'badge-green';
+    if (status === 'Follow-up Required' || status === 'RNR' || status === 'Busy') return 'badge-amber';
+    if (status === 'Not Interested' || status === 'Switched Off' || status === 'Not Connected') {
+      return 'badge-red';
+    }
+    return 'badge-neutral';
+  }
+}

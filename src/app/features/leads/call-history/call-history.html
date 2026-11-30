@@ -1,0 +1,274 @@
+<div class="call-history-page">
+  <!-- Header -->
+  <div class="page-header">
+    <div>
+      <h2 class="page-title">Call History</h2>
+      <p class="page-subtitle mb-0">
+        Log telecaller calls, comments, and follow-up schedules
+      </p>
+    </div>
+
+    <button type="button" class="btn-ph-solid btn-sm" (click)="openAddModal()">
+      <i class="bi bi-telephone-plus me-1"></i>Log New Call
+    </button>
+  </div>
+
+  <!-- Alerts -->
+  @if (errorMsg) {
+    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center" role="alert">
+      <i class="bi bi-exclamation-triangle-fill me-2"></i>
+      <span>{{ errorMsg }}</span>
+      <button type="button" class="btn-close ms-auto" (click)="errorMsg = ''" aria-label="Close"></button>
+    </div>
+  }
+  @if (successMsg) {
+    <div class="alert alert-success alert-dismissible fade show d-flex align-items-center" role="alert">
+      <i class="bi bi-check-circle-fill me-2"></i>
+      <span>{{ successMsg }}</span>
+      <button type="button" class="btn-close ms-auto" (click)="successMsg = ''" aria-label="Close"></button>
+    </div>
+  }
+
+  <!-- Filters Card -->
+  <div class="dash-card mb-3">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label filter-label">SEARCH (NAME / PHONE / ID)</label>
+        <input
+          type="text"
+          class="form-control form-control-sm"
+          placeholder="Search..."
+          [(ngModel)]="search"
+          (keyup.enter)="applyFilters()"
+        />
+      </div>
+
+      <div class="col-6 col-md-2">
+        <label class="form-label filter-label">CALL STATUS</label>
+        <select class="form-select form-select-sm" [(ngModel)]="selectedCallStatus">
+          <option value="">All Statuses</option>
+          @for (cs of callStatusOptions; track cs) {
+            <option [value]="cs">{{ cs }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="col-6 col-md-2">
+        <label class="form-label filter-label">EMPLOYEE</label>
+        <select class="form-select form-select-sm" [(ngModel)]="selectedEmployee">
+          <option value="">All Employees</option>
+          @for (emp of employees; track emp.emp_id) {
+            <option [value]="emp.emp_id">{{ emp.emp_id }} - {{ emp.name }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="col-6 col-md-2">
+        <label class="form-label filter-label">CALL DATE</label>
+        <input type="date" class="form-control form-control-sm" [(ngModel)]="callDate" />
+      </div>
+
+      <div class="col-6 col-md-2">
+        <label class="form-label filter-label">FOLLOW-UP DATE</label>
+        <input type="date" class="form-control form-control-sm" [(ngModel)]="followUpDate" />
+      </div>
+
+      <div class="col-md-1 d-flex gap-1">
+        <button type="button" class="btn-ph-solid btn-sm flex-fill" (click)="applyFilters()" [disabled]="loading">
+          Go
+        </button>
+        <button type="button" class="btn btn-light btn-sm" (click)="resetFilters()" [disabled]="loading" title="Reset">
+          <i class="bi bi-arrow-counterclockwise"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Call Records Table -->
+  <div class="dash-card p-0 overflow-hidden">
+    <div class="records-header">
+      <span class="fw-semibold small">Total Call Records: <strong>{{ totalCount }}</strong></span>
+      <span class="small text-muted">Page {{ page }} of {{ totalPages }}</span>
+    </div>
+
+    @if (loading) {
+      <div class="text-center py-5">
+        <div class="spinner-border text-ph-primary" role="status"></div>
+      </div>
+    } @else if (!calls.length) {
+      <div class="text-center py-5 text-muted">
+        <i class="bi bi-telephone-x fs-2"></i>
+        <p class="mt-2 mb-0">No call records found.</p>
+      </div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 calls-table">
+          <thead>
+            <tr>
+              <th>Call ID</th>
+              <th>Lead ID</th>
+              <th>Customer (Name / Number / Mail)</th>
+              <th>Source / Sub Source</th>
+              <th>Special Date</th>
+              <th>Lead Date</th>
+              <th>Call Status</th>
+              <th>Follow-up</th>
+              <th>Comments</th>
+              <th>Employee &amp; Call Time</th>
+              <th class="text-end">Timeline</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of calls; track c.id) {
+              <tr>
+                <td class="fw-semibold text-ph-primary small">{{ c.call_id }}</td>
+                <td class="small fw-medium">{{ c.lead_code }}</td>
+                <td>
+                  <div class="fw-semibold">{{ c.customer_name }}</div>
+                  <div class="small text-muted">{{ c.mobile_number }}</div>
+                  @if (c.email) {
+                    <div class="x-small text-muted">{{ c.email }}</div>
+                  }
+                </td>
+                <td class="small">
+                  <div>{{ c.source_name || '—' }}</div>
+                  @if (c.sub_source) {
+                    <small class="text-muted">{{ c.sub_source }}</small>
+                  }
+                </td>
+                <td class="small">{{ c.special_date || '—' }}</td>
+                <td class="small">{{ c.lead_date || '—' }}</td>
+                <td>
+                  <span class="status-pill" [ngClass]="getStatusBadgeClass(c.call_status)">
+                    {{ c.call_status }}
+                  </span>
+                </td>
+                <td class="small">{{ c.follow_up_date || '—' }}</td>
+                <td class="small text-muted" style="max-width: 200px; white-space: normal;">
+                  {{ c.call_comments || '—' }}
+                </td>
+                <td class="small">
+                  @if (c.employee_name) {
+                    <div class="fw-medium">{{ c.employee_name }}</div>
+                  }
+                  <small class="text-muted">{{ c.call_date }} {{ c.call_time }}</small>
+                </td>
+                <td class="text-end">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    (click)="openLeadTimeline(c.lead, c.lead_code + ' - ' + c.customer_name)"
+                    title="View all calls for this lead"
+                  >
+                    <i class="bi bi-clock-history"></i>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination-footer">
+        <span class="small text-muted">Showing {{ calls.length }} of {{ totalCount }}</span>
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" class="btn btn-sm btn-light" (click)="changePage(page - 1)" [disabled]="page <= 1">
+            <i class="bi bi-chevron-left"></i>
+          </button>
+          <span class="small">{{ page }} / {{ totalPages }}</span>
+          <button type="button" class="btn btn-sm btn-light" (click)="changePage(page + 1)" [disabled]="page >= totalPages">
+            <i class="bi bi-chevron-right"></i>
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- ADD CALL MODAL -->
+  @if (showAddModal) {
+    <div class="modal-backdrop-custom" (click)="showAddModal = false">
+      <div class="modal-dialog-custom" (click)="$event.stopPropagation()">
+        <div class="modal-header-custom">
+          <h6 class="mb-0 fw-bold">
+            <i class="bi bi-telephone-plus text-ph-primary me-2"></i>Log Call Record
+          </h6>
+          <button type="button" class="btn-close" (click)="showAddModal = false" aria-label="Close"></button>
+        </div>
+        <div class="modal-body-custom">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Select Lead *</label>
+              <select class="form-select form-select-sm" [(ngModel)]="newCallLeadId">
+                @for (l of availableLeads; track l.id) {
+                  <option [ngValue]="l.id">
+                    {{ l.lead_id }} — {{ l.customer_name }} ({{ l.mobile_number }})
+                  </option>
+                }
+              </select>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Call Status *</label>
+              <select class="form-select form-select-sm" [(ngModel)]="newCallStatus">
+                @for (cs of callStatusOptions; track cs) {
+                  <option [value]="cs">{{ cs }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Follow-up Date</label>
+              <input type="date" class="form-control form-control-sm" [(ngModel)]="newFollowUpDate" />
+            </div>
+
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Call Comments</label>
+              <textarea class="form-control form-control-sm" rows="3" placeholder="Conversation summary..." [(ngModel)]="newCallComments"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer-custom">
+          <button type="button" class="btn btn-light btn-sm" (click)="showAddModal = false">Cancel</button>
+          <button type="button" class="btn-ph-solid btn-sm" (click)="submitCall()" [disabled]="saving || !newCallLeadId">
+            {{ saving ? 'Saving...' : 'Save Call Record' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- LEAD CALL TIMELINE MODAL -->
+  @if (showTimelineModal) {
+    <div class="modal-backdrop-custom" (click)="showTimelineModal = false">
+      <div class="modal-dialog-custom" (click)="$event.stopPropagation()">
+        <div class="modal-header-custom">
+          <h6 class="mb-0 fw-bold">Call Timeline — {{ timelineLeadLabel }}</h6>
+          <button type="button" class="btn-close" (click)="showTimelineModal = false" aria-label="Close"></button>
+        </div>
+        <div class="modal-body-custom" style="max-height: 420px; overflow-y: auto;">
+          @if (loadingTimeline) {
+            <div class="text-center py-4"><div class="spinner-border spinner-border-sm text-ph-primary"></div></div>
+          } @else if (!timelineCalls.length) {
+            <div class="text-center py-4 text-muted small">No calls recorded for this lead.</div>
+          } @else {
+            @for (tc of timelineCalls; track tc.id) {
+              <div class="timeline-item">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="fw-semibold small">{{ tc.call_id }} &bull; {{ tc.call_date }} {{ tc.call_time }}</span>
+                  <span class="status-pill" [ngClass]="getStatusBadgeClass(tc.call_status)">{{ tc.call_status }}</span>
+                </div>
+                <div class="small text-muted">{{ tc.call_comments || 'No comments' }}</div>
+                @if (tc.follow_up_date) {
+                  <div class="x-small text-ph-primary mt-1">Follow-up: {{ tc.follow_up_date }}</div>
+                }
+              </div>
+            }
+          }
+        </div>
+        <div class="modal-footer-custom">
+          <button type="button" class="btn btn-light btn-sm" (click)="showTimelineModal = false">Close</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

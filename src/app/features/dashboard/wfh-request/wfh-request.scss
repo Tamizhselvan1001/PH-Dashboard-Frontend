@@ -1,0 +1,128 @@
+.feature-page {
+  color: var(--ph-text-primary);
+}
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.page-title {
+  font-family: var(--ph-font-heading);
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.page-subtitle {
+  font-size: 0.85rem;
+  color: var(--ph-text-secondary);
+}
+
+.btn-refresh {
+  background: #fff;
+  border: 1px solid var(--ph-border-color);
+  border-radius: var(--ph-radius-md);
+  padding: 0.42rem 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ph-text-primary);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: var(--ph-primary);
+    color: var(--ph-primary);
+  }
+}
+
+.dash-card {
+  background: var(--ph-bg-surface);
+  border: 1px solid var(--ph-border-color);
+  border-radius: var(--ph-radius-lg);
+  padding: 1.25rem;
+  box-shadow: var(--ph-shadow-soft);
+}
+
+.eyebrow-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--ph-primary);
+  text-transform: uppercase;
+}
+
+.card-heading {
+  font-family: var(--ph-font-heading);
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.btn-ph-solid {
+  background: var(--ph-gradient-primary);
+  color: #fff;
+  border: none;
+  border-radius: var(--ph-radius-md);
+  padding: 0.65rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--ph-shadow-primary);
+
+  &:hover:not(:disabled) {
+    opacity: 0.92;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.count-pill {
+  background: #f3e8ff;
+  color: var(--ph-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+}
+
+.status-pill {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+
+  &.status-pending {
+    background: #fef3c7;
+    color: #b45309;
+  }
+
+  &.status-approved {
+    background: #dcfce7;
+    color: #15803d;
+  }
+
+  &.status-rejected {
+    background: #fee2e2;
+    color: #b91c1c;
+  }
+}
+
+.empty-state {
+  text-align: center;
+  padding: 2.5rem 1rem;
+}
+
+.table thead th {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ph-text-secondary);
+  border-bottom-width: 1px;
+}

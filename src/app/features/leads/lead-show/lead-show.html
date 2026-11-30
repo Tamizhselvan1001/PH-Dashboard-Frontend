@@ -1,0 +1,565 @@
+<div class="lead-show-page">
+  <!-- Header -->
+  <div class="page-header">
+    <div>
+      <h2 class="page-title">Telecaller Workbench</h2>
+      <p class="page-subtitle mb-0">
+        Work on Live New Uploaded leads and scheduled Follow-up calls
+      </p>
+    </div>
+
+    <div class="d-flex gap-2 flex-wrap">
+      <button
+        type="button"
+        class="btn-ph-solid btn-sm"
+        (click)="openRequestModal()"
+      >
+        <i class="bi bi-send-plus me-1"></i>
+        {{ hasPendingLeadRequest ? 'Request Pending' : 'Request New Leads' }}
+      </button>
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-success"
+        (click)="openExportPreview('xlsx')"
+        [disabled]="exporting || !leads.length"
+      >
+        <i class="bi bi-file-earmark-spreadsheet me-1"></i>Excel
+      </button>
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-secondary"
+        (click)="openExportPreview('csv')"
+        [disabled]="exporting || !leads.length"
+      >
+        <i class="bi bi-filetype-csv me-1"></i>CSV
+      </button>
+    </div>
+  </div>
+
+  <!-- Alerts -->
+  @if (errorMsg) {
+    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center" role="alert">
+      <i class="bi bi-exclamation-triangle-fill me-2"></i>
+      <span>{{ errorMsg }}</span>
+      <button type="button" class="btn-close ms-auto" (click)="errorMsg = ''" aria-label="Close"></button>
+    </div>
+  }
+  @if (successMsg) {
+    <div class="alert alert-success alert-dismissible fade show d-flex align-items-center" role="alert">
+      <i class="bi bi-check-circle-fill me-2"></i>
+      <span>{{ successMsg }}</span>
+      <button type="button" class="btn-close ms-auto" (click)="successMsg = ''" aria-label="Close"></button>
+    </div>
+  }
+
+  <!-- Two Workbench Tabs -->
+  <div class="tab-bar mb-3">
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeTab === 'live'"
+      (click)="switchTab('live')"
+    >
+      <i class="bi bi-lightning-charge me-1"></i>Live / New Uploaded
+    </button>
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeTab === 'followup'"
+      (click)="switchTab('followup')"
+    >
+      <i class="bi bi-calendar-check me-1"></i>Follow-up
+    </button>
+  </div>
+
+  <!-- Filters Card -->
+  <div class="dash-card mb-3">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label filter-label">SEARCH (NAME / MOBILE / ID)</label>
+        <input
+          type="text"
+          class="form-control form-control-sm"
+          placeholder="Search..."
+          [(ngModel)]="search"
+          (keyup.enter)="applyFilters()"
+        />
+      </div>
+
+      <div class="col-6 col-md-2">
+        <label class="form-label filter-label">SOURCE</label>
+        <select class="form-select form-select-sm" [(ngModel)]="selectedSource">
+          <option value="">All Sources</option>
+          @for (s of uniqueSources; track s) {
+            <option [value]="s">{{ s }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="col-6 col-md-2">
+        <label class="form-label filter-label">LEAD DATE</label>
+        <input type="date" class="form-control form-control-sm" [(ngModel)]="leadDate" />
+      </div>
+
+      <div class="col-md-5 d-flex gap-2">
+        <select class="form-select form-select-sm" [(ngModel)]="selectedCallStatus" aria-label="Call status">
+          <option value="">All Call Status</option>
+          @for (cs of callStatusOptions; track cs) {
+            <option [value]="cs">{{ cs }}</option>
+          }
+        </select>
+        <select class="form-select form-select-sm" [(ngModel)]="selectedConvStatus" aria-label="Conversion status">
+          <option value="">All Conversion</option>
+          @for (cv of conversionStatusOptions; track cv) {
+            <option [value]="cv">{{ cv }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="col-12 d-flex justify-content-end gap-2 mt-2">
+        <button type="button" class="btn-ph-solid btn-sm" (click)="applyFilters()" [disabled]="loading">
+          <i class="bi bi-funnel-fill me-1"></i>Apply Filters
+        </button>
+        <button type="button" class="btn btn-light btn-sm" (click)="resetFilters()" [disabled]="loading">
+          Reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table Card -->
+  <div class="dash-card p-0 overflow-hidden">
+    <div class="records-header">
+      <span class="fw-semibold small">Total Leads: <strong>{{ totalCount }}</strong></span>
+      <span class="small text-muted">Page {{ page }} of {{ totalPages }}</span>
+    </div>
+
+    @if (loading) {
+      <div class="text-center py-5">
+        <div class="spinner-border text-ph-primary" role="status"></div>
+      </div>
+    } @else if (!leads.length) {
+      <div class="text-center py-5 text-muted">
+        <i class="bi bi-inbox fs-2"></i>
+        <p class="mt-2 mb-0">No leads found matching your filters.</p>
+      </div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 leads-table">
+          <thead>
+            <tr>
+              <th class="sortable" (click)="toggleSort('lead_id')">Lead ID</th>
+              <th class="sortable" (click)="toggleSort('customer_name')">Customer</th>
+              <th>Mobile</th>
+              <th>Source / Sub</th>
+              <th class="sortable" (click)="toggleSort('lead_date')">Lead Date</th>
+              <th class="sortable" (click)="toggleSort('call_status')">Call Status</th>
+              <th class="sortable" (click)="toggleSort('follow_up_date')">Follow-up</th>
+              <th class="sortable" (click)="toggleSort('conversion_status')">Conversion</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (lead of leads; track lead.id) {
+              <tr>
+                <td class="fw-semibold text-ph-primary small">{{ lead.lead_id }}</td>
+                <td>
+                  <div class="fw-semibold">{{ lead.customer_name }}</div>
+                  @if (lead.email) {
+                    <small class="text-muted">{{ lead.email }}</small>
+                  }
+                </td>
+                <td class="small">{{ lead.mobile_number }}</td>
+                <td class="small">
+                  <div>{{ lead.source_name }}</div>
+                  @if (lead.sub_source) {
+                    <small class="text-muted">{{ lead.sub_source }}</small>
+                  }
+                </td>
+                <td class="small">{{ lead.lead_date }}</td>
+                <td>
+                  <span class="status-pill" [ngClass]="getCallBadgeClass(lead.call_status)">
+                    {{ lead.call_status }}
+                  </span>
+                </td>
+                <td class="small">{{ lead.follow_up_date || '—' }}</td>
+                <td>
+                  <span class="status-pill" [ngClass]="getConvBadgeClass(lead.conversion_status)">
+                    {{ lead.conversion_status }}
+                  </span>
+                </td>
+                <td class="text-end">
+                  <a
+                    [routerLink]="['/dashboard/call-history']"
+                    [queryParams]="{ lead: lead.id }"
+                    class="btn btn-sm btn-outline-success me-1"
+                    title="Log / View Call History"
+                  >
+                    <i class="bi bi-telephone"></i>
+                  </a>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary me-1"
+                    (click)="openView(lead)"
+                    title="View details"
+                  >
+                    <i class="bi bi-eye"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-primary"
+                    (click)="openEdit(lead)"
+                    title="Edit lead"
+                  >
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="pagination-footer">
+        <div class="d-flex align-items-center gap-2">
+          <span class="small text-muted">Per page:</span>
+          <select
+            class="form-select form-select-sm"
+            style="width: auto;"
+            [(ngModel)]="pageSize"
+            (change)="applyFilters()"
+          >
+            <option [ngValue]="10">10</option>
+            <option [ngValue]="20">20</option>
+            <option [ngValue]="50">50</option>
+            <option [ngValue]="100">100</option>
+          </select>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+          <button
+            type="button"
+            class="btn btn-sm btn-light"
+            (click)="changePage(page - 1)"
+            [disabled]="page <= 1"
+          >
+            <i class="bi bi-chevron-left"></i>
+          </button>
+          <span class="small">{{ page }} / {{ totalPages }}</span>
+          <button
+            type="button"
+            class="btn btn-sm btn-light"
+            (click)="changePage(page + 1)"
+            [disabled]="page >= totalPages"
+          >
+            <i class="bi bi-chevron-right"></i>
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- VIEW LEAD MODAL -->
+  @if (viewLead) {
+    <div class="modal-backdrop-custom" (click)="viewLead = null">
+      <div class="modal-dialog-custom" (click)="$event.stopPropagation()">
+        <div class="modal-header-custom">
+          <h6 class="mb-0 fw-bold">{{ viewLead.lead_id }} — {{ viewLead.customer_name }}</h6>
+          <button type="button" class="btn-close" (click)="viewLead = null" aria-label="Close"></button>
+        </div>
+        <div class="modal-body-custom small">
+          <div class="row g-2">
+            <div class="col-6"><strong>Mobile:</strong> {{ viewLead.mobile_number }}</div>
+            <div class="col-6"><strong>Email:</strong> {{ viewLead.email || '—' }}</div>
+            <div class="col-6"><strong>Source:</strong> {{ viewLead.source_name }}</div>
+            <div class="col-6"><strong>Sub Source:</strong> {{ viewLead.sub_source || '—' }}</div>
+            <div class="col-6"><strong>Lead Date:</strong> {{ viewLead.lead_date }}</div>
+            <div class="col-6"><strong>Special Date:</strong> {{ viewLead.special_date || '—' }}</div>
+            <div class="col-6"><strong>Call Status:</strong> {{ viewLead.call_status }}</div>
+            <div class="col-6"><strong>Conversion:</strong> {{ viewLead.conversion_status }}</div>
+            <div class="col-6"><strong>Follow-up:</strong> {{ viewLead.follow_up_date || '—' }}</div>
+            <div class="col-6"><strong>Uploaded By:</strong> {{ viewLead.uploaded_by_name || '—' }}</div>
+            <div class="col-12"><strong>Assigned To:</strong> {{ viewLead.assigned_to_name || 'Unassigned' }}</div>
+            <div class="col-12"><strong>Comments:</strong> {{ viewLead.comments || '—' }}</div>
+          </div>
+        </div>
+        <div class="modal-footer-custom">
+          <button type="button" class="btn btn-light btn-sm" (click)="viewLead = null">Close</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- EDIT LEAD MODAL -->
+  @if (editLead) {
+    <div class="modal-backdrop-custom" (click)="editLead = null">
+      <div class="modal-dialog-custom" (click)="$event.stopPropagation()">
+        <div class="modal-header-custom">
+          <h6 class="mb-0 fw-bold">Edit Lead — {{ editLead.lead_id }}</h6>
+          <button type="button" class="btn-close" (click)="editLead = null" aria-label="Close"></button>
+        </div>
+        <div class="modal-body-custom">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Customer Name</label>
+              <input type="text" class="form-control form-control-sm" [(ngModel)]="editForm.customer_name" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Email</label>
+              <input type="email" class="form-control form-control-sm" [(ngModel)]="editForm.email" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Call Status</label>
+              <select class="form-select form-select-sm" [(ngModel)]="editForm.call_status">
+                @for (cs of callStatusOptions; track cs) {
+                  <option [value]="cs">{{ cs }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Conversion Status</label>
+              <select class="form-select form-select-sm" [(ngModel)]="editForm.conversion_status">
+                @for (cv of conversionStatusOptions; track cv) {
+                  <option [value]="cv">{{ cv }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Follow-up Date</label>
+              <input type="date" class="form-control form-control-sm" [(ngModel)]="editForm.follow_up_date" />
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Comments</label>
+              <textarea class="form-control form-control-sm" rows="2" [(ngModel)]="editForm.comments"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer-custom">
+          <button type="button" class="btn btn-light btn-sm" (click)="editLead = null">Cancel</button>
+          <button type="button" class="btn-ph-solid btn-sm" (click)="saveEdit()" [disabled]="saving">
+            {{ saving ? 'Saving...' : 'Save Changes' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ASSIGN / BATCH ASSIGN MODAL -->
+  @if (showAssignModal) {
+    <div class="modal-backdrop-custom" (click)="showAssignModal = false">
+      <div class="modal-dialog-custom" (click)="$event.stopPropagation()">
+        <div class="modal-header-custom">
+          <h6 class="mb-0 fw-bold">
+            {{ assignMode === 'selected' ? 'Assign Selected Leads' : 'Batch Assign Unassigned Leads' }}
+          </h6>
+          <button type="button" class="btn-close" (click)="showAssignModal = false" aria-label="Close"></button>
+        </div>
+        <div class="modal-body-custom">
+          @if (assignMode === 'selected') {
+            <p class="small text-muted mb-2">
+              Assigning <strong>{{ selectedLeadIds.size }}</strong> selected lead(s).
+            </p>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Telecaller / Employee *</label>
+              <select class="form-select form-select-sm" [(ngModel)]="assignEmpId">
+                <option value="">Select Employee...</option>
+                @for (emp of employees; track emp.emp_id) {
+                  <option [value]="emp.emp_id">{{ emp.emp_id }} - {{ emp.name }}</option>
+                }
+              </select>
+            </div>
+          } @else {
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Leads per Telecaller (e.g. 50)</label>
+              <input type="number" min="1" class="form-control form-control-sm" [(ngModel)]="batchCount" />
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Select Telecallers *</label>
+              <div class="emp-checklist">
+                @for (emp of employees; track emp.emp_id) {
+                  <label class="form-check small mb-1">
+                    <input
+                      type="checkbox"
+                      class="form-check-input"
+                      [checked]="batchEmpIds.has(emp.emp_id)"
+                      (change)="toggleBatchEmployee(emp.emp_id)"
+                    />
+                    <span class="form-check-label">{{ emp.emp_id }} - {{ emp.name }}</span>
+                  </label>
+                }
+              </div>
+            </div>
+          }
+
+          <div>
+            <label class="form-label small fw-semibold">Assignment Notes</label>
+            <input type="text" class="form-control form-control-sm" placeholder="Optional notes..." [(ngModel)]="assignNotes" />
+          </div>
+        </div>
+        <div class="modal-footer-custom">
+          <button type="button" class="btn btn-light btn-sm" (click)="showAssignModal = false">Cancel</button>
+          <button
+            type="button"
+            class="btn-ph-solid btn-sm"
+            (click)="confirmAssign()"
+            [disabled]="saving || (assignMode === 'selected' ? !assignEmpId : !batchEmpIds.size)"
+          >
+            {{ saving ? 'Assigning...' : 'Confirm Assign' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- EXPORT PREVIEW MODAL -->
+  @if (showExportPreview) {
+    <div class="modal-backdrop-custom" (click)="showExportPreview = false">
+      <div class="modal-dialog-custom" style="max-width: 820px;" (click)="$event.stopPropagation()">
+        <div class="modal-header-custom">
+          <h6 class="mb-0 fw-bold">
+            <i class="bi bi-eye text-ph-primary me-2"></i>
+            Export Preview ({{ exportPreviewFormat | uppercase }}) — {{ totalCount }} Lead(s)
+          </h6>
+          <button type="button" class="btn-close" (click)="showExportPreview = false" aria-label="Close"></button>
+        </div>
+        <div class="modal-body-custom" style="max-height: 420px; overflow-y: auto;">
+          @if (loadingExportPreview) {
+            <div class="text-center py-4">
+              <div class="spinner-border spinner-border-sm text-ph-primary"></div>
+            </div>
+          } @else {
+            <div class="table-responsive">
+              <table class="table table-sm align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Lead ID</th>
+                    <th>Customer</th>
+                    <th>Mobile</th>
+                    <th>Source / Sub</th>
+                    <th>Lead Date</th>
+                    <th>Call Status</th>
+                    <th>Follow-up</th>
+                    <th>Conversion</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of exportPreviewRows; track row.id) {
+                    <tr>
+                      <td class="small fw-semibold text-ph-primary">{{ row.lead_id }}</td>
+                      <td class="small">{{ row.customer_name }}</td>
+                      <td class="small">{{ row.mobile_number }}</td>
+                      <td class="small">{{ row.source_name }} {{ row.sub_source ? '(' + row.sub_source + ')' : '' }}</td>
+                      <td class="small">{{ row.lead_date }}</td>
+                      <td class="small">{{ row.call_status }}</td>
+                      <td class="small">{{ row.follow_up_date || '—' }}</td>
+                      <td class="small">{{ row.conversion_status }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+        <div class="modal-footer-custom">
+          <button type="button" class="btn btn-light btn-sm" (click)="showExportPreview = false">Cancel</button>
+          <button
+            type="button"
+            class="btn-ph-solid btn-sm"
+            (click)="confirmExport()"
+            [disabled]="exporting || loadingExportPreview"
+          >
+            <i class="bi bi-download me-1"></i>
+            {{ exporting ? 'Downloading...' : 'Confirm & Download ' + (exportPreviewFormat | uppercase) }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- REQUEST NEW LEADS MODAL -->
+  @if (showRequestModal) {
+    <div class="modal-backdrop-custom" (click)="showRequestModal = false">
+      <div class="modal-dialog-custom" (click)="$event.stopPropagation()">
+        <div class="modal-header-custom">
+          <h6 class="mb-0 fw-bold">
+            <i class="bi bi-send-plus text-ph-primary me-2"></i>Request New Leads
+          </h6>
+          <button type="button" class="btn-close" (click)="showRequestModal = false" aria-label="Close"></button>
+        </div>
+        <div class="modal-body-custom">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Number of Leads Requested</label>
+            <input
+              type="number"
+              min="1"
+              max="500"
+              class="form-control form-control-sm"
+              [(ngModel)]="requestCount"
+              [disabled]="hasPendingLeadRequest"
+            />
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Notes / Reason</label>
+            <textarea
+              class="form-control form-control-sm"
+              rows="2"
+              placeholder="e.g. Completed current batch, requesting new leads..."
+              [(ngModel)]="requestNotes"
+              [disabled]="hasPendingLeadRequest"
+            ></textarea>
+          </div>
+
+          @if (myRequests.length) {
+            <div class="small fw-semibold text-muted mb-2">Recent Requests</div>
+            <div class="table-responsive" style="max-height: 150px; overflow-y: auto;">
+              <table class="table table-sm mb-0">
+                <thead>
+                  <tr>
+                    <th>Count</th>
+                    <th>Status</th>
+                    <th>Fulfilled</th>
+                    <th>Date</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (r of myRequests; track r.id) {
+                    <tr>
+                      <td class="small">{{ r.requested_count }}</td>
+                      <td class="small">
+                        <span
+                          class="badge"
+                          [class.bg-warning]="r.status === 'pending'"
+                          [class.text-dark]="r.status === 'pending'"
+                          [class.bg-success]="r.status === 'fulfilled'"
+                          [class.bg-danger]="r.status === 'rejected'"
+                        >
+                          {{ r.status | uppercase }}
+                        </span>
+                      </td>
+                      <td class="small">{{ r.fulfilled_count }}</td>
+                      <td class="small text-muted">{{ r.created_at | date: 'MMM d, h:mm a' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+        <div class="modal-footer-custom">
+          <button type="button" class="btn btn-light btn-sm" (click)="showRequestModal = false">Close</button>
+          @if (!hasPendingLeadRequest) {
+            <button
+              type="button"
+              class="btn-ph-solid btn-sm"
+              (click)="submitLeadRequest()"
+              [disabled]="requestingLeads || requestCount < 1"
+            >
+              {{ requestingLeads ? 'Submitting...' : 'Submit Request' }}
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</div>

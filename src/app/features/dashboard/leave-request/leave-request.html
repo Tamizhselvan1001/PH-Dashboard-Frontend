@@ -1,0 +1,212 @@
+<div class="feature-page">
+  <!-- Header -->
+  <div class="page-header">
+    <div>
+      <h2 class="page-title">Leave Request</h2>
+      <p class="page-subtitle mb-0">Apply for leave and track your request status</p>
+    </div>
+    <button type="button" class="btn-refresh" (click)="loadData()" [disabled]="loading">
+      <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+    </button>
+  </div>
+
+  <!-- Alerts -->
+  @if (errorMsg) {
+    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center" role="alert">
+      <i class="bi bi-exclamation-triangle-fill me-2"></i>
+      <span>{{ errorMsg }}</span>
+      <button type="button" class="btn-close ms-auto" (click)="errorMsg = ''" aria-label="Close"></button>
+    </div>
+  }
+  @if (successMsg) {
+    <div class="alert alert-success alert-dismissible fade show d-flex align-items-center" role="alert">
+      <i class="bi bi-check-circle-fill me-2"></i>
+      <span>{{ successMsg }}</span>
+      <button type="button" class="btn-close ms-auto" (click)="successMsg = ''" aria-label="Close"></button>
+    </div>
+  }
+
+  <div class="row g-3">
+    <!-- Left: Apply Form -->
+    <div class="col-lg-5">
+      <div class="dash-card">
+        <div class="eyebrow-label mb-1">NEW APPLICATION</div>
+        <h5 class="card-heading mb-3">Draft Leave Request</h5>
+
+        <form (ngSubmit)="onSubmit()" novalidate>
+          <div class="mb-3">
+            <label for="leaveType" class="form-label small fw-semibold">Leave Type *</label>
+            <select
+              id="leaveType"
+              class="form-select"
+              [(ngModel)]="selectedLeaveType"
+              name="leaveType"
+              required
+            >
+              @for (lt of leaveTypes; track lt.id) {
+                <option [ngValue]="lt.id">{{ lt.name }} ({{ lt.code }})</option>
+              }
+            </select>
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label for="startDate" class="form-label small fw-semibold">Start Date *</label>
+              <input
+                id="startDate"
+                type="date"
+                class="form-control"
+                [(ngModel)]="startDate"
+                name="startDate"
+                (change)="onDateChange()"
+                required
+              />
+            </div>
+            <div class="col-6">
+              <label for="endDate" class="form-label small fw-semibold">End Date *</label>
+              <input
+                id="endDate"
+                type="date"
+                class="form-control"
+                [(ngModel)]="endDate"
+                name="endDate"
+                (change)="onDateChange()"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="leaveDays" class="form-label small fw-semibold">Number of Days</label>
+            <input
+              id="leaveDays"
+              type="number"
+              min="1"
+              class="form-control"
+              [(ngModel)]="days"
+              name="days"
+              required
+            />
+          </div>
+
+          <div class="mb-3">
+            <label for="leaveReason" class="form-label small fw-semibold">Reason *</label>
+            <textarea
+              id="leaveReason"
+              class="form-control"
+              rows="3"
+              placeholder="Explain the reason for your leave..."
+              [(ngModel)]="reason"
+              name="reason"
+              required
+            ></textarea>
+          </div>
+
+          <div class="mb-3">
+            <label for="leaveAttachment" class="form-label small fw-semibold">
+              Attachment <span class="text-muted fw-normal">(Optional)</span>
+            </label>
+            <input
+              id="leaveAttachment"
+              type="file"
+              class="form-control"
+              (change)="onFileSelected($event)"
+            />
+          </div>
+
+          <button type="submit" class="btn-ph-solid w-100" [disabled]="submitting">
+            <i class="bi bi-send me-2"></i>
+            {{ submitting ? 'Submitting...' : 'Submit Leave Request' }}
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Right: Leave History -->
+    <div class="col-lg-7">
+      <div class="dash-card">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <div class="eyebrow-label mb-1">MY REQUESTS</div>
+            <h5 class="card-heading mb-0">Leave History</h5>
+          </div>
+          <span class="count-pill">{{ leaves.length }} Total</span>
+        </div>
+
+        @if (loading) {
+          <div class="text-center py-4">
+            <div class="spinner-border text-ph-primary" role="status"></div>
+          </div>
+        } @else if (!leaves.length) {
+          <div class="empty-state">
+            <i class="bi bi-calendar-x fs-2 text-muted"></i>
+            <p class="mt-2 mb-0 text-muted">No leave requests submitted yet.</p>
+          </div>
+        } @else {
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Type</th>
+                  <th>Dates</th>
+                  <th>Days</th>
+                  <th>Status</th>
+                  <th class="text-end">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of leaves; track item.id) {
+                  <tr>
+                    <td>
+                      <div class="fw-semibold">{{ item.leave_type_name }}</div>
+                      <small class="text-muted text-truncate d-inline-block" style="max-width: 180px;">
+                        {{ item.reason }}
+                      </small>
+                    </td>
+                    <td class="small">
+                      {{ item.start_date }} &rarr; {{ item.end_date }}
+                    </td>
+                    <td class="fw-semibold">{{ item.days }}</td>
+                    <td>
+                      <span
+                        class="status-pill"
+                        [class.status-pending]="item.status === 'pending'"
+                        [class.status-approved]="item.status === 'approved'"
+                        [class.status-rejected]="item.status === 'rejected'"
+                      >
+                        {{ item.status | titlecase }}
+                      </span>
+                    </td>
+                    <td class="text-end">
+                      @if (item.attachment_url) {
+                        <a
+                          [href]="item.attachment_url"
+                          target="_blank"
+                          class="btn btn-sm btn-outline-secondary me-1"
+                          title="View attachment"
+                        >
+                          <i class="bi bi-paperclip"></i>
+                        </a>
+                      }
+                      @if (item.status === 'pending') {
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-outline-danger"
+                          (click)="onCancelLeave(item.id)"
+                          [disabled]="deletingId === item.id"
+                          title="Cancel request"
+                        >
+                          <i class="bi bi-trash"></i>
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>

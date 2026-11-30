@@ -1,0 +1,243 @@
+<div class="lead-history-page">
+  <!-- Header -->
+  <div class="page-header">
+    <div>
+      <h2 class="page-title">Total Leads History</h2>
+      <p class="page-subtitle mb-0">
+        Complete immutable lead log with sources, special dates, follow-ups, and assignments
+      </p>
+    </div>
+    <button type="button" class="btn-ph-solid btn-sm" (click)="loadHistory()" [disabled]="loading">
+      <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+    </button>
+  </div>
+
+  <!-- Error Alert -->
+  @if (errorMsg) {
+    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center" role="alert">
+      <i class="bi bi-exclamation-triangle-fill me-2"></i>
+      <span>{{ errorMsg }}</span>
+      <button type="button" class="btn-close ms-auto" (click)="errorMsg = ''" aria-label="Close"></button>
+    </div>
+  }
+
+  <!-- Summary KPI Cards -->
+  <div class="row g-2 mb-3">
+    <div class="col-6 col-md">
+      <div class="kpi-card kpi-purple">
+        <div class="kpi-num">{{ summary.total }}</div>
+        <div class="kpi-lbl">Total Leads</div>
+      </div>
+    </div>
+    <div class="col-6 col-md">
+      <div class="kpi-card kpi-blue">
+        <div class="kpi-num">{{ summary.assigned }}</div>
+        <div class="kpi-lbl">Assigned</div>
+      </div>
+    </div>
+    <div class="col-6 col-md">
+      <div class="kpi-card kpi-slate">
+        <div class="kpi-num">{{ summary.unassigned }}</div>
+        <div class="kpi-lbl">Unassigned</div>
+      </div>
+    </div>
+    <div class="col-6 col-md">
+      <div class="kpi-card kpi-amber">
+        <div class="kpi-num">{{ summary.followup }}</div>
+        <div class="kpi-lbl">Follow-up</div>
+      </div>
+    </div>
+    <div class="col-12 col-md">
+      <div class="kpi-card kpi-green">
+        <div class="kpi-num">{{ summary.converted }}</div>
+        <div class="kpi-lbl">Converted</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="dash-card mb-3">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label filter-label">SEARCH (NAME / MOBILE / ID)</label>
+        <input
+          type="text"
+          class="form-control form-control-sm"
+          placeholder="Search..."
+          [(ngModel)]="search"
+          (keyup.enter)="applyFilters()"
+        />
+      </div>
+
+      <div class="col-6 col-md-3">
+        <label class="form-label filter-label">ACTIVITY TYPE</label>
+        <select class="form-select form-select-sm" [(ngModel)]="activityType">
+          <option value="">All Activities</option>
+          @for (at of activityTypes; track at) {
+            <option [value]="at">{{ at }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="col-6 col-md-2">
+        <label class="form-label filter-label">DATE</label>
+        <input type="date" class="form-control form-control-sm" [(ngModel)]="filterDate" />
+      </div>
+
+      <div class="col-md-2">
+        <label class="form-label filter-label">EMPLOYEE</label>
+        <select class="form-select form-select-sm" [(ngModel)]="selectedEmployee">
+          <option value="">All Employees</option>
+          @for (emp of employees; track emp.emp_id) {
+            <option [value]="emp.emp_id">{{ emp.emp_id }} - {{ emp.name }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="col-md-2 d-flex gap-2">
+        <button type="button" class="btn-ph-solid btn-sm flex-fill" (click)="applyFilters()" [disabled]="loading">
+          Filter
+        </button>
+        <button type="button" class="btn btn-light btn-sm" (click)="resetFilters()" [disabled]="loading" title="Reset">
+          <i class="bi bi-arrow-counterclockwise"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- History Table -->
+  <div class="dash-card p-0 overflow-hidden">
+    <div class="records-header">
+      <span class="fw-semibold small">
+        Audit Records: <strong>{{ totalCount }}</strong>
+        <span class="ms-2 badge bg-light text-secondary border">Immutable Log</span>
+      </span>
+      <span class="small text-muted">Page {{ page }} of {{ totalPages }}</span>
+    </div>
+
+    @if (loading) {
+      <div class="text-center py-5">
+        <div class="spinner-border text-ph-primary" role="status"></div>
+      </div>
+    } @else if (!historyItems.length) {
+      <div class="text-center py-5 text-muted">
+        <i class="bi bi-journal-text fs-2"></i>
+        <p class="mt-2 mb-0">No history records found.</p>
+      </div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 history-table">
+          <thead>
+            <tr>
+              <th>Date &amp; Time</th>
+              <th>Lead ID</th>
+              <th>Customer</th>
+              <th>Activity</th>
+              <th>Source / Sub Source</th>
+              <th>Special Date</th>
+              <th>Follow-up Date</th>
+              <th>Assignment Change</th>
+              <th>Comments</th>
+              <th>Updated By</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of historyItems; track item.id) {
+              <tr>
+                <td class="small text-muted">{{ item.created_at | date: 'MMM d, y, h:mm a' }}</td>
+                <td>
+                  <button
+                    type="button"
+                    class="btn btn-link btn-sm p-0 fw-semibold text-ph-primary text-decoration-none"
+                    (click)="openLeadTimeline(item.lead, item.lead_code + ' - ' + item.customer_name)"
+                  >
+                    {{ item.lead_code }}
+                  </button>
+                </td>
+                <td>
+                  <div class="fw-semibold">{{ item.customer_name }}</div>
+                  <small class="text-muted">{{ item.mobile_number }}</small>
+                  @if (item.email) {
+                    <div class="x-small text-muted">{{ item.email }}</div>
+                  }
+                </td>
+                <td>
+                  <span class="activity-pill" [ngClass]="getActivityBadgeClass(item.activity_type)">
+                    {{ item.activity_type }}
+                  </span>
+                </td>
+                <td class="small">
+                  <div>{{ item.source_name || '—' }}</div>
+                  @if (item.sub_source) {
+                    <small class="text-muted">{{ item.sub_source }}</small>
+                  }
+                </td>
+                <td class="small">{{ item.special_date || '—' }}</td>
+                <td class="small">{{ item.follow_up_date || '—' }}</td>
+                <td class="small">
+                  @if (item.previous_assigned_name || item.new_assigned_name) {
+                    <span class="text-muted">{{ item.previous_assigned_name || 'Unassigned' }}</span>
+                    <i class="bi bi-arrow-right mx-1 text-muted"></i>
+                    <span class="fw-semibold">{{ item.new_assigned_name || 'Unassigned' }}</span>
+                  } @else {
+                    <span class="text-muted">—</span>
+                  }
+                </td>
+                <td class="small text-muted" style="max-width: 240px; white-space: normal;">
+                  {{ item.comments || '—' }}
+                </td>
+                <td class="small fw-medium">{{ item.updated_by_name || 'System' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination-footer">
+        <span class="small text-muted">Showing {{ historyItems.length }} of {{ totalCount }}</span>
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" class="btn btn-sm btn-light" (click)="changePage(page - 1)" [disabled]="page <= 1">
+            <i class="bi bi-chevron-left"></i>
+          </button>
+          <span class="small">{{ page }} / {{ totalPages }}</span>
+          <button type="button" class="btn btn-sm btn-light" (click)="changePage(page + 1)" [disabled]="page >= totalPages">
+            <i class="bi bi-chevron-right"></i>
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- Lead Full Timeline Modal -->
+  @if (showLeadModal) {
+    <div class="modal-backdrop-custom" (click)="showLeadModal = false">
+      <div class="modal-dialog-custom" (click)="$event.stopPropagation()">
+        <div class="modal-header-custom">
+          <h6 class="mb-0 fw-bold">Full Activity Timeline — {{ modalLeadTitle }}</h6>
+          <button type="button" class="btn-close" (click)="showLeadModal = false" aria-label="Close"></button>
+        </div>
+        <div class="modal-body-custom" style="max-height: 440px; overflow-y: auto;">
+          @if (loadingTimeline) {
+            <div class="text-center py-4"><div class="spinner-border spinner-border-sm text-ph-primary"></div></div>
+          } @else {
+            @for (t of leadTimeline; track t.id) {
+              <div class="timeline-item">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="activity-pill" [ngClass]="getActivityBadgeClass(t.activity_type)">
+                    {{ t.activity_type }}
+                  </span>
+                  <small class="text-muted">{{ t.created_at | date: 'MMM d, y, h:mm a' }}</small>
+                </div>
+                <div class="small">{{ t.comments || '—' }}</div>
+                <div class="x-small text-muted mt-1">By: {{ t.updated_by_name || 'System' }}</div>
+              </div>
+            }
+          }
+        </div>
+        <div class="modal-footer-custom">
+          <button type="button" class="btn btn-light btn-sm" (click)="showLeadModal = false">Close</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

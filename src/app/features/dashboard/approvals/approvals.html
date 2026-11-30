@@ -1,0 +1,328 @@
+<div class="feature-page">
+  <!-- Header -->
+  <div class="page-header">
+    <div>
+      <h2 class="page-title">Approvals Center</h2>
+      <p class="page-subtitle mb-0">Review pending leave &amp; WFH requests and view approval history</p>
+    </div>
+    <button
+      type="button"
+      class="btn-refresh"
+      (click)="activeTab === 'pending' ? loadPending() : loadHistory()"
+      [disabled]="loadingPending || loadingHistory"
+    >
+      <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+    </button>
+  </div>
+
+  <!-- Alerts -->
+  @if (errorMsg) {
+    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center" role="alert">
+      <i class="bi bi-exclamation-triangle-fill me-2"></i>
+      <span>{{ errorMsg }}</span>
+      <button type="button" class="btn-close ms-auto" (click)="errorMsg = ''" aria-label="Close"></button>
+    </div>
+  }
+  @if (successMsg) {
+    <div class="alert alert-success alert-dismissible fade show d-flex align-items-center" role="alert">
+      <i class="bi bi-check-circle-fill me-2"></i>
+      <span>{{ successMsg }}</span>
+      <button type="button" class="btn-close ms-auto" (click)="successMsg = ''" aria-label="Close"></button>
+    </div>
+  }
+
+  <!-- Tabs -->
+  <div class="tab-bar mb-3">
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeTab === 'pending'"
+      (click)="switchTab('pending')"
+    >
+      <i class="bi bi-hourglass-split me-1"></i>Pending Approvals
+      <span class="tab-count ms-1">{{ pendingLeaves.length + pendingWfh.length }}</span>
+    </button>
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeTab === 'history'"
+      (click)="switchTab('history')"
+    >
+      <i class="bi bi-clock-history me-1"></i>Approval History
+    </button>
+  </div>
+
+  <!-- TAB 1: PENDING -->
+  @if (activeTab === 'pending') {
+    @if (loadingPending) {
+      <div class="dash-card text-center py-5">
+        <div class="spinner-border text-ph-primary" role="status"></div>
+      </div>
+    } @else {
+      <div class="d-flex flex-column gap-3">
+        <!-- Pending Leave Requests -->
+        <div class="dash-card">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <div class="eyebrow-label mb-1">PENDING LEAVES</div>
+              <h5 class="card-heading mb-0">Leave Requests</h5>
+            </div>
+            <span class="count-pill">{{ pendingLeaves.length }} Pending</span>
+          </div>
+
+          @if (!pendingLeaves.length) {
+            <div class="empty-state">
+              <i class="bi bi-check2-all fs-2 text-success"></i>
+              <p class="mt-2 mb-0 text-muted">No pending leave requests.</p>
+            </div>
+          } @else {
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Employee</th>
+                    <th>Leave Type</th>
+                    <th>Dates</th>
+                    <th>Days</th>
+                    <th>Reason</th>
+                    <th class="text-end">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (leave of pendingLeaves; track leave.id) {
+                    <tr>
+                      <td>
+                        <div class="fw-semibold">{{ leave.employee_name }}</div>
+                        <small class="text-muted">{{ leave.employee_id }}</small>
+                      </td>
+                      <td>
+                        <span class="badge bg-ph-soft text-ph-primary">
+                          {{ leave.leave_type_name }}
+                        </span>
+                      </td>
+                      <td class="small">{{ leave.start_date }} &rarr; {{ leave.end_date }}</td>
+                      <td class="fw-semibold">{{ leave.days }}</td>
+                      <td class="small text-muted" style="max-width: 220px;">{{ leave.reason }}</td>
+                      <td class="text-end">
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-success me-1"
+                          (click)="openActionModal('leave', 'approve', leave)"
+                        >
+                          <i class="bi bi-check-lg me-1"></i>Approve
+                        </button>
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-outline-danger"
+                          (click)="openActionModal('leave', 'reject', leave)"
+                        >
+                          <i class="bi bi-x-lg me-1"></i>Reject
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+
+        <!-- Pending WFH Requests -->
+        <div class="dash-card">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <div class="eyebrow-label mb-1">PENDING REMOTE WORK</div>
+              <h5 class="card-heading mb-0">WFH Requests</h5>
+            </div>
+            <span class="count-pill">{{ pendingWfh.length }} Pending</span>
+          </div>
+
+          @if (!pendingWfh.length) {
+            <div class="empty-state">
+              <i class="bi bi-house-check fs-2 text-success"></i>
+              <p class="mt-2 mb-0 text-muted">No pending WFH requests.</p>
+            </div>
+          } @else {
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Employee</th>
+                    <th>Date</th>
+                    <th>Reason</th>
+                    <th class="text-end">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (wfh of pendingWfh; track wfh.id) {
+                    <tr>
+                      <td>
+                        <div class="fw-semibold">{{ wfh.employee_name }}</div>
+                        <small class="text-muted">{{ wfh.employee_id }}</small>
+                      </td>
+                      <td class="fw-semibold">{{ wfh.date }}</td>
+                      <td class="small text-muted">{{ wfh.reason }}</td>
+                      <td class="text-end">
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-success me-1"
+                          (click)="openActionModal('wfh', 'approve', wfh)"
+                        >
+                          <i class="bi bi-check-lg me-1"></i>Approve
+                        </button>
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-outline-danger"
+                          (click)="openActionModal('wfh', 'reject', wfh)"
+                        >
+                          <i class="bi bi-x-lg me-1"></i>Reject
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </div>
+    }
+  }
+
+  <!-- TAB 2: HISTORY -->
+  @if (activeTab === 'history') {
+    <div class="dash-card">
+      <div class="row g-2 align-items-end mb-3">
+        <div class="col-sm-3">
+          <label class="form-label small fw-semibold">Type</label>
+          <select class="form-select form-select-sm" [(ngModel)]="historyType" (change)="loadHistory()">
+            <option value="leave">Leave Requests</option>
+            <option value="wfh">WFH Requests</option>
+          </select>
+        </div>
+        <div class="col-sm-3">
+          <label class="form-label small fw-semibold">Status</label>
+          <select class="form-select form-select-sm" [(ngModel)]="historyStatus" (change)="loadHistory()">
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+          </select>
+        </div>
+        <div class="col-sm-4">
+          <label class="form-label small fw-semibold">Employee Search</label>
+          <input
+            type="text"
+            class="form-control form-control-sm"
+            placeholder="Name or Emp ID..."
+            [(ngModel)]="historyEmployee"
+          />
+        </div>
+        <div class="col-sm-2">
+          <button type="button" class="btn-ph-solid btn-sm w-100" (click)="loadHistory()">
+            Filter
+          </button>
+        </div>
+      </div>
+
+      @if (loadingHistory) {
+        <div class="text-center py-4">
+          <div class="spinner-border text-ph-primary" role="status"></div>
+        </div>
+      } @else if (!historyItems.length) {
+        <div class="empty-state">
+          <i class="bi bi-inbox fs-2 text-muted"></i>
+          <p class="mt-2 mb-0 text-muted">No matching approval history found.</p>
+        </div>
+      } @else {
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Employee</th>
+                <th>Details</th>
+                <th>Reason</th>
+                <th>Status</th>
+                <th>Approved By</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of historyItems; track item.id) {
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ item.employee_name }}</div>
+                    <small class="text-muted">{{ item.employee_id }}</small>
+                  </td>
+                  <td class="small">
+                    @if (historyType === 'leave') {
+                      <div><strong>{{ item.leave_type_name }}</strong> ({{ item.days }}d)</div>
+                      <div class="text-muted">{{ item.start_date }} &rarr; {{ item.end_date }}</div>
+                    } @else {
+                      <div><strong>WFH</strong> on {{ item.date }}</div>
+                    }
+                  </td>
+                  <td class="small text-muted">{{ item.reason }}</td>
+                  <td>
+                    <span
+                      class="status-pill"
+                      [class.status-approved]="item.status === 'approved'"
+                      [class.status-rejected]="item.status === 'rejected'"
+                    >
+                      {{ item.status | titlecase }}
+                    </span>
+                  </td>
+                  <td class="small">
+                    {{ item.approved_by_name?.length ? item.approved_by_name.join(', ') : '—' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Approve / Reject Remarks Modal -->
+  @if (showActionModal) {
+    <div class="modal-backdrop-custom" (click)="closeActionModal()">
+      <div class="modal-dialog-custom" (click)="$event.stopPropagation()">
+        <div class="modal-header-custom">
+          <h6 class="mb-0 fw-bold">
+            {{ modalAction === 'approve' ? 'Approve' : 'Reject' }}
+            {{ modalCategory === 'leave' ? 'Leave' : 'WFH' }} Request
+          </h6>
+          <button type="button" class="btn-close" (click)="closeActionModal()" aria-label="Close"></button>
+        </div>
+        <div class="modal-body-custom">
+          <p class="small mb-3">
+            Employee: <strong>{{ modalTarget?.employee_name }}</strong> ({{ modalTarget?.employee_id }})
+          </p>
+          <label for="approvalRemarks" class="form-label small fw-semibold">
+            Remarks <span class="text-muted fw-normal">(Optional)</span>
+          </label>
+          <textarea
+            id="approvalRemarks"
+            class="form-control"
+            rows="3"
+            placeholder="Add optional remarks..."
+            [(ngModel)]="modalRemarks"
+          ></textarea>
+        </div>
+        <div class="modal-footer-custom">
+          <button type="button" class="btn btn-light btn-sm" (click)="closeActionModal()">
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm"
+            [class.btn-success]="modalAction === 'approve'"
+            [class.btn-danger]="modalAction === 'reject'"
+            (click)="confirmAction()"
+            [disabled]="actionLoading"
+          >
+            {{ actionLoading ? 'Processing...' : (modalAction === 'approve' ? 'Confirm Approve' : 'Confirm Reject') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

@@ -1,0 +1,624 @@
+<div class="lead-upload-page">
+  <!-- Header -->
+  <div class="page-header">
+    <div>
+      <h2 class="page-title">Lead Upload</h2>
+      <p class="page-subtitle mb-0">
+        Add individual leads or bulk import from Excel / CSV with automatic duplicate detection
+      </p>
+    </div>
+
+    <div class="tab-bar">
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab === 'bulk'"
+        (click)="activeTab = 'bulk'"
+      >
+        <i class="bi bi-file-earmark-spreadsheet me-1"></i>Bulk Excel / CSV
+      </button>
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab === 'manual'"
+        (click)="activeTab = 'manual'"
+      >
+        <i class="bi bi-person-plus me-1"></i>Manual Entry
+      </button>
+    </div>
+  </div>
+
+  <!-- Feedback Banners -->
+  @if (errorMsg) {
+    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center" role="alert">
+      <i class="bi bi-exclamation-triangle-fill me-2"></i>
+      <span>{{ errorMsg }}</span>
+      <button type="button" class="btn-close ms-auto" (click)="errorMsg = ''" aria-label="Close"></button>
+    </div>
+  }
+  @if (successMsg) {
+    <div class="alert alert-success alert-dismissible fade show d-flex align-items-center" role="alert">
+      <i class="bi bi-check-circle-fill me-2"></i>
+      <span>{{ successMsg }}</span>
+      <button type="button" class="btn-close ms-auto" (click)="successMsg = ''" aria-label="Close"></button>
+    </div>
+  }
+
+  <!-- TAB 1: MANUAL ENTRY -->
+  @if (activeTab === 'manual') {
+    <div class="dash-card">
+      <div class="eyebrow-label mb-1">SINGLE LEAD ENTRY</div>
+      <h5 class="card-heading mb-3">Customer &amp; Acquisition Details</h5>
+
+      <form (ngSubmit)="onSubmitManual()" novalidate>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label for="leadName" class="form-label small fw-semibold">
+              Customer Name <span class="text-danger">*</span>
+            </label>
+            <input
+              id="leadName"
+              type="text"
+              class="form-control"
+              placeholder="Full name..."
+              [(ngModel)]="customerName"
+              name="customerName"
+              required
+            />
+          </div>
+
+          <div class="col-md-4">
+            <label for="leadMobile" class="form-label small fw-semibold">
+              Mobile Number <span class="text-danger">*</span>
+            </label>
+            <input
+              id="leadMobile"
+              type="tel"
+              class="form-control"
+              placeholder="10-digit mobile..."
+              [(ngModel)]="mobileNumber"
+              name="mobileNumber"
+              required
+            />
+          </div>
+
+          <div class="col-md-4">
+            <label for="leadEmail" class="form-label small fw-semibold">Email Address</label>
+            <input
+              id="leadEmail"
+              type="email"
+              class="form-control"
+              placeholder="customer@example.com"
+              [(ngModel)]="email"
+              name="email"
+            />
+          </div>
+
+          <div class="col-md-4">
+            <label for="leadSource" class="form-label small fw-semibold">Source</label>
+            <select
+              id="leadSource"
+              class="form-select"
+              [(ngModel)]="selectedSourceName"
+              name="selectedSourceName"
+              (change)="onSourceChange()"
+            >
+              @for (src of uniqueSourceNames; track src) {
+                <option [value]="src">{{ src }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="col-md-4">
+            <label for="leadSubSource" class="form-label small fw-semibold">Sub Source</label>
+            <select
+              id="leadSubSource"
+              class="form-select"
+              [(ngModel)]="selectedSubSource"
+              name="selectedSubSource"
+            >
+              @if (!filteredSubSources.length) {
+                <option value="">Default</option>
+              }
+              @for (sub of filteredSubSources; track sub) {
+                <option [value]="sub">{{ sub }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="col-md-4">
+            <label for="leadUploadedBy" class="form-label small fw-semibold">Uploaded By</label>
+            <input
+              id="leadUploadedBy"
+              type="text"
+              class="form-control bg-light"
+              [value]="uploadedByName"
+              readonly
+            />
+          </div>
+
+          <div class="col-md-3">
+            <label for="leadDate" class="form-label small fw-semibold">Lead Date</label>
+            <input
+              id="leadDate"
+              type="date"
+              class="form-control"
+              [(ngModel)]="leadDate"
+              name="leadDate"
+            />
+          </div>
+
+          <div class="col-md-3">
+            <label for="specialDate" class="form-label small fw-semibold">Special Date</label>
+            <input
+              id="specialDate"
+              type="date"
+              class="form-control"
+              [(ngModel)]="specialDate"
+              name="specialDate"
+            />
+          </div>
+
+          <div class="col-md-3">
+            <label for="followUpDate" class="form-label small fw-semibold">Follow-up Date</label>
+            <input
+              id="followUpDate"
+              type="date"
+              class="form-control"
+              [(ngModel)]="followUpDate"
+              name="followUpDate"
+            />
+          </div>
+
+          <div class="col-md-3">
+            <label for="callStatus" class="form-label small fw-semibold">Call Status</label>
+            <select
+              id="callStatus"
+              class="form-select"
+              [(ngModel)]="callStatus"
+              name="callStatus"
+            >
+              @for (cs of callStatusOptions; track cs) {
+                <option [value]="cs">{{ cs }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="col-md-4">
+            <label for="convStatus" class="form-label small fw-semibold">Conversion Status</label>
+            <select
+              id="convStatus"
+              class="form-select"
+              [(ngModel)]="conversionStatus"
+              name="conversionStatus"
+            >
+              @for (cv of conversionStatusOptions; track cv) {
+                <option [value]="cv">{{ cv }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="col-md-8">
+            <label for="leadComments" class="form-label small fw-semibold">Comments</label>
+            <textarea
+              id="leadComments"
+              class="form-control"
+              rows="2"
+              placeholder="Notes or initial inquiry details..."
+              [(ngModel)]="comments"
+              name="comments"
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 mt-4">
+          <button type="button" class="btn btn-light" (click)="resetManualForm()">Clear</button>
+          <button type="submit" class="btn-ph-solid" [disabled]="submitting">
+            <i class="bi bi-cloud-arrow-up me-1"></i>
+            {{ submitting ? 'Saving Lead...' : 'Upload Lead' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <!-- TAB 2: BULK UPLOAD -->
+  @if (activeTab === 'bulk') {
+    <div class="row g-3">
+      <div class="col-lg-6">
+        <div class="dash-card h-100">
+          <div class="eyebrow-label mb-1">EXCEL / CSV IMPORT</div>
+          <h5 class="card-heading mb-2">Bulk Lead Upload</h5>
+          <p class="small text-muted mb-3">
+            Download the Excel template, fill in your leads, and upload it here. Duplicate mobile
+            numbers are automatically detected and skipped.
+          </p>
+
+          <div class="mb-3 d-flex gap-2 flex-wrap">
+            <button
+              type="button"
+              class="btn btn-outline-secondary btn-sm"
+              (click)="downloadTemplate('xlsx')"
+              [disabled]="downloadingTemplate"
+            >
+              <i class="bi bi-file-earmark-spreadsheet me-1"></i>
+              {{ downloadingTemplate ? 'Downloading...' : 'Excel Template (.xlsx)' }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-outline-secondary btn-sm"
+              (click)="downloadTemplate('csv')"
+              [disabled]="downloadingTemplate"
+            >
+              <i class="bi bi-filetype-csv me-1"></i>
+              {{ downloadingTemplate ? 'Downloading...' : 'CSV Template (.csv)' }}
+            </button>
+          </div>
+
+          <div class="upload-dropzone mb-3">
+            <i class="bi bi-file-earmark-arrow-up fs-2 text-ph-primary"></i>
+            <div class="fw-semibold mt-2">Choose .xlsx or .csv file</div>
+            <input
+              type="file"
+              accept=".xlsx,.xls,.csv"
+              class="form-control form-control-sm mt-2"
+              (change)="onFileSelected($event)"
+            />
+          </div>
+
+          <div class="d-flex gap-2">
+            <button
+              type="button"
+              class="btn btn-outline-primary flex-fill"
+              (click)="previewBulkFile()"
+              [disabled]="previewingBulk || uploadingBulk || !selectedFile"
+            >
+              <i class="bi bi-eye me-1"></i>
+              {{ previewingBulk ? 'Previewing...' : 'Preview Rows' }}
+            </button>
+
+            <button
+              type="button"
+              class="btn-ph-solid flex-fill"
+              (click)="uploadBulkFile()"
+              [disabled]="uploadingBulk || previewingBulk || !selectedFile || (bulkPreview && !bulkPreview.ready_count)"
+            >
+              <i class="bi bi-check2-circle me-1"></i>
+              {{ uploadingBulk ? 'Uploading...' : 'Confirm & Save Leads' }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="dash-card h-100">
+          <div class="eyebrow-label mb-1">
+            {{ bulkPreview ? 'PREVIEW SESSION (NOT SAVED YET)' : 'IMPORT SUMMARY' }}
+          </div>
+          <h5 class="card-heading mb-3">
+            {{ bulkPreview ? 'Review Before Confirming' : 'Upload Report' }}
+          </h5>
+
+          @if (previewingBulk) {
+            <div class="text-center py-5">
+              <div class="spinner-border spinner-border-sm text-ph-primary"></div>
+              <p class="mt-2 mb-0 small text-muted">Validating rows and checking duplicates...</p>
+            </div>
+          } @else if (bulkPreview) {
+            <div class="row g-2 mb-3 text-center">
+              <div class="col-3">
+                <div class="report-tile tile-neutral">
+                  <div class="num">{{ bulkPreview.total_rows }}</div>
+                  <div class="lbl">Rows</div>
+                </div>
+              </div>
+              <div class="col-3">
+                <div class="report-tile tile-green">
+                  <div class="num">{{ bulkPreview.ready_count }}</div>
+                  <div class="lbl">Ready</div>
+                </div>
+              </div>
+              <div class="col-3">
+                <div class="report-tile tile-amber">
+                  <div class="num">{{ bulkPreview.duplicate_count }}</div>
+                  <div class="lbl">Duplicates</div>
+                </div>
+              </div>
+              <div class="col-3">
+                <div class="report-tile tile-red">
+                  <div class="num">{{ bulkPreview.error_count }}</div>
+                  <div class="lbl">Errors</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-responsive" style="max-height: 230px; overflow-y: auto;">
+              <table class="table table-sm align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Row</th>
+                    <th>Customer</th>
+                    <th>Mobile</th>
+                    <th>Source</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (pr of bulkPreview.preview_rows; track pr.row) {
+                    <tr>
+                      <td class="small">{{ pr.row }}</td>
+                      <td class="small">
+                        <div class="fw-medium">{{ pr.customer_name || '—' }}</div>
+                        @if (pr.email) {
+                          <div class="text-muted" style="font-size: 0.7rem;">{{ pr.email }}</div>
+                        }
+                      </td>
+                      <td class="small">{{ pr.mobile_number }}</td>
+                      <td class="small">{{ pr.source_name }}</td>
+                      <td class="small">
+                        <span
+                          class="badge"
+                          [class.bg-success]="pr.status === 'ready'"
+                          [class.bg-warning]="pr.status === 'duplicate'"
+                          [class.text-dark]="pr.status === 'duplicate'"
+                          [class.bg-danger]="pr.status === 'error'"
+                          [title]="pr.reason"
+                        >
+                          {{ pr.status | uppercase }}
+                        </span>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else if (!bulkReport) {
+            <div class="text-center py-5 text-muted small">
+              <i class="bi bi-clipboard-data fs-2"></i>
+              <p class="mt-2 mb-0">Choose a file to preview rows before confirming upload.</p>
+            </div>
+          } @else {
+            <div class="row g-2 mb-3 text-center">
+              <div class="col-3">
+                <div class="report-tile tile-neutral">
+                  <div class="num">{{ bulkReport.total_rows }}</div>
+                  <div class="lbl">Rows</div>
+                </div>
+              </div>
+              <div class="col-3">
+                <div class="report-tile tile-green">
+                  <div class="num">{{ bulkReport.created_count }}</div>
+                  <div class="lbl">Created</div>
+                </div>
+              </div>
+              <div class="col-3">
+                <div class="report-tile tile-amber">
+                  <div class="num">{{ bulkReport.duplicate_count }}</div>
+                  <div class="lbl">Duplicates</div>
+                </div>
+              </div>
+              <div class="col-3">
+                <div class="report-tile tile-red">
+                  <div class="num">{{ bulkReport.error_count }}</div>
+                  <div class="lbl">Errors</div>
+                </div>
+              </div>
+            </div>
+
+            @if (bulkReport.duplicates?.length) {
+              <div class="small fw-semibold text-warning mb-1">Duplicate Rows Skipped:</div>
+              <ul class="small text-muted mb-3">
+                @for (d of bulkReport.duplicates.slice(0, 8); track d.row) {
+                  <li>Row {{ d.row }}: {{ d.customer_name }} ({{ d.mobile_number }})</li>
+                }
+              </ul>
+            }
+
+            @if (bulkReport.errors?.length) {
+              <div class="small fw-semibold text-danger mb-1">Row Errors:</div>
+              <ul class="small text-danger mb-0">
+                @for (e of bulkReport.errors.slice(0, 8); track e.row) {
+                  <li>Row {{ e.row }}: {{ e.error }}</li>
+                }
+              </ul>
+            }
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ASSIGN LEADS SECTION (hidden for Digital Marketing) -->
+  @if (canAssignLeads) {
+    <div class="dash-card mt-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <div>
+        <div class="eyebrow-label mb-1">LEAD DISTRIBUTION</div>
+        <h5 class="card-heading mb-0">
+          Assign Unassigned Leads
+          <span class="badge bg-light text-dark border ms-2">{{ unassignedTotal }} Unassigned</span>
+        </h5>
+      </div>
+
+      <div class="tab-bar">
+        <button
+          type="button"
+          class="tab-btn"
+          [class.active]="assignMode === 'batch'"
+          (click)="assignMode = 'batch'"
+        >
+          Batch Assign
+        </button>
+        <button
+          type="button"
+          class="tab-btn"
+          [class.active]="assignMode === 'selected'"
+          (click)="assignMode = 'selected'"
+        >
+          Assign Selected ({{ selectedLeadIds.size }})
+        </button>
+      </div>
+    </div>
+
+    @if (pendingRequests.length) {
+      <div class="alert alert-light border mb-3">
+        <div class="small fw-bold text-ph-primary mb-2">
+          <i class="bi bi-bell-fill me-1"></i>Pending Telecaller Lead Requests ({{ pendingRequests.length }})
+        </div>
+        <div class="d-flex flex-column gap-2">
+          @for (req of pendingRequests; track req.id) {
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-top pt-2">
+              <div class="small">
+                <strong>{{ req.employee_name }}</strong> ({{ req.employee_emp_id }}) requested
+                <strong>{{ req.requested_count }}</strong> leads
+                @if (req.notes) {
+                  <span class="text-muted"> — {{ req.notes }}</span>
+                }
+              </div>
+              <div class="d-flex gap-1">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-success"
+                  (click)="handleTelecallerRequest(req.id, 'fulfill')"
+                  [disabled]="processingReqId === req.id"
+                >
+                  Approve &amp; Assign
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-danger"
+                  (click)="handleTelecallerRequest(req.id, 'reject')"
+                  [disabled]="processingReqId === req.id"
+                >
+                  Reject
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <div class="row g-3">
+      <!-- Left: Assignment Controls -->
+      <div class="col-lg-5">
+        @if (assignMode === 'batch') {
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Leads per Telecaller (e.g. 50)</label>
+            <input type="number" min="1" class="form-control form-control-sm" [(ngModel)]="batchCount" />
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Select Telecallers *</label>
+            <div class="emp-checklist">
+              @for (emp of employees; track emp.emp_id) {
+                <label class="form-check small mb-1">
+                  <input
+                    type="checkbox"
+                    class="form-check-input"
+                    [checked]="batchEmpIds.has(emp.emp_id)"
+                    (change)="toggleBatchEmp(emp.emp_id)"
+                  />
+                  <span class="form-check-label">{{ emp.emp_id }} - {{ emp.name }}</span>
+                </label>
+              }
+            </div>
+          </div>
+        } @else {
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Select Telecaller *</label>
+            <select class="form-select form-select-sm" [(ngModel)]="singleAssignEmpId">
+              <option value="">Choose Employee...</option>
+              @for (emp of employees; track emp.emp_id) {
+                <option [value]="emp.emp_id">{{ emp.emp_id }} - {{ emp.name }}</option>
+              }
+            </select>
+          </div>
+          <p class="small text-muted">
+            Checked leads on the right: <strong>{{ selectedLeadIds.size }}</strong>
+          </p>
+        }
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Assignment Notes</label>
+          <input
+            type="text"
+            class="form-control form-control-sm"
+            placeholder="Optional notes..."
+            [(ngModel)]="assignNotes"
+          />
+        </div>
+
+        <button
+          type="button"
+          class="btn-ph-solid w-100"
+          (click)="submitAssign()"
+          [disabled]="
+            assigning ||
+            !unassignedTotal ||
+            (assignMode === 'batch' ? !batchEmpIds.size : !singleAssignEmpId || !selectedLeadIds.size)
+          "
+        >
+          <i class="bi bi-person-check me-1"></i>
+          {{ assigning ? 'Assigning...' : 'Assign Leads Now' }}
+        </button>
+      </div>
+
+      <!-- Right: Unassigned Leads Preview -->
+      <div class="col-lg-7">
+        @if (loadingUnassigned) {
+          <div class="text-center py-4">
+            <div class="spinner-border spinner-border-sm text-ph-primary"></div>
+          </div>
+        } @else if (!unassignedLeads.length) {
+          <div class="text-center py-4 text-muted small">
+            <i class="bi bi-check2-circle fs-3 text-success"></i>
+            <p class="mt-2 mb-0">All uploaded leads are assigned.</p>
+          </div>
+        } @else {
+          <div class="table-responsive" style="max-height: 290px; overflow-y: auto;">
+            <table class="table table-sm table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>
+                    <input
+                      type="checkbox"
+                      class="form-check-input"
+                      (change)="toggleSelectAllUnassigned($event)"
+                      aria-label="Select all unassigned"
+                    />
+                  </th>
+                  <th>Lead ID</th>
+                  <th>Customer</th>
+                  <th>Mobile</th>
+                  <th>Source</th>
+                  <th>Lead Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (u of unassignedLeads; track u.id) {
+                  <tr>
+                    <td>
+                      <input
+                        type="checkbox"
+                        class="form-check-input"
+                        [checked]="selectedLeadIds.has(u.id)"
+                        (change)="toggleSelectLead(u.id)"
+                        aria-label="Select lead"
+                      />
+                    </td>
+                    <td class="small fw-semibold text-ph-primary">{{ u.lead_id }}</td>
+                    <td class="small fw-medium">{{ u.customer_name }}</td>
+                    <td class="small">{{ u.mobile_number }}</td>
+                    <td class="small">{{ u.source_name }}</td>
+                    <td class="small text-muted">{{ u.lead_date }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+  }
+</div>

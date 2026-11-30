@@ -1,0 +1,139 @@
+<div class="feature-page">
+  <!-- Header -->
+  <div class="page-header">
+    <div>
+      <h2 class="page-title">Work From Home (WFH)</h2>
+      <p class="page-subtitle mb-0">Request remote work and track approval status</p>
+    </div>
+    <button type="button" class="btn-refresh" (click)="loadRequests()" [disabled]="loading">
+      <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+    </button>
+  </div>
+
+  <!-- Alerts -->
+  @if (errorMsg) {
+    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center" role="alert">
+      <i class="bi bi-exclamation-triangle-fill me-2"></i>
+      <span>{{ errorMsg }}</span>
+      <button type="button" class="btn-close ms-auto" (click)="errorMsg = ''" aria-label="Close"></button>
+    </div>
+  }
+  @if (successMsg) {
+    <div class="alert alert-success alert-dismissible fade show d-flex align-items-center" role="alert">
+      <i class="bi bi-check-circle-fill me-2"></i>
+      <span>{{ successMsg }}</span>
+      <button type="button" class="btn-close ms-auto" (click)="successMsg = ''" aria-label="Close"></button>
+    </div>
+  }
+
+  <div class="row g-3">
+    <!-- Left: WFH Form -->
+    <div class="col-lg-5">
+      <div class="dash-card">
+        <div class="eyebrow-label mb-1">REMOTE WORK APPLICATION</div>
+        <h5 class="card-heading mb-3">Request Work From Home</h5>
+
+        <form (ngSubmit)="onSubmit()" novalidate>
+          <div class="mb-3">
+            <label for="wfhEmpId" class="form-label small fw-semibold">Employee ID</label>
+            <input
+              id="wfhEmpId"
+              type="text"
+              class="form-control bg-light"
+              [value]="empId"
+              readonly
+            />
+          </div>
+
+          <div class="mb-3">
+            <label for="wfhDate" class="form-label small fw-semibold">WFH Date *</label>
+            <input
+              id="wfhDate"
+              type="date"
+              class="form-control"
+              [(ngModel)]="wfhDate"
+              name="wfhDate"
+              required
+            />
+          </div>
+
+          <div class="mb-3">
+            <label for="wfhReason" class="form-label small fw-semibold">Reason *</label>
+            <textarea
+              id="wfhReason"
+              class="form-control"
+              rows="4"
+              placeholder="Explain why you need to work from home..."
+              [(ngModel)]="reason"
+              name="reason"
+              required
+            ></textarea>
+          </div>
+
+          <button type="submit" class="btn-ph-solid w-100" [disabled]="submitting">
+            <i class="bi bi-house-check me-2"></i>
+            {{ submitting ? 'Submitting...' : 'Submit WFH Request' }}
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Right: WFH History -->
+    <div class="col-lg-7">
+      <div class="dash-card">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <div class="eyebrow-label mb-1">MY REQUESTS</div>
+            <h5 class="card-heading mb-0">WFH History</h5>
+          </div>
+          <span class="count-pill">{{ wfhRequests.length }} Total</span>
+        </div>
+
+        @if (loading) {
+          <div class="text-center py-4">
+            <div class="spinner-border text-ph-primary" role="status"></div>
+          </div>
+        } @else if (!wfhRequests.length) {
+          <div class="empty-state">
+            <i class="bi bi-house-slash fs-2 text-muted"></i>
+            <p class="mt-2 mb-0 text-muted">No WFH requests submitted yet.</p>
+          </div>
+        } @else {
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Reason</th>
+                  <th>Status</th>
+                  <th>Approved By</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of wfhRequests; track item.id) {
+                  <tr>
+                    <td class="fw-semibold">{{ item.date }}</td>
+                    <td class="small text-muted">{{ item.reason }}</td>
+                    <td>
+                      <span
+                        class="status-pill"
+                        [class.status-pending]="item.status === 'pending'"
+                        [class.status-approved]="item.status === 'approved'"
+                        [class.status-rejected]="item.status === 'rejected'"
+                      >
+                        {{ item.status | titlecase }}
+                      </span>
+                    </td>
+                    <td class="small">
+                      {{ item.approved_by_name?.length ? item.approved_by_name.join(', ') : '—' }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>

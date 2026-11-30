@@ -1,0 +1,257 @@
+<div class="holidays-page">
+  <!-- Header Row -->
+  <div class="page-header">
+    <div>
+      <h2 class="page-title">Holiday Management</h2>
+      <div class="page-subtitle">CORPORATE OBSERVATION MATRIX</div>
+    </div>
+
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <div class="year-select-pill">
+        <i class="bi bi-calendar-event text-muted me-2"></i>
+        <select
+          class="year-select"
+          [(ngModel)]="selectedYear"
+          (change)="loadHolidays()"
+          aria-label="Select year"
+        >
+          @for (y of years; track y) {
+            <option [ngValue]="y">{{ y }} Year</option>
+          }
+        </select>
+      </div>
+
+      <button type="button" class="btn-ph-solid" (click)="openCreateModal()">
+        <i class="bi bi-plus-lg me-1"></i>Create Holiday
+      </button>
+    </div>
+  </div>
+
+  <!-- Feedback Banners -->
+  @if (errorMsg) {
+    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center" role="alert">
+      <i class="bi bi-exclamation-triangle-fill me-2"></i>
+      <span>{{ errorMsg }}</span>
+      <button type="button" class="btn-close ms-auto" (click)="errorMsg = ''" aria-label="Close"></button>
+    </div>
+  }
+  @if (successMsg) {
+    <div class="alert alert-success alert-dismissible fade show d-flex align-items-center" role="alert">
+      <i class="bi bi-check-circle-fill me-2"></i>
+      <span>{{ successMsg }}</span>
+      <button type="button" class="btn-close ms-auto" (click)="successMsg = ''" aria-label="Close"></button>
+    </div>
+  }
+
+  <!-- 4 Summary KPI Cards -->
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3">
+      <div class="kpi-card kpi-border-purple">
+        <div class="kpi-icon icon-purple">
+          <i class="bi bi-list-check"></i>
+        </div>
+        <div>
+          <div class="kpi-num">{{ totalLogged }}</div>
+          <div class="kpi-lbl">Total Logged</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+      <div class="kpi-card kpi-border-green">
+        <div class="kpi-icon icon-green">
+          <i class="bi bi-hourglass-split"></i>
+        </div>
+        <div>
+          <div class="kpi-num text-success">{{ upcomingCount }}</div>
+          <div class="kpi-lbl">Upcoming</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+      <div class="kpi-card kpi-border-amber">
+        <div class="kpi-icon icon-amber">
+          <i class="bi bi-flag-fill"></i>
+        </div>
+        <div>
+          <div class="kpi-num">{{ nationalCount }}</div>
+          <div class="kpi-lbl">National</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+      <div class="kpi-card kpi-border-cyan">
+        <div class="kpi-icon icon-cyan">
+          <i class="bi bi-building"></i>
+        </div>
+        <div>
+          <div class="kpi-num text-info">{{ officeSpecificCount }}</div>
+          <div class="kpi-lbl">Office Specific</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Holidays Table Card -->
+  <div class="dash-card p-0 overflow-hidden">
+    @if (loading) {
+      <div class="text-center py-5">
+        <div class="spinner-border text-ph-primary" role="status"></div>
+        <p class="mt-2 mb-0 text-muted small">Loading Holidays Calendar...</p>
+      </div>
+    } @else if (!holidays.length) {
+      <div class="text-center py-5 text-muted">
+        <i class="bi bi-calendar-x fs-2"></i>
+        <p class="mt-2 mb-0">No holidays logged for {{ selectedYear }}.</p>
+      </div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 holiday-table">
+          <thead>
+            <tr>
+              <th>DATE</th>
+              <th>OBSERVATION TITLE</th>
+              <th>CLASSIFICATION</th>
+              <th>DESCRIPTION</th>
+              <th class="text-end">STATUS</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (h of holidays; track h.id) {
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center gap-3">
+                    <div class="cal-badge">
+                      <div class="cal-month">{{ getMonthAbbr(h.date) }}</div>
+                      <div class="cal-day">{{ getDayNum(h.date) }}</div>
+                    </div>
+                    <div>
+                      <div class="fw-semibold small">{{ getWeekdayName(h.date) }}</div>
+                      <div class="text-muted x-small">{{ getYearNum(h.date) }}</div>
+                    </div>
+                  </div>
+                </td>
+
+                <td>
+                  <span class="holiday-name">{{ h.name }}</span>
+                </td>
+
+                <td>
+                  @if (h.is_national) {
+                    <span class="class-pill class-national">
+                      <i class="bi bi-flag-fill me-1"></i>NATIONAL
+                    </span>
+                  } @else {
+                    <span class="class-pill class-company">COMPANY</span>
+                  }
+                </td>
+
+                <td class="small text-muted">
+                  {{ h.description || 'Corporate holiday event.' }}
+                </td>
+
+                <td class="text-end">
+                  @if (isUpcoming(h.date)) {
+                    <span class="status-pill status-upcoming">UPCOMING</span>
+                  } @else {
+                    <span class="status-pill status-past">PAST</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  <!-- Create Holiday Modal -->
+  @if (showCreateModal) {
+    <div class="modal-backdrop-custom" (click)="closeCreateModal()">
+      <div class="modal-dialog-custom" (click)="$event.stopPropagation()">
+        <div class="modal-header-custom">
+          <h6 class="mb-0 fw-bold">Create New Holiday</h6>
+          <button type="button" class="btn-close" (click)="closeCreateModal()" aria-label="Close"></button>
+        </div>
+
+        <div class="modal-body-custom">
+          <div class="mb-3">
+            <label for="holidayName" class="form-label small fw-semibold">Holiday Name *</label>
+            <input
+              id="holidayName"
+              type="text"
+              class="form-control"
+              placeholder="e.g. Diwali"
+              [(ngModel)]="newName"
+            />
+          </div>
+
+          <div class="mb-3">
+            <label for="holidayDate" class="form-label small fw-semibold">Date *</label>
+            <input
+              id="holidayDate"
+              type="date"
+              class="form-control"
+              [(ngModel)]="newDate"
+            />
+          </div>
+
+          <div class="form-check form-switch mb-3">
+            <input
+              id="holidayNational"
+              class="form-check-input"
+              type="checkbox"
+              [(ngModel)]="newIsNational"
+            />
+            <label class="form-check-label small fw-semibold" for="holidayNational">
+              National Holiday (applies to all offices)
+            </label>
+          </div>
+
+          @if (!newIsNational && officeLocations.length) {
+            <div class="mb-3">
+              <label for="holidayOffice" class="form-label small fw-semibold">Office Location</label>
+              <select
+                id="holidayOffice"
+                class="form-select"
+                [(ngModel)]="newOfficeLocation"
+              >
+                <option [ngValue]="null">All / Company-wide</option>
+                @for (loc of officeLocations; track loc.id) {
+                  <option [ngValue]="loc.id">{{ loc.name }}</option>
+                }
+              </select>
+            </div>
+          }
+
+          <div>
+            <label for="holidayDesc" class="form-label small fw-semibold">Description</label>
+            <textarea
+              id="holidayDesc"
+              class="form-control"
+              rows="2"
+              placeholder="Optional description..."
+              [(ngModel)]="newDescription"
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer-custom">
+          <button type="button" class="btn btn-light btn-sm" (click)="closeCreateModal()">
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="btn-ph-solid btn-sm"
+            (click)="submitCreateHoliday()"
+            [disabled]="submitting || !newName.trim() || !newDate"
+          >
+            {{ submitting ? 'Creating...' : 'Create Holiday' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

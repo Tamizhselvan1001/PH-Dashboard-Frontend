@@ -1,0 +1,247 @@
+<div class="monitoring-page">
+  <!-- Header Row -->
+  <div class="page-header">
+    <div class="d-flex align-items-center gap-3">
+      <div class="title-icon-box">
+        <i class="bi bi-display"></i>
+      </div>
+      <div>
+        <h2 class="page-title">Operational Monitoring</h2>
+        <p class="page-subtitle mb-0">Real-time attendance synchronization &amp; status tracking</p>
+      </div>
+    </div>
+
+    <div class="d-flex gap-2 flex-wrap">
+      <button
+        type="button"
+        class="btn-outline-export"
+        (click)="exportCsv()"
+        [disabled]="exporting || !employeesList.length"
+      >
+        <i class="bi bi-download me-1"></i>
+        {{ exporting ? 'Exporting...' : 'Export Observation Log' }}
+      </button>
+      <button
+        type="button"
+        class="btn-ph-solid"
+        (click)="loadMonitoring()"
+        [disabled]="loading"
+      >
+        <i class="bi bi-arrow-clockwise me-1"></i>Refresh Matrix
+      </button>
+    </div>
+  </div>
+
+  <!-- Error Alert -->
+  @if (errorMsg) {
+    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center" role="alert">
+      <i class="bi bi-exclamation-triangle-fill me-2"></i>
+      <span>{{ errorMsg }}</span>
+      <button type="button" class="btn-close ms-auto" (click)="errorMsg = ''" aria-label="Close"></button>
+    </div>
+  }
+
+  <!-- Filter Bar -->
+  <div class="dash-card mb-3">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-3 col-sm-6">
+        <label for="monDate" class="form-label filter-label">OBSERVATION DATE</label>
+        <input
+          id="monDate"
+          type="date"
+          class="form-control form-control-sm"
+          [(ngModel)]="selectedDate"
+          (change)="loadMonitoring()"
+        />
+      </div>
+
+      <div class="col-md-3 col-sm-6">
+        <label for="monLogin" class="form-label filter-label">LOGIN STATUS</label>
+        <select
+          id="monLogin"
+          class="form-select form-select-sm"
+          [(ngModel)]="loginStatus"
+          (change)="loadMonitoring()"
+        >
+          <option value="">All Login States</option>
+          <option value="logged_in">Logged In</option>
+          <option value="not_logged_in">Not Logged In</option>
+        </select>
+      </div>
+
+      <div class="col-md-3 col-sm-6">
+        <label for="monLoc" class="form-label filter-label">LOCATION VERIFICATION</label>
+        <select
+          id="monLoc"
+          class="form-select form-select-sm"
+          [(ngModel)]="locationMatch"
+          (change)="loadMonitoring()"
+        >
+          <option value="">All Location States</option>
+          <option value="true">Location Matched</option>
+          <option value="false">Location Mismatched</option>
+        </select>
+      </div>
+
+      <div class="col-md-3 col-sm-6 text-md-end">
+        <div class="filter-label mb-1">STATUS LEGEND</div>
+        <div class="legend-row">
+          <span><i class="dot dot-green"></i> Present</span>
+          <span><i class="dot dot-red"></i> Absent</span>
+          <span><i class="dot dot-amber"></i> On Leave</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6 KPI Summary Cards -->
+  <div class="row g-2 mb-3">
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="kpi-card">
+        <div class="kpi-icon icon-purple"><i class="bi bi-people-fill"></i></div>
+        <div class="kpi-num">{{ monitoringData?.total_employees ?? 0 }}</div>
+        <div class="kpi-lbl">TOTAL REGISTERED</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="kpi-card">
+        <div class="kpi-icon icon-blue"><i class="bi bi-funnel-fill"></i></div>
+        <div class="kpi-num">{{ monitoringData?.filtered_count ?? 0 }}</div>
+        <div class="kpi-lbl">FILTERED COUNT</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="kpi-card">
+        <div class="kpi-icon icon-green"><i class="bi bi-check-circle-fill"></i></div>
+        <div class="kpi-num">{{ presentCount }}</div>
+        <div class="kpi-lbl">PRESENT TODAY</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="kpi-card">
+        <div class="kpi-icon icon-emerald"><i class="bi bi-box-arrow-in-right"></i></div>
+        <div class="kpi-num">{{ monitoringData?.currently_logged_in ?? 0 }}</div>
+        <div class="kpi-lbl">LOGGED IN</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="kpi-card">
+        <div class="kpi-icon icon-slate"><i class="bi bi-box-arrow-right"></i></div>
+        <div class="kpi-num">{{ monitoringData?.currently_logged_out ?? 0 }}</div>
+        <div class="kpi-lbl">LOGGED OUT</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="kpi-card">
+        <div class="kpi-icon icon-amber"><i class="bi bi-hourglass-split"></i></div>
+        <div class="kpi-num">{{ monitoringData?.pending_signout ?? 0 }}</div>
+        <div class="kpi-lbl">PENDING SIGNOUT</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Employee Cards Grid -->
+  @if (loading) {
+    <div class="dash-card text-center py-5">
+      <div class="spinner-border text-ph-primary" role="status"></div>
+      <p class="mt-2 mb-0 text-muted small">Loading Operational Monitoring...</p>
+    </div>
+  } @else if (!employeesList.length) {
+    <div class="dash-card text-center py-5 text-muted">
+      <i class="bi bi-display fs-2"></i>
+      <p class="mt-2 mb-0">No employees match the selected filters.</p>
+    </div>
+  } @else {
+    <div class="row g-3">
+      @for (emp of employeesList; track emp.emp_id) {
+        <div class="col-md-6 col-xl-4">
+          <div class="mon-card" [ngClass]="getCardAccentClass(emp.attendance_status)">
+            <!-- Card Top -->
+            <div class="mon-card-top">
+              <div class="d-flex align-items-center gap-2 min-w-0">
+                <span class="emp-avatar">{{ getInitial(emp.employee_name) }}</span>
+                <div class="min-w-0">
+                  <div class="emp-name text-truncate">{{ emp.employee_name }}</div>
+                  <div class="emp-sub text-truncate">
+                    {{ emp.emp_id }} &bull; {{ emp.designation || 'Employee' }}
+                  </div>
+                </div>
+              </div>
+              <span class="status-pill" [ngClass]="getStatusPillClass(emp.attendance_status)">
+                {{ emp.attendance_status | uppercase }}
+              </span>
+            </div>
+
+            <!-- Details List -->
+            <div class="mon-details">
+              <div class="detail-row">
+                <span class="lbl">OPERATIONAL BASE</span>
+                <span class="val text-truncate">{{ emp.office }}</span>
+              </div>
+              <div class="detail-row">
+                <span class="lbl">DEPARTMENT</span>
+                <span class="val">{{ emp.department || '-' }}</span>
+              </div>
+              <div class="detail-row">
+                <span class="lbl">LOGIN STATUS</span>
+                <span
+                  class="val fw-semibold"
+                  [class.text-success]="emp.login_status === 'Logged In'"
+                  [class.text-muted]="emp.login_status !== 'Logged In'"
+                >
+                  {{ emp.login_status }}
+                </span>
+              </div>
+              <div class="detail-row">
+                <span class="lbl">SOURCE</span>
+                <span class="val">{{ emp.source }}</span>
+              </div>
+              <div class="detail-row">
+                <span class="lbl">LATE TIME</span>
+                <span class="val" [class.text-danger]="emp.late_time !== '0 mins'">
+                  {{ emp.late_time }}
+                </span>
+              </div>
+              <div class="detail-row">
+                <span class="lbl">OVERTIME</span>
+                <span class="val text-success">{{ emp.overtime }}</span>
+              </div>
+              <div class="detail-row">
+                <span class="lbl">EARLY LEAVE</span>
+                <span class="val">{{ emp.early_leave_minutes }} mins</span>
+              </div>
+              @if (emp.remaining_signout_time !== '--') {
+                <div class="detail-row">
+                  <span class="lbl">REMAINING TIME</span>
+                  <span class="val text-primary fw-semibold">{{ emp.remaining_signout_time }}</span>
+                </div>
+              }
+            </div>
+
+            <!-- Inbound / Outbound Boxes -->
+            <div class="row g-2 my-2">
+              <div class="col-6">
+                <div class="io-box">
+                  <div class="io-lbl">Inbound</div>
+                  <div class="io-val text-primary">{{ emp.login_time }}</div>
+                </div>
+              </div>
+              <div class="col-6">
+                <div class="io-box">
+                  <div class="io-lbl">Outbound</div>
+                  <div class="io-val">{{ emp.logout_time }}</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="mon-footer">
+              <span class="lbl">DUTY CYCLE DURATION</span>
+              <span class="fw-bold">{{ emp.worked_hours }} hrs</span>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

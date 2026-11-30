@@ -1,0 +1,283 @@
+<div class="hr-admin-page">
+  <!-- Header Row -->
+  <div class="page-header">
+    <div class="d-flex align-items-center gap-3">
+      <div class="title-icon-box">
+        <i class="bi bi-person-fill-gear"></i>
+      </div>
+      <div>
+        <h2 class="page-title">Attendance Control</h2>
+        <div class="page-subtitle">ENTERPRISE MANAGEMENT PANEL</div>
+      </div>
+    </div>
+
+    <button type="button" class="btn-ph-solid" (click)="openAddModal()">
+      <i class="bi bi-plus-lg me-1"></i>Add Attendance
+    </button>
+  </div>
+
+  <!-- Alerts -->
+  @if (errorMsg) {
+    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center" role="alert">
+      <i class="bi bi-exclamation-triangle-fill me-2"></i>
+      <span>{{ errorMsg }}</span>
+      <button type="button" class="btn-close ms-auto" (click)="errorMsg = ''" aria-label="Close"></button>
+    </div>
+  }
+  @if (successMsg) {
+    <div class="alert alert-success alert-dismissible fade show d-flex align-items-center" role="alert">
+      <i class="bi bi-check-circle-fill me-2"></i>
+      <span>{{ successMsg }}</span>
+      <button type="button" class="btn-close ms-auto" (click)="successMsg = ''" aria-label="Close"></button>
+    </div>
+  }
+
+  <!-- Filter Bar Card -->
+  <div class="dash-card mb-3">
+    <div class="row g-2 align-items-end">
+      <div class="col-6 col-md-2">
+        <label for="adminYear" class="form-label filter-label">YEAR</label>
+        <input
+          id="adminYear"
+          type="number"
+          class="form-control form-control-sm"
+          [(ngModel)]="filterYear"
+        />
+      </div>
+
+      <div class="col-6 col-md-2">
+        <label for="adminMonth" class="form-label filter-label">MONTH</label>
+        <select id="adminMonth" class="form-select form-select-sm" [(ngModel)]="filterMonth">
+          @for (m of months; track m.value) {
+            <option [ngValue]="m.value">{{ m.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="col-6 col-md-2">
+        <label for="adminEmpId" class="form-label filter-label">EMPLOYEE ID</label>
+        <input
+          id="adminEmpId"
+          type="text"
+          class="form-control form-control-sm"
+          placeholder="ID..."
+          [(ngModel)]="filterEmpId"
+        />
+      </div>
+
+      <div class="col-6 col-md-2">
+        <label for="adminDept" class="form-label filter-label">DEPARTMENT</label>
+        <input
+          id="adminDept"
+          type="text"
+          class="form-control form-control-sm"
+          placeholder="Dept..."
+          [(ngModel)]="filterDepartment"
+        />
+      </div>
+
+      <div class="col-6 col-md-2">
+        <label for="adminStatus" class="form-label filter-label">STATUS</label>
+        <select id="adminStatus" class="form-select form-select-sm" [(ngModel)]="filterStatus">
+          <option value="">All Status</option>
+          @for (s of statusOptions; track s.value) {
+            <option [value]="s.value">{{ s.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="col-6 col-md-2 d-flex gap-2">
+        <button type="button" class="btn-ph-solid btn-sm flex-fill" (click)="loadRecords()" [disabled]="loading">
+          <i class="bi bi-funnel-fill me-1"></i>Filter
+        </button>
+        <button type="button" class="btn-reset btn-sm" (click)="resetFilters()" [disabled]="loading" title="Reset">
+          <i class="bi bi-arrow-counterclockwise"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Active Records Table Card -->
+  <div class="dash-card p-0 overflow-hidden">
+    <div class="records-header">
+      <span class="fw-bold">Active Records ({{ records.length }})</span>
+      <span class="period-pill">{{ selectedMonthLabel }} {{ filterYear }}</span>
+    </div>
+
+    @if (loading) {
+      <div class="text-center py-5">
+        <div class="spinner-border text-ph-primary" role="status"></div>
+        <p class="mt-2 mb-0 text-muted small">Loading Attendance Records...</p>
+      </div>
+    } @else if (!records.length) {
+      <div class="text-center py-5 text-muted">
+        <i class="bi bi-calendar-x fs-2"></i>
+        <p class="mt-2 mb-0">No attendance records found.</p>
+      </div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 admin-table">
+          <thead>
+            <tr>
+              <th>DATE</th>
+              <th>EMPLOYEE PARTICULAR</th>
+              <th>DEPARTMENT</th>
+              <th>STATUS</th>
+              <th>IN / OUT LOG</th>
+              <th class="text-end">ACTION</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (rec of records; track rec.id) {
+              <tr>
+                <td>
+                  <div class="fw-bold x-small text-muted">{{ getWeekdayShort(rec.date) }}</div>
+                  <div class="fw-semibold small">{{ getMonthDay(rec.date) }}</div>
+                </td>
+
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="emp-avatar">{{ getInitial(rec.employee_name) }}</span>
+                    <div>
+                      <div class="fw-semibold">{{ rec.employee_name }}</div>
+                      <div class="x-small text-muted">ID: {{ rec.employee_id }}</div>
+                    </div>
+                  </div>
+                </td>
+
+                <td class="small text-muted">{{ rec.department || '-' }}</td>
+
+                <td>
+                  <span class="status-badge" [ngClass]="getStatusClass(rec.status)">
+                    {{ getStatusLabel(rec.status) }}
+                  </span>
+                </td>
+
+                <td class="small fw-semibold">
+                  <span class="text-success">{{ formatTime(rec.in_time) }}</span>
+                  <span class="text-muted mx-1">&mdash;</span>
+                  <span [class.text-danger]="!rec.out_time">{{ formatTime(rec.out_time) }}</span>
+                </td>
+
+                <td class="text-end">
+                  <button
+                    type="button"
+                    class="btn-edit-icon"
+                    (click)="openEditModal(rec)"
+                    title="Edit attendance"
+                  >
+                    <i class="bi bi-pencil-fill"></i>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  <!-- Compose / Edit Attendance Modal -->
+  @if (showModal) {
+    <div class="modal-backdrop-custom" (click)="closeModal()">
+      <div class="modal-dialog-custom" (click)="$event.stopPropagation()">
+        <div class="modal-header-custom">
+          <h6 class="mb-0 fw-bold">
+            <i class="bi bi-person-plus-fill text-ph-primary me-2"></i>
+            {{ isEditMode ? 'Edit Attendance' : 'Compose Attendance' }}
+          </h6>
+          <button type="button" class="btn-close" (click)="closeModal()" aria-label="Close"></button>
+        </div>
+
+        <div class="modal-body-custom">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="composeEmp" class="form-label modal-label">TARGET EMPLOYEE *</label>
+              <select
+                id="composeEmp"
+                class="form-select"
+                [(ngModel)]="modalEmpId"
+                [disabled]="isEditMode"
+              >
+                <option value="">Select Personnel...</option>
+                @for (emp of employees; track emp.emp_id) {
+                  <option [value]="emp.emp_id">{{ emp.emp_id }} - {{ emp.name }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="col-md-6">
+              <label for="composeDate" class="form-label modal-label">OCCURRENCE DATE *</label>
+              <input
+                id="composeDate"
+                type="date"
+                class="form-control"
+                [(ngModel)]="modalDate"
+                [readonly]="isEditMode"
+              />
+            </div>
+
+            <div class="col-md-6">
+              <label for="composeStatus" class="form-label modal-label">STATUS TYPE</label>
+              <select id="composeStatus" class="form-select" [(ngModel)]="modalStatus">
+                @for (s of statusOptions; track s.value) {
+                  <option [value]="s.value">{{ s.label }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="col-6 col-md-3">
+              <label for="composeInTime" class="form-label modal-label">
+                CHECK-IN <span class="text-danger">*</span>
+              </label>
+              <input
+                id="composeInTime"
+                type="time"
+                class="form-control"
+                [(ngModel)]="modalInTime"
+                required
+              />
+            </div>
+
+            <div class="col-6 col-md-3">
+              <label for="composeOutTime" class="form-label modal-label">
+                CHECK-OUT <span class="text-muted fw-normal">(Optional)</span>
+              </label>
+              <input
+                id="composeOutTime"
+                type="time"
+                class="form-control"
+                [(ngModel)]="modalOutTime"
+              />
+            </div>
+
+            <div class="col-12">
+              <label for="composeNotes" class="form-label modal-label">ADMIN REMARKS</label>
+              <textarea
+                id="composeNotes"
+                class="form-control"
+                rows="3"
+                placeholder="Reason for adjustment..."
+                [(ngModel)]="modalNotes"
+              ></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer-custom">
+          <button type="button" class="btn btn-light btn-sm" (click)="closeModal()">
+            Dismiss
+          </button>
+          <button
+            type="button"
+            class="btn-ph-solid btn-sm"
+            (click)="submitAdjustment()"
+            [disabled]="submitting || !modalEmpId || !modalDate || !modalInTime"
+          >
+            {{ submitting ? 'Saving...' : 'Confirm Adjustment' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

@@ -1,0 +1,577 @@
+<div class="hr-dashboard-page">
+  <!-- Header Row -->
+  <div class="page-header">
+    <div>
+      <h2 class="page-title">HR Excellence Center</h2>
+    </div>
+    <div class="header-actions">
+      <span class="pill-badge pill-attendance">
+        <i class="bi bi-calendar2-check me-1"></i>
+        {{ attendanceRate }}% ATTENDANCE RECORD
+      </span>
+      <button
+        type="button"
+        class="btn-refresh"
+        (click)="loadAll()"
+        [disabled]="refreshing || loading"
+      >
+        <i class="bi bi-arrow-clockwise me-1" [class.spin]="refreshing"></i>
+        Refresh Intelligence
+      </button>
+    </div>
+  </div>
+
+  <!-- Feedback Banners -->
+  @if (errorMsg) {
+    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center" role="alert">
+      <i class="bi bi-exclamation-triangle-fill me-2"></i>
+      <span>{{ errorMsg }}</span>
+      <button type="button" class="btn-close ms-auto" (click)="errorMsg = ''" aria-label="Close"></button>
+    </div>
+  }
+  @if (successMsg) {
+    <div class="alert alert-success alert-dismissible fade show d-flex align-items-center" role="alert">
+      <i class="bi bi-check-circle-fill me-2"></i>
+      <span>{{ successMsg }}</span>
+      <button type="button" class="btn-close ms-auto" (click)="successMsg = ''" aria-label="Close"></button>
+    </div>
+  }
+
+  <!-- Loading Skeleton -->
+  @if (loading) {
+    <div class="loading-box">
+      <div class="spinner-border text-ph-primary" role="status"></div>
+      <p class="mt-2 text-muted mb-0">Loading HR Excellence Center...</p>
+    </div>
+  } @else if (dashboard) {
+    <!-- Top Main Grid: Left (8 cols) + Right (4 cols) -->
+    <div class="row g-3">
+      <!-- LEFT COLUMN -->
+      <div class="col-lg-8 d-flex flex-column gap-3">
+        <!-- 1. Corporate Profile & Attendance Check-In Card -->
+        <div class="dash-card">
+          <div class="profile-top">
+            <div class="profile-info">
+              <div class="avatar-circle">
+                <i class="bi bi-person-fill"></i>
+              </div>
+              <div>
+                <div class="eyebrow-label">CORPORATE PROFILE</div>
+                <h4 class="emp-name">{{ dashboard.employee_name }}</h4>
+                <div class="emp-meta">
+                  <span><i class="bi bi-briefcase me-1"></i>{{ dashboard.designation || 'Employee' }}</span>
+                  <span><i class="bi bi-building me-1"></i>{{ dashboard.department || 'General' }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="profile-actions">
+              @if (!hasCheckedIn) {
+                <button
+                  type="button"
+                  class="btn-arrival"
+                  (click)="onMarkArrival()"
+                  [disabled]="attendanceLoading"
+                >
+                  <i class="bi bi-fingerprint me-2"></i>
+                  {{ attendanceLoading ? 'Locating...' : 'Register Arrival' }}
+                </button>
+              } @else if (!hasCheckedOut && remainingMinutes > 0) {
+                <button
+                  type="button"
+                  class="btn-arrival btn-arrival-disabled"
+                  disabled
+                >
+                  <i class="bi bi-fingerprint me-2"></i>
+                  Register Arrival
+                </button>
+                <button
+                  type="button"
+                  class="remaining-clock-btn"
+                  (click)="openEarlyExitPrompt()"
+                  [title]="remainingTimeText + ' — Click for early exit with reason'"
+                >
+                  <i class="bi bi-clock"></i>
+                  <span class="ring-tag">{{ remainingTimeBadge }}</span>
+                </button>
+              } @else if (!hasCheckedOut) {
+                <button
+                  type="button"
+                  class="btn-arrival btn-exit"
+                  (click)="onMarkExit()"
+                  [disabled]="attendanceLoading"
+                >
+                  <i class="bi bi-box-arrow-right me-2"></i>
+                  {{ attendanceLoading ? 'Locating...' : 'Mark Exit' }}
+                </button>
+              } @else {
+                <span class="btn-arrival btn-done">
+                  <i class="bi bi-check2-circle me-2"></i>Shift Completed
+                </span>
+              }
+            </div>
+          </div>
+
+          <hr class="card-divider" />
+
+          <div class="profile-status-bar">
+            <span class="status-chip">{{ todayStatusCode }}</span>
+            <span class="status-text">
+              <i class="bi bi-door-open me-1 text-success"></i>
+              @if (hasCheckedIn) {
+                Checked In at <strong>{{ formattedInTime }}</strong>
+              } @else {
+                Not Checked In Today
+              }
+            </span>
+            <span class="status-remaining">
+              <i class="bi bi-hourglass-split me-1"></i>{{ remainingTimeText }}
+            </span>
+          </div>
+        </div>
+
+        <!-- 2. Time Horizon Tracking -->
+        <div class="dash-card">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+              <h6 class="card-heading mb-1">Time Horizon Tracking</h6>
+              <small class="text-muted">Commitment: 9 Effective Hours</small>
+            </div>
+            <div class="text-end">
+              <span class="quota-badge" [class.quota-met]="shiftCompletionPercent >= 100">
+                {{ shiftCompletionPercent >= 100 ? 'QUOTA COMPLETED' : 'QUOTA PENDING' }}
+              </span>
+              <div class="completion-pct">{{ shiftCompletionPercent }}% Completion</div>
+            </div>
+          </div>
+
+          <div class="horizon-progress-track">
+            <div
+              class="horizon-progress-fill"
+              [style.width.%]="shiftCompletionPercent"
+            ></div>
+          </div>
+        </div>
+
+        <!-- 3. Shift Break & Productivity Center -->
+        <div class="dash-card">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+              <div class="eyebrow-label">
+                <i class="bi bi-cup-hot me-1"></i>SHIFT BREAK &amp; PRODUCTIVITY CENTER
+              </div>
+              <div class="fw-semibold text-dark">9-Hour Shift &bull; 1h Break Allowance</div>
+            </div>
+            <span class="total-break-pill">
+              <i class="bi bi-stopwatch me-1"></i>
+              Total Break: {{ breakSummary?.total_break_minutes ?? 0 }}m / {{ breakSummary?.total_allowed_break_minutes ?? 60 }}m
+            </span>
+          </div>
+
+          @if (breakSummary?.is_on_break) {
+            <div class="ongoing-break-banner mb-3">
+              <div>
+                <i class="bi bi-pause-circle-fill me-2"></i>
+                <strong>Break in progress</strong>
+              </div>
+              <button
+                type="button"
+                class="btn btn-sm btn-danger"
+                (click)="onEndBreak()"
+                [disabled]="breakLoading"
+              >
+                <i class="bi bi-stop-circle me-1"></i>End Break
+              </button>
+            </div>
+          } @else {
+            <div class="mb-2 small fw-semibold text-muted">MARK NEW BREAK:</div>
+            <div class="row g-2 mb-3">
+              <div class="col-4">
+                <button
+                  type="button"
+                  class="break-action-btn"
+                  (click)="onStartBreak('mrg_tea')"
+                  [disabled]="breakLoading || !hasCheckedIn || hasCheckedOut || breakSummary?.mrg_tea_taken"
+                >
+                  <i class="bi bi-cup-hot-fill text-warning me-1"></i> Mrg Tea (15m)
+                </button>
+              </div>
+              <div class="col-4">
+                <button
+                  type="button"
+                  class="break-action-btn"
+                  (click)="onStartBreak('lunch')"
+                  [disabled]="breakLoading || !hasCheckedIn || hasCheckedOut || breakSummary?.lunch_taken"
+                >
+                  <i class="bi bi-egg-fried text-success me-1"></i> Lunch (30m)
+                </button>
+              </div>
+              <div class="col-4">
+                <button
+                  type="button"
+                  class="break-action-btn"
+                  (click)="onStartBreak('eve_tea')"
+                  [disabled]="breakLoading || !hasCheckedIn || hasCheckedOut || breakSummary?.eve_tea_taken"
+                >
+                  <i class="bi bi-cup-fill text-info me-1"></i> Eve Tea (15m)
+                </button>
+              </div>
+            </div>
+          }
+
+          <div class="row g-2">
+            <div class="col-6 col-md-3">
+              <div class="mini-stat-box">
+                <div class="mini-label">Morning Tea</div>
+                <div class="mini-value">
+                  <strong>{{ breakSummary?.mrg_tea_minutes ?? 0 }}m</strong>
+                  <span class="text-muted"> / 15m</span>
+                </div>
+                <div class="mini-bar">
+                  <div
+                    class="mini-bar-fill"
+                    [style.width.%]="((breakSummary?.mrg_tea_minutes ?? 0) / 15) * 100"
+                  ></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-6 col-md-3">
+              <div class="mini-stat-box">
+                <div class="mini-label">Lunch Break</div>
+                <div class="mini-value">
+                  <strong>{{ breakSummary?.lunch_minutes ?? 0 }}m</strong>
+                  <span class="text-muted"> / 30m</span>
+                </div>
+                <div class="mini-bar">
+                  <div
+                    class="mini-bar-fill"
+                    [style.width.%]="((breakSummary?.lunch_minutes ?? 0) / 30) * 100"
+                  ></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-6 col-md-3">
+              <div class="mini-stat-box">
+                <div class="mini-label">Evening Tea</div>
+                <div class="mini-value">
+                  <strong>{{ breakSummary?.eve_tea_minutes ?? 0 }}m</strong>
+                  <span class="text-muted"> / 15m</span>
+                </div>
+                <div class="mini-bar">
+                  <div
+                    class="mini-bar-fill"
+                    [style.width.%]="((breakSummary?.eve_tea_minutes ?? 0) / 15) * 100"
+                  ></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-6 col-md-3">
+              <div class="mini-stat-box">
+                <div class="mini-label">Daily Working Hours</div>
+                <div class="mini-value">
+                  <strong>{{ dailyHoursDecimal }}h</strong>
+                  <span class="text-muted"> / 9h shift</span>
+                </div>
+                <div class="mini-bar">
+                  <div
+                    class="mini-bar-fill bg-ph"
+                    [style.width.%]="shiftCompletionPercent"
+                  ></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Chronometer, Welfare Escrow, Monthly Summary -->
+        <div class="row g-3">
+          <!-- Chronometer -->
+          <div class="col-md-4">
+            <div class="dash-card h-100">
+              <div class="eyebrow-label mb-3">CHRONOMETER</div>
+              <div class="d-flex justify-content-between align-items-baseline mb-2">
+                <span class="text-muted small">Daily Output</span>
+                <span class="chrono-value">{{ dailyOutputFormatted }} <small>hrs</small></span>
+              </div>
+              <div class="mini-bar mb-3">
+                <div class="mini-bar-fill bg-info" [style.width.%]="shiftCompletionPercent"></div>
+              </div>
+
+              <div class="chrono-row">
+                <span class="text-muted"><i class="bi bi-box-arrow-in-right text-success me-1"></i>Arrival</span>
+                <strong>{{ formattedInTime }}</strong>
+              </div>
+              <div class="chrono-row">
+                <span class="text-muted"><i class="bi bi-clock-history text-warning me-1"></i>Latency</span>
+                <strong class="text-warning">{{ dashboard.today_status?.late_minutes ?? 0 }} mins</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Welfare Escrow -->
+          <div class="col-md-4">
+            <div class="dash-card h-100 d-flex flex-column justify-content-between">
+              <div>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <span class="eyebrow-label">WELFARE ESCROW</span>
+                  <i class="bi bi-chevron-right text-muted small"></i>
+                </div>
+                <div class="text-center my-2">
+                  <div class="escrow-number">{{ totalLeaveAvailable }}</div>
+                  <div class="text-muted small">Days Available</div>
+                </div>
+                <div class="d-flex justify-content-between small text-muted mt-3 mb-1">
+                  <span>Utilized: {{ totalLeaveUsed }}</span>
+                  <span>Cap: {{ totalLeaveCap }}</span>
+                </div>
+                <div class="mini-bar mb-3">
+                  <div
+                    class="mini-bar-fill bg-success"
+                    [style.width.%]="totalLeaveCap ? (totalLeaveUsed / totalLeaveCap) * 100 : 0"
+                  ></div>
+                </div>
+              </div>
+              <button
+                type="button"
+                class="btn-ph-solid w-100"
+                (click)="navigateTo('/dashboard/leave-request')"
+              >
+                Draft Leave Request
+              </button>
+            </div>
+          </div>
+
+          <!-- Current Month Summary -->
+          <div class="col-md-4">
+            <div class="dash-card h-100">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <span class="eyebrow-label">
+                  {{ (dashboard.current_month?.month_name || 'MONTH') | uppercase }}
+                </span>
+                <i class="bi bi-list-ul text-muted"></i>
+              </div>
+
+              <div class="row g-2 mb-3">
+                <div class="col-6">
+                  <div class="month-tile tile-green">
+                    <div class="tile-num">{{ dashboard.current_month?.present ?? 0 }}</div>
+                    <div class="tile-lbl">Work</div>
+                  </div>
+                </div>
+                <div class="col-6">
+                  <div class="month-tile tile-red">
+                    <div class="tile-num">{{ dashboard.current_month?.absent ?? 0 }}</div>
+                    <div class="tile-lbl">Absent</div>
+                  </div>
+                </div>
+                <div class="col-6">
+                  <div class="month-tile tile-blue">
+                    <div class="tile-num">{{ dashboard.current_month?.wfh ?? 0 }}</div>
+                    <div class="tile-lbl">WFH</div>
+                  </div>
+                </div>
+                <div class="col-6">
+                  <div class="month-tile tile-amber">
+                    <div class="tile-num">{{ dashboard.current_month?.late_days ?? 0 }}</div>
+                    <div class="tile-lbl">Late</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="text-center small">
+                <div class="text-muted">Cumulative Effort</div>
+                <div class="fw-semibold text-ph-primary">
+                  <i class="bi bi-stopwatch me-1"></i>
+                  {{ monthCumulativeHours }} total (Avg: {{ dashboard.current_month?.average_daily_hours ?? 0 }}h/day)
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Efficiency Horizon (YTD) -->
+        <div class="dash-card">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="card-heading mb-0">
+              Efficiency Horizon ({{ dashboard.current_month?.year || 2026 }})
+            </h6>
+            <span class="compliance-pill">
+              <i class="bi bi-graph-up-arrow me-1"></i>{{ ytdComplianceRate }}% COMPLIANCE
+            </span>
+          </div>
+
+          <div class="row text-center g-2 mb-3">
+            <div class="col-4 col-sm-2">
+              <div class="ytd-num text-success">{{ dashboard.year_to_date?.present ?? 0 }}</div>
+              <div class="ytd-lbl">Active</div>
+            </div>
+            <div class="col-4 col-sm-2">
+              <div class="ytd-num text-danger">{{ dashboard.year_to_date?.absent ?? 0 }}</div>
+              <div class="ytd-lbl">Absent</div>
+            </div>
+            <div class="col-4 col-sm-2">
+              <div class="ytd-num text-info">{{ dashboard.year_to_date?.wfh ?? 0 }}</div>
+              <div class="ytd-lbl">Remote</div>
+            </div>
+            <div class="col-4 col-sm-2">
+              <div class="ytd-num text-warning">{{ dashboard.year_to_date?.late_days ?? 0 }}</div>
+              <div class="ytd-lbl">Late</div>
+            </div>
+            <div class="col-4 col-sm-2">
+              <div class="ytd-num text-ph-primary">{{ dashboard.year_to_date?.half_days ?? 0 }}</div>
+              <div class="ytd-lbl">Reduced</div>
+            </div>
+            <div class="col-4 col-sm-2">
+              <div class="ytd-num text-muted">{{ totalLeaveUsed }}</div>
+              <div class="ytd-lbl">Relief</div>
+            </div>
+          </div>
+
+          <div class="ytd-banner">
+            <div class="small text-muted mb-1">Institutional Contributions</div>
+            <div class="ytd-total">
+              {{ dashboard.year_to_date?.total_working_hours ?? 0 }}h total
+              (Avg: {{ dashboard.year_to_date?.average_daily_hours ?? 0 }}h/day)
+              <span class="ytd-sub">Total Hours</span>
+            </div>
+            <div class="mini-bar mt-2">
+              <div class="mini-bar-fill bg-ph" style="width: 95%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN -->
+      <div class="col-lg-4 d-flex flex-column gap-3">
+        <!-- Command Intelligence -->
+        <div class="dash-card">
+          <h6 class="card-heading mb-3">Command Intelligence</h6>
+          <div class="row g-2">
+            <div class="col-6">
+              <button
+                type="button"
+                class="command-tile"
+                (click)="navigateTo('/dashboard/wfh-request')"
+              >
+                <div class="cmd-icon cmd-purple">
+                  <i class="bi bi-house-heart-fill"></i>
+                </div>
+                <span class="cmd-label">REMOTE WORK</span>
+              </button>
+            </div>
+            <div class="col-6">
+              <button
+                type="button"
+                class="command-tile"
+                (click)="navigateTo('/dashboard/leave-request')"
+              >
+                <div class="cmd-icon cmd-amber">
+                  <i class="bi bi-airplane-fill"></i>
+                </div>
+                <span class="cmd-label">LEAVE DRAFT</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Provision Breakdown -->
+        <div class="dash-card">
+          <h6 class="card-heading mb-3">Provision Breakdown</h6>
+
+          <div class="provision-item mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="fw-semibold small">Statutory Casual</span>
+              <span class="provision-count text-success">{{ clRemaining }}</span>
+            </div>
+            <div class="mini-bar mb-1">
+              <div
+                class="mini-bar-fill bg-ph"
+                [style.width.%]="clTotal ? (clUsed / clTotal) * 100 : 0"
+              ></div>
+            </div>
+            <div class="d-flex justify-content-between x-small text-muted">
+              <span>Used: {{ clUsed }}</span>
+              <span>Total: {{ clTotal }}</span>
+            </div>
+          </div>
+
+          <div class="provision-item">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="fw-semibold small">Medical Relief</span>
+              <span class="provision-count text-success">{{ slRemaining }}</span>
+            </div>
+            <div class="mini-bar mb-1">
+              <div
+                class="mini-bar-fill bg-ph"
+                [style.width.%]="slTotal ? (slUsed / slTotal) * 100 : 0"
+              ></div>
+            </div>
+            <div class="d-flex justify-content-between x-small text-muted">
+              <span>Used: {{ slUsed }}</span>
+              <span>Total: {{ slTotal }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Upcoming Holidays (if any) -->
+        @if (dashboard.upcoming_holidays?.length) {
+          <div class="dash-card">
+            <h6 class="card-heading mb-3">Upcoming Holidays</h6>
+            <div class="d-flex flex-column gap-2">
+              @for (h of dashboard.upcoming_holidays; track h.date) {
+                <div class="holiday-row">
+                  <span class="fw-medium">{{ h.name }}</span>
+                  <span class="badge bg-ph-soft text-ph-primary">{{ h.date }}</span>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Early / Force Exit Modal -->
+  @if (showEarlyExitModal) {
+    <div class="modal-backdrop-custom" (click)="closeEarlyExitModal()">
+      <div class="modal-dialog-custom" (click)="$event.stopPropagation()">
+        <div class="modal-header-custom">
+          <h6 class="mb-0 fw-bold">
+            <i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>
+            Early Exit Confirmation
+          </h6>
+          <button type="button" class="btn-close" (click)="closeEarlyExitModal()" aria-label="Close"></button>
+        </div>
+        <div class="modal-body-custom">
+          <p class="small text-muted mb-3">{{ earlyExitDetail }}</p>
+          <label for="earlyExitReasonInput" class="form-label small fw-semibold">
+            Reason for Early Exit <span class="text-danger">*</span>
+          </label>
+          <textarea
+            id="earlyExitReasonInput"
+            class="form-control"
+            rows="3"
+            placeholder="Enter your reason for leaving early..."
+            [(ngModel)]="earlyExitReason"
+          ></textarea>
+        </div>
+        <div class="modal-footer-custom">
+          <button type="button" class="btn btn-light btn-sm" (click)="closeEarlyExitModal()">
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="btn btn-danger btn-sm"
+            (click)="submitForceExit()"
+            [disabled]="attendanceLoading || !earlyExitReason.trim()"
+          >
+            {{ attendanceLoading ? 'Submitting...' : 'Confirm Early Exit' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

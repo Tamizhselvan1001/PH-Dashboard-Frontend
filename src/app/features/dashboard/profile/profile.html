@@ -1,0 +1,166 @@
+<div class="profile-page">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <h4 class="fw-bold mb-0">My Profile</h4>
+      <small class="text-muted">View your employee record, roles, leave balances, documents, and security settings</small>
+    </div>
+  </div>
+
+  @if (bannerMessage) {
+    <div class="alert alert-success alert-dismissible fade show py-2" role="alert">
+      <i class="bi bi-check-circle me-2"></i>{{ bannerMessage }}
+      <button type="button" class="btn-close" (click)="bannerMessage = ''"></button>
+    </div>
+  }
+  @if (bannerError) {
+    <div class="alert alert-danger alert-dismissible fade show py-2" role="alert">
+      <i class="bi bi-exclamation-triangle me-2"></i>{{ bannerError }}
+      <button type="button" class="btn-close" (click)="bannerError = ''"></button>
+    </div>
+  }
+
+  @if (profile) {
+    <div class="row g-3">
+      <!-- Left Overview Card -->
+      <div class="col-lg-4 d-flex flex-column gap-3">
+        <div class="card-panel text-center">
+          <div class="profile-avatar mx-auto mb-2">{{ initials(profile.name) }}</div>
+          <h5 class="fw-bold mb-0">{{ profile.name }}</h5>
+          <div class="text-muted small mb-2">{{ profile.designation || 'Employee' }}</div>
+          <div class="d-flex justify-content-center flex-wrap gap-1 mb-3">
+            @if (profile.emp_id) { <span class="pill pill-purple">{{ profile.emp_id }}</span> }
+            @if (profile.department) { <span class="pill pill-blue">{{ profile.department }}</span> }
+            <span class="pill" [class.pill-green]="profile.is_active !== false" [class.pill-danger]="profile.is_active === false">
+              {{ profile.is_active === false ? 'Inactive' : 'Active' }}
+            </span>
+          </div>
+
+          <div class="border-top pt-2 text-start small">
+            <div class="d-flex justify-content-between py-1">
+              <span class="text-muted">Office:</span>
+              <span class="fw-semibold">{{ profile.office_name || '—' }}</span>
+            </div>
+            <div class="d-flex justify-content-between py-1">
+              <span class="text-muted">Joining Date:</span>
+              <span class="fw-semibold">{{ profile.join_date || '—' }}</span>
+            </div>
+            <div class="d-flex justify-content-between py-1">
+              <span class="text-muted">WFH Eligible:</span>
+              <span class="fw-semibold">{{ profile.wfh_eligible ? 'Yes' : 'No' }}</span>
+            </div>
+          </div>
+
+          <div class="border-top pt-2 mt-2 text-start">
+            <div class="small fw-semibold mb-1">Assigned Roles</div>
+            <div class="d-flex flex-wrap gap-1">
+              @for (r of profile.roles; track r.id) {
+                <span class="pill pill-purple">{{ r.name }}</span>
+              } @empty {
+                <span class="text-muted small">—</span>
+              }
+            </div>
+          </div>
+
+          @if (profile.manager_names?.length) {
+            <div class="border-top pt-2 mt-2 text-start">
+              <div class="small fw-semibold mb-1">Reporting Managers</div>
+              <div class="d-flex flex-wrap gap-1">
+                @for (m of profile.manager_names; track m.id) {
+                  <span class="pill pill-neutral">{{ m.name }}</span>
+                }
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="card-panel">
+          <h6 class="fw-bold mb-2">Leave Summary</h6>
+          <div class="row g-2 text-center">
+            <div class="col-4">
+              <div class="leave-stat">
+                <div class="fw-bold fs-5">{{ profile.total_leaves ?? 0 }}</div>
+                <small class="text-muted">Total</small>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="leave-stat">
+                <div class="fw-bold fs-5 text-primary">{{ profile.cl_used ?? 0 }}</div>
+                <small class="text-muted">CL Used</small>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="leave-stat">
+                <div class="fw-bold fs-5 text-warning">{{ profile.sl_used ?? 0 }}</div>
+                <small class="text-muted">SL Used</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Forms & Documents -->
+      <div class="col-lg-8 d-flex flex-column gap-3">
+        <div class="card-panel">
+          <h6 class="fw-bold mb-3">Contact & Account Details</h6>
+          <div class="row g-2">
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Full Name</label>
+              <input type="text" class="form-control form-control-sm" [(ngModel)]="editForm.name" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Phone Number</label>
+              <input type="text" class="form-control form-control-sm" [(ngModel)]="editForm.phone" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Email Address</label>
+              <input type="email" class="form-control form-control-sm" [(ngModel)]="editForm.email" />
+            </div>
+            <div class="col-12 text-end mt-2">
+              <button type="button" class="btn btn-primary btn-sm px-3" [disabled]="saving" (click)="saveProfileDetails()">
+                Save Profile
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-panel">
+          <h6 class="fw-bold mb-3">Change Password</h6>
+          <div class="row g-2">
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Current Password</label>
+              <input type="password" class="form-control form-control-sm" [(ngModel)]="passwordForm.current_password" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">New Password</label>
+              <input type="password" class="form-control form-control-sm" [(ngModel)]="passwordForm.new_password" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Confirm Password</label>
+              <input type="password" class="form-control form-control-sm" [(ngModel)]="passwordForm.confirm_password" />
+            </div>
+            <div class="col-12 text-end mt-2">
+              <button type="button" class="btn btn-outline-primary btn-sm px-3" [disabled]="saving" (click)="changePassword()">
+                Update Password
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-panel">
+          <h6 class="fw-bold mb-2">My Documents ({{ profile.documents?.length || 0 }})</h6>
+          @if (profile.documents?.length) {
+            <div class="d-flex flex-wrap gap-2">
+              @for (doc of profile.documents; track doc.id) {
+                <a [href]="doc.file_url || doc.file" target="_blank" rel="noopener" class="pill pill-purple text-decoration-none">
+                  <i class="bi bi-file-earmark-text me-1"></i>{{ doc.file_name || 'Document' }}
+                </a>
+              }
+            </div>
+          } @else {
+            <p class="text-muted small mb-0">No documents uploaded.</p>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</div>

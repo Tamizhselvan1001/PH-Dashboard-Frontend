@@ -1,0 +1,47 @@
+.profile-page {
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.card-panel {
+  background: #fff;
+  border: 1px solid #ece3f6;
+  border-radius: 12px;
+  padding: 1rem;
+}
+
+.profile-avatar {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #6a1361, #a8289b);
+  color: #fff;
+  font-size: 1.45rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.leave-stat {
+  background: #faf6ff;
+  border: 1px solid #eadcf8;
+  border-radius: 10px;
+  padding: 0.55rem;
+}
+
+.pill {
+  display: inline-block;
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.pill-purple { background: #f3e8ff; color: #7e22ce; }
+.pill-blue { background: #e0f2fe; color: #0369a1; }
+.pill-green { background: #e1f7ea; color: #157347; }
+.pill-danger { background: #fee2e2; color: #b91c1c; }
+.pill-neutral { background: #f1f5f9; color: #475569; }

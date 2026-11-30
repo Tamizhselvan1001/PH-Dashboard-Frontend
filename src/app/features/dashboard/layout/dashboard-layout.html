@@ -1,0 +1,314 @@
+<div class="shell-wrapper">
+  <!-- Top Navbar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button
+        type="button"
+        class="icon-btn"
+        (click)="toggleSidebar()"
+        aria-label="Toggle navigation"
+      >
+        <i class="bi bi-list"></i>
+      </button>
+
+      <a routerLink="/dashboard/hr-dashboard" class="brand-pill">
+        <img src="/ph-logo.png" alt="PH Online Ventures" class="brand-logo" />
+      </a>
+    </div>
+
+    <div class="topbar-center">
+      <span class="topbar-title">Employee Dashboard</span>
+    </div>
+
+    <div class="topbar-right">
+      <button type="button" class="icon-btn" aria-label="Notifications">
+        <i class="bi bi-bell-fill"></i>
+      </button>
+
+      <div class="user-menu-wrap">
+        <button
+          type="button"
+          class="icon-btn"
+          (click)="toggleUserMenu()"
+          aria-label="User menu"
+        >
+          <i class="bi bi-person-circle"></i>
+        </button>
+
+        @if (userMenuOpen) {
+          <div class="user-dropdown">
+            <div class="user-dropdown-header">
+              <div class="fw-semibold">{{ userName }}</div>
+              @if (empId) {
+                <small class="text-muted">{{ empId }}</small>
+              }
+            </div>
+            <hr class="my-1" />
+            <a
+              routerLink="/dashboard/profile"
+              class="dropdown-item-btn text-decoration-none text-dark d-block"
+              (click)="userMenuOpen = false"
+            >
+              <i class="bi bi-person-circle me-2"></i>My Profile
+            </a>
+            <button type="button" class="dropdown-item-btn text-danger" (click)="logout()">
+              <i class="bi bi-box-arrow-right me-2"></i>Log Out
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+  </header>
+
+  <!-- Sidebar Drawer Backdrop -->
+  @if (sidebarOpen) {
+    <div class="sidebar-backdrop" (click)="closeSidebar()"></div>
+  }
+
+  <!-- Collapsible Sidebar -->
+  <aside class="sidebar" [class.open]="sidebarOpen">
+    <div class="sidebar-header">
+      <span class="fw-semibold">Navigation</span>
+      <button type="button" class="close-btn" (click)="closeSidebar()" aria-label="Close">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <!-- HRMS Section -->
+      @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer', 'Marketing', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Support Executive', 'Employee'])) {
+        <div class="nav-group">
+          <div class="nav-section-title">
+            <i class="bi bi-people-fill"></i>
+            <span>HRMS</span>
+          </div>
+
+          <div class="nav-submenu">
+              @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer', 'Marketing', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Support Executive', 'Employee'])) {
+                <a
+                  routerLink="/dashboard/hr-dashboard"
+                  routerLinkActive="active"
+                  class="nav-link-item nav-sub-item"
+                  (click)="closeSidebar()"
+                >
+                  <i class="bi bi-speedometer2"></i>
+                  <span>HR Dashboard</span>
+                </a>
+              }
+              @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer', 'Marketing', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Support Executive', 'Employee'])) {
+                <a
+                  routerLink="/dashboard/hr-attendance"
+                  routerLinkActive="active"
+                  class="nav-link-item nav-sub-item"
+                  (click)="closeSidebar()"
+                >
+                  <i class="bi bi-calendar3"></i>
+                  <span>Attendance Matrix</span>
+                </a>
+              }
+              @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer'])) {
+                <a
+                  routerLink="/dashboard/hr-checkinout"
+                  routerLinkActive="active"
+                  class="nav-link-item nav-sub-item"
+                  (click)="closeSidebar()"
+                >
+                  <i class="bi bi-clock-history"></i>
+                  <span>Check In/Out List</span>
+                </a>
+              }
+              @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer'])) {
+                <a
+                  routerLink="/dashboard/hr-holidays"
+                  routerLinkActive="active"
+                  class="nav-link-item nav-sub-item"
+                  (click)="closeSidebar()"
+                >
+                  <i class="bi bi-calendar-event"></i>
+                  <span>Holidays Calendar</span>
+                </a>
+              }
+              @if (hasRole(['Admin', 'Management', 'Manager', 'HR'])) {
+                <a
+                  routerLink="/dashboard/hr-admin"
+                  routerLinkActive="active"
+                  class="nav-link-item nav-sub-item"
+                  (click)="closeSidebar()"
+                >
+                  <i class="bi bi-shield-lock"></i>
+                  <span>Admin Actions</span>
+                </a>
+              }
+              @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer'])) {
+                <a
+                  routerLink="/dashboard/hr-monitoring"
+                  routerLinkActive="active"
+                  class="nav-link-item nav-sub-item"
+                  (click)="closeSidebar()"
+                >
+                  <i class="bi bi-display"></i>
+                  <span>Daily Monitoring</span>
+                </a>
+              }
+              @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer'])) {
+                <a
+                  routerLink="/dashboard/hr-break-monitoring"
+                  routerLinkActive="active"
+                  class="nav-link-item nav-sub-item"
+                  (click)="closeSidebar()"
+                >
+                  <i class="bi bi-cup-hot"></i>
+                  <span>Break Monitoring</span>
+                </a>
+              }
+              @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer', 'Marketing', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Support Executive', 'Employee'])) {
+                <a
+                  routerLink="/dashboard/leave-request"
+                  routerLinkActive="active"
+                  class="nav-link-item nav-sub-item"
+                  (click)="closeSidebar()"
+                >
+                  <i class="bi bi-calendar-plus"></i>
+                  <span>Leave Request</span>
+                </a>
+              }
+              @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer', 'Marketing', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Support Executive', 'Employee'])) {
+                <a
+                  routerLink="/dashboard/wfh-request"
+                  routerLinkActive="active"
+                  class="nav-link-item nav-sub-item"
+                  (click)="closeSidebar()"
+                >
+                  <i class="bi bi-house-check"></i>
+                  <span>WFH Request</span>
+                </a>
+              }
+              @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer'])) {
+                <a
+                  routerLink="/dashboard/approvals"
+                  routerLinkActive="active"
+                  class="nav-link-item nav-sub-item"
+                  (click)="closeSidebar()"
+                >
+                  <i class="bi bi-check2-square"></i>
+                  <span>Approvals</span>
+                </a>
+              }
+              @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer', 'Marketing'])) {
+                <a
+                  routerLink="/dashboard/hr-employee-create"
+                  routerLinkActive="active"
+                  class="nav-link-item nav-sub-item"
+                  (click)="closeSidebar()"
+                >
+                  <i class="bi bi-person-plus"></i>
+                  <span>Employee Directory</span>
+                </a>
+              }
+              @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer', 'Marketing', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Support Executive', 'Employee'])) {
+                <a
+                  routerLink="/dashboard/profile"
+                  routerLinkActive="active"
+                  class="nav-link-item nav-sub-item"
+                  (click)="closeSidebar()"
+                >
+                  <i class="bi bi-person-badge"></i>
+                  <span>My Profile</span>
+                </a>
+              }
+            </div>
+        </div>
+      }
+
+      <!-- Lead Management Section -->
+      @if (hasRole(['Admin', 'Management', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Support Executive'])) {
+        <div class="nav-group">
+          <div class="nav-section-title">
+            <i class="bi bi-funnel-fill"></i>
+            <span>Lead Management</span>
+          </div>
+
+          <div class="nav-submenu">
+              @if (hasRole(['Admin', 'Management', 'Digital Marketing'])) {
+                <a
+                  routerLink="/dashboard/lead-upload"
+                  routerLinkActive="active"
+                  class="nav-link-item nav-sub-item"
+                  (click)="closeSidebar()"
+                >
+                  <i class="bi bi-cloud-arrow-up"></i>
+                  <span>Lead Upload</span>
+                </a>
+              }
+              @if (hasRole(['Admin', 'Management', 'Team Lead', 'Telecaller', 'Support Executive'])) {
+                <a
+                  routerLink="/dashboard/lead-show"
+                  routerLinkActive="active"
+                  class="nav-link-item nav-sub-item"
+                  (click)="closeSidebar()"
+                >
+                  <i class="bi bi-headset"></i>
+                  <span>Telecaller Workbench</span>
+                </a>
+              }
+              @if (hasRole(['Admin', 'Management', 'Team Lead', 'Telecaller', 'Support Executive'])) {
+                <a
+                  routerLink="/dashboard/call-history"
+                  routerLinkActive="active"
+                  class="nav-link-item nav-sub-item"
+                  (click)="closeSidebar()"
+                >
+                  <i class="bi bi-telephone"></i>
+                  <span>Call History</span>
+                </a>
+              }
+              @if (hasRole(['Admin', 'Management', 'Digital Marketing', 'Team Lead'])) {
+                <a
+                  routerLink="/dashboard/lead-history"
+                  routerLinkActive="active"
+                  class="nav-link-item nav-sub-item"
+                  (click)="closeSidebar()"
+                >
+                  <i class="bi bi-journal-text"></i>
+                  <span>Total Leads History</span>
+                </a>
+              }
+            </div>
+        </div>
+      }
+      <!-- Task Management Section -->
+      @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer', 'Marketing', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Support Executive', 'Employee'])) {
+        <div class="nav-group">
+          <div class="nav-section-title">
+            <i class="bi bi-check2-circle"></i>
+            <span>Task Management</span>
+          </div>
+
+          <div class="nav-submenu">
+            <a
+              routerLink="/dashboard/tasks"
+              routerLinkActive="active"
+              class="nav-link-item nav-sub-item"
+              (click)="closeSidebar()"
+            >
+              <i class="bi bi-kanban"></i>
+              <span>Tasks Workspace</span>
+            </a>
+          </div>
+        </div>
+      }
+    </nav>
+
+    <div class="sidebar-footer">
+      <button type="button" class="nav-link-item text-danger w-100 border-0 bg-transparent" (click)="logout()">
+        <i class="bi bi-box-arrow-right"></i>
+        <span>Log Out</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="shell-content">
+    <router-outlet />
+  </main>
+</div>

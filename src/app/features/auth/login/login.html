@@ -1,0 +1,78 @@
+<div class="login-wrapper">
+  <!-- Background blobs -->
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+
+  <!-- Login Card -->
+  <div class="login-card">
+    <!-- Logo -->
+    <div class="logo-wrap">
+      <img src="/ph-logo.png" alt="PH Online Ventures" class="ph-logo" />
+    </div>
+
+    <h1 class="welcome-title">Welcome Back</h1>
+    <p class="welcome-sub">Enter your credentials to access the dashboard</p>
+
+    <!-- Error Alert -->
+    @if (errorMsg) {
+      <div class="alert-error">
+        <i class="bi bi-exclamation-circle-fill me-2"></i>{{ errorMsg }}
+      </div>
+    }
+
+    <form (ngSubmit)="onSubmit()" #loginForm="ngForm" novalidate>
+
+      <!-- Employee ID -->
+      <div class="field-group" [class.has-value]="empId">
+        <i class="bi bi-person field-icon"></i>
+        <input
+          id="empId"
+          type="text"
+          class="field-input"
+          placeholder="Employee ID *"
+          [(ngModel)]="empId"
+          name="empId"
+          autocomplete="username"
+          required
+        />
+      </div>
+
+      <!-- Password -->
+      <div class="field-group" [class.has-value]="password">
+        <i class="bi bi-lock field-icon"></i>
+        <input
+          id="password"
+          [type]="showPass ? 'text' : 'password'"
+          class="field-input"
+          placeholder="Password *"
+          [(ngModel)]="password"
+          name="password"
+          autocomplete="current-password"
+          required
+        />
+        <button
+          type="button"
+          class="toggle-pass"
+          (click)="togglePassword()"
+          [attr.aria-label]="showPass ? 'Hide password' : 'Show password'"
+        >
+          <i class="bi" [class.bi-eye-slash]="showPass" [class.bi-eye]="!showPass"></i>
+        </button>
+      </div>
+
+      <!-- Submit -->
+      <button type="submit" class="btn-login" [disabled]="loading">
+        @if (loading) {
+          <span class="spinner"></span> Logging in...
+        } @else {
+          Log In
+        }
+      </button>
+    </form>
+
+    <p class="footer-note">
+      PH Online Ventures &copy; {{ currentYear }}
+    </p>
+  </div>
+</div>
