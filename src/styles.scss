@@ -125,14 +125,91 @@ a {
 .shadow-ph-soft  { box-shadow: var(--ph-shadow-soft); }
 
 // Card surface override
-.card-ph {
+.card-ph, .dash-card {
   background-color: var(--ph-bg-surface);
   border: 1px solid var(--ph-border-color);
   border-radius: var(--ph-radius-lg);
   box-shadow: var(--ph-shadow-soft);
-  transition: box-shadow var(--ph-transition-slow);
+  transition: box-shadow var(--ph-transition), transform var(--ph-transition);
 
   &:hover {
-    box-shadow: var(--ph-shadow-hover);
+    box-shadow: var(--ph-shadow-md);
   }
+}
+
+// Global button utilities
+.btn-ph-solid {
+  background: var(--ph-gradient-primary);
+  color: #fff;
+  border: none;
+  border-radius: var(--ph-radius-md);
+  padding: 0.45rem 1rem;
+  font-weight: 600;
+  font-size: 0.85rem;
+  letter-spacing: 0.01em;
+  box-shadow: var(--ph-shadow-primary);
+  transition: opacity var(--ph-transition), transform var(--ph-transition);
+
+  &:hover:not(:disabled) {
+    color: #fff;
+    opacity: 0.94;
+    transform: translateY(-1px);
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(0);
+  }
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+}
+
+// Enhanced Modern Empty State
+.empty-state-box {
+  padding: 3rem 1.5rem;
+  text-align: center;
+  color: var(--ph-text-secondary);
+
+  .empty-icon-wrap {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: #f3e8ff;
+    color: var(--ph-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    margin-bottom: 1rem;
+  }
+
+  .empty-title {
+    font-family: var(--ph-font-heading);
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--ph-text-primary);
+    margin-bottom: 0.25rem;
+  }
+
+  .empty-desc {
+    font-size: 0.85rem;
+    color: var(--ph-text-muted);
+    max-width: 380px;
+    margin: 0 auto;
+  }
+}
+
+// Modern Shimmer Skeleton Animation
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: var(--ph-radius-sm);
 }

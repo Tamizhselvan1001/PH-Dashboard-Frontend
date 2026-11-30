@@ -1,272 +1,607 @@
 .monitoring-page {
   color: var(--ph-text-primary);
+  display: flex;
+  flex-direction: column;
 }
 
-.page-header {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 1.25rem;
+// -------------------------------------------------------------
+// 1. MNC COMMAND HEADER
+// -------------------------------------------------------------
+.monitoring-command-header {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #180d22 0%, #291238 60%, #1a0f26 100%);
+  border-radius: var(--ph-radius-xl, 16px);
+  padding: 1.75rem 2rem;
+  margin-bottom: 1.5rem;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 12px 32px -8px rgba(24, 13, 34, 0.35);
+
+  .header-ambient-glow {
+    position: absolute;
+    top: -50%;
+    right: -10%;
+    width: 380px;
+    height: 380px;
+    background: radial-gradient(circle, rgba(178, 50, 139, 0.28) 0%, rgba(106, 42, 127, 0) 70%);
+    pointer-events: none;
+    filter: blur(40px);
+  }
+
+  .header-content-wrap {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.25rem;
+  }
+
+  .header-lead {
+    max-width: 680px;
+  }
+
+  .header-badge-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0.85rem;
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #e9d5ff;
+    margin-bottom: 0.75rem;
+
+    .pulse-indicator {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: #10b981;
+      box-shadow: 0 0 8px #10b981;
+      animation: pulse-dot 2s infinite ease-in-out;
+    }
+  }
+
+  .header-title {
+    font-family: var(--ph-font-heading, inherit);
+    font-size: 1.7rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.35rem;
+    color: #ffffff;
+  }
+
+  .header-subtitle {
+    font-size: 0.88rem;
+    color: rgba(255, 255, 255, 0.75);
+    margin-bottom: 0;
+    line-height: 1.45;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
 }
 
-.title-icon-box {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--ph-radius-md);
-  background: #f3e8ff;
-  color: var(--ph-primary);
-  display: flex;
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(1.2); }
+}
+
+.spin-icon {
+  animation: spin 1s infinite linear;
+}
+
+@keyframes spin {
+  100% { transform: rotate(360deg); }
+}
+
+.btn-telemetry-export {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.25rem;
-  flex-shrink: 0;
-}
-
-.page-title {
-  font-family: var(--ph-font-heading);
-  font-size: 1.35rem;
-  font-weight: 700;
-  margin: 0;
-}
-
-.page-subtitle {
+  gap: 0.4rem;
+  padding: 0.55rem 1.15rem;
+  border-radius: 10px;
   font-size: 0.82rem;
-  color: var(--ph-text-secondary);
-}
-
-.dash-card {
-  background: var(--ph-bg-surface);
-  border: 1px solid var(--ph-border-color);
-  border-radius: var(--ph-radius-lg);
-  padding: 1.1rem 1.25rem;
-  box-shadow: var(--ph-shadow-soft);
-}
-
-.btn-ph-solid {
-  background: var(--ph-gradient-primary);
-  color: #fff;
-  border: none;
-  border-radius: var(--ph-radius-md);
-  padding: 0.48rem 1rem;
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
-  box-shadow: var(--ph-shadow-primary);
-
-  &:hover:not(:disabled) { opacity: 0.92; }
-  &:disabled { opacity: 0.6; cursor: not-allowed; }
-}
-
-.btn-outline-export {
-  background: #fff;
-  color: var(--ph-text-primary);
-  border: 1px solid var(--ph-border-color);
-  border-radius: var(--ph-radius-md);
-  padding: 0.48rem 1rem;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
 
   &:hover:not(:disabled) {
-    border-color: var(--ph-primary);
-    color: var(--ph-primary);
+    transform: translateY(-2px);
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(0);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  &.btn-export-csv {
+    background: rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(8px);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+
+    &:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.22);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+    }
   }
 }
 
-.filter-label {
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--ph-text-secondary);
-  margin-bottom: 0.25rem;
-}
-
-.legend-row {
+.btn-telemetry-refresh {
   display: inline-flex;
   align-items: center;
-  gap: 0.75rem;
-  font-size: 0.75rem;
-  color: var(--ph-text-secondary);
-}
-
-.dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  margin-right: 3px;
-
-  &-green { background: #16a34a; }
-  &-red   { background: #dc2626; }
-  &-amber { background: #f59e0b; }
-}
-
-// KPI Cards
-.kpi-card {
-  background: #fff;
-  border: 1px solid var(--ph-border-color);
-  border-radius: var(--ph-radius-lg);
-  padding: 0.9rem 1rem;
-  box-shadow: var(--ph-shadow-soft);
-  height: 100%;
-}
-
-.kpi-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
   justify-content: center;
-  font-size: 1rem;
-  margin-bottom: 0.5rem;
-}
-
-.icon-purple  { background: #f3e8ff; color: var(--ph-primary); }
-.icon-blue    { background: #e0f2fe; color: #0284c7; }
-.icon-green   { background: #dcfce7; color: #16a34a; }
-.icon-emerald { background: #d1fae5; color: #059669; }
-.icon-slate   { background: #f1f5f9; color: #475569; }
-.icon-amber   { background: #fef3c7; color: #d97706; }
-
-.kpi-num {
-  font-family: var(--ph-font-heading);
-  font-size: 1.35rem;
-  font-weight: 700;
-  line-height: 1.1;
-}
-
-.kpi-lbl {
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--ph-text-secondary);
-  margin-top: 0.2rem;
-}
-
-// Monitoring Cards
-.mon-card {
-  background: #fff;
-  border: 1px solid var(--ph-border-color);
-  border-left-width: 4px;
-  border-radius: var(--ph-radius-lg);
-  padding: 1rem 1.1rem;
-  box-shadow: var(--ph-shadow-soft);
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
-.card-accent-green { border-left-color: #16a34a; }
-.card-accent-red   { border-left-color: #dc2626; }
-.card-accent-amber { border-left-color: #f59e0b; }
-
-.mon-card-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 0.5rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid #f1f5f9;
-  margin-bottom: 0.75rem;
-}
-
-.emp-avatar {
-  width: 36px;
-  height: 36px;
+  gap: 0.45rem;
+  padding: 0.55rem 1.25rem;
   border-radius: 10px;
-  background: #f3e8ff;
-  color: var(--ph-primary);
-  font-weight: 700;
-  font-size: 0.9rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.emp-name {
-  font-weight: 700;
-  font-size: 0.95rem;
-}
-
-.emp-sub {
-  font-size: 0.72rem;
-  color: var(--ph-text-secondary);
-}
-
-.status-pill {
-  font-size: 0.65rem;
-  font-weight: 700;
-  padding: 0.2rem 0.55rem;
-  border-radius: 6px;
-  flex-shrink: 0;
-}
-
-.pill-present { background: #dcfce7; color: #15803d; }
-.pill-wfh     { background: #dbeafe; color: #1d4ed8; }
-.pill-absent  { background: #fee2e2; color: #b91c1c; }
-.pill-neutral { background: #f1f5f9; color: #475569; }
-
-.mon-details {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  flex: 1;
-}
-
-.detail-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.76rem;
-
-  .lbl {
-    font-size: 0.68rem;
-    font-weight: 700;
-    color: var(--ph-text-muted);
-    letter-spacing: 0.03em;
-    flex-shrink: 0;
-  }
-
-  .val {
-    font-weight: 500;
-    text-align: right;
-  }
-}
-
-.io-box {
-  background: #f8fafc;
-  border: 1px solid #f1f5f9;
-  border-radius: var(--ph-radius-md);
-  padding: 0.45rem 0.5rem;
-  text-align: center;
-}
-
-.io-lbl {
-  font-size: 0.68rem;
-  color: var(--ph-text-secondary);
-}
-
-.io-val {
   font-size: 0.82rem;
   font-weight: 700;
+  background: var(--ph-gradient-primary, linear-gradient(135deg, #6a2a7f 0%, #b2328b 100%));
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 14px rgba(178, 50, 139, 0.35);
+
+  &:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(178, 50, 139, 0.45);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
 }
 
-.mon-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-top: 0.6rem;
-  border-top: 1px solid #f1f5f9;
-  font-size: 0.76rem;
+// -------------------------------------------------------------
+// 2. TELEMETRY FILTER CONSOLE
+// -------------------------------------------------------------
+.telemetry-filter-console {
+  background: var(--ph-bg-surface, #ffffff);
+  border: 1px solid var(--ph-border-color, #e2e8f0);
+  border-radius: var(--ph-radius-lg, 12px);
+  box-shadow: var(--ph-shadow-soft, 0 4px 12px rgba(0, 0, 0, 0.03));
+  overflow: hidden;
 
-  .lbl {
-    font-size: 0.68rem;
+  .filter-console-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.85rem 1.25rem;
+    background: #faf8fc;
+    border-bottom: 1px solid #f1e9f7;
+
+    .console-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #331342;
+      letter-spacing: -0.01em;
+    }
+  }
+
+  .status-legend-capsules {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+
+    .legend-capsule {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #64748b;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      background: #ffffff;
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+
+      &-green { background-color: #10b981; }
+      &-red   { background-color: #ef4444; }
+      &-amber { background-color: #f59e0b; }
+    }
+  }
+
+  .filter-console-body {
+    padding: 1.15rem 1.25rem;
+  }
+
+  .filter-label {
+    display: block;
+    font-size: 0.74rem;
     font-weight: 700;
-    color: var(--ph-text-muted);
+    color: #475569;
+    margin-bottom: 0.35rem;
+    letter-spacing: 0.01em;
+  }
+
+  .modern-filter-select,
+  .modern-filter-input {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 0.84rem;
+    color: #1e293b;
+    padding: 0.45rem 0.75rem;
+    transition: all 0.18s ease;
+
+    &:focus {
+      border-color: var(--ph-primary, #6a2a7f);
+      box-shadow: 0 0 0 3px rgba(106, 42, 127, 0.12);
+      outline: none;
+    }
+  }
+}
+
+.btn-query-sync {
+  background: var(--ph-gradient-primary, linear-gradient(135deg, #6a2a7f 0%, #b2328b 100%));
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.52rem 1.25rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 12px rgba(106, 42, 127, 0.25);
+
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(106, 42, 127, 0.35);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+// -------------------------------------------------------------
+// 3. MNC EXECUTIVE BENTO KPI CARDS
+// -------------------------------------------------------------
+.telemetry-kpi-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 1rem 1.15rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+  }
+
+  &.kpi-border-purple  { border-top: 3px solid #6a2a7f; }
+  &.kpi-border-sky     { border-top: 3px solid #0284c7; }
+  &.kpi-border-emerald { border-top: 3px solid #059669; }
+  &.kpi-border-green   { border-top: 3px solid #16a34a; }
+  &.kpi-border-slate   { border-top: 3px solid #64748b; }
+  &.kpi-border-amber   { border-top: 3px solid #d97706; }
+
+  .kpi-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.45rem;
+  }
+
+  .kpi-tag {
+    font-size: 0.65rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: #64748b;
+  }
+
+  .kpi-icon-bubble {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+
+    &.bubble-purple  { background: #f3e8ff; color: #6a2a7f; }
+    &.bubble-sky     { background: #e0f2fe; color: #0284c7; }
+    &.bubble-emerald { background: #d1fae5; color: #059669; }
+    &.bubble-green   { background: #dcfce7; color: #16a34a; }
+    &.bubble-slate   { background: #f1f5f9; color: #475569; }
+    &.bubble-amber   { background: #fef3c7; color: #d97706; }
+  }
+
+  .kpi-reading {
+    font-family: var(--ph-font-heading, inherit);
+    font-size: 1.55rem;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.1;
+    margin-bottom: 0.35rem;
+  }
+
+  .kpi-trend {
+    font-size: 0.72rem;
+    color: #64748b;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+}
+
+.text-purple { color: #6a2a7f !important; }
+.text-sky { color: #0284c7 !important; }
+.text-emerald { color: #059669 !important; }
+
+// -------------------------------------------------------------
+// 4. ENTERPRISE PERSONNEL CARDS
+// -------------------------------------------------------------
+.enterprise-personnel-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-left-width: 4px;
+  border-radius: 14px;
+  padding: 1.15rem 1.25rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.07);
+    border-color: #cbd5e1;
+  }
+
+  &.card-accent-green { border-left-color: #10b981; }
+  &.card-accent-red   { border-left-color: #ef4444; }
+  &.card-accent-amber { border-left-color: #f59e0b; }
+
+  .card-personnel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.65rem;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid #f1f5f9;
+    margin-bottom: 0.85rem;
+  }
+
+  .personnel-avatar-squircle {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #f3e8ff 0%, #e9d5ff 100%);
+    color: #6a2a7f;
+    font-weight: 800;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border: 1px solid rgba(106, 42, 127, 0.16);
+    box-shadow: 0 2px 4px rgba(106, 42, 127, 0.06);
+  }
+
+  .personnel-name {
+    font-size: 0.94rem;
+    font-weight: 800;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+  }
+
+  .personnel-sub {
+    font-size: 0.74rem;
+    color: #64748b;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+
+    .emp-code {
+      font-weight: 700;
+      color: #475569;
+    }
+
+    .bullet-dot {
+      color: #cbd5e1;
+    }
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.68rem;
+    font-weight: 800;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    letter-spacing: 0.03em;
+    flex-shrink: 0;
+    border: 1px solid transparent;
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: currentColor;
+    }
+
+    &.pill-present {
+      background: #ecfdf5;
+      color: #047857;
+      border-color: #a7f3d0;
+    }
+
+    &.pill-wfh {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-color: #bfdbfe;
+    }
+
+    &.pill-absent {
+      background: #fef2f2;
+      color: #b91c1c;
+      border-color: #fecaca;
+    }
+
+    &.pill-neutral {
+      background: #f8fafc;
+      color: #475569;
+      border-color: #e2e8f0;
+    }
+  }
+
+  .card-details-matrix {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    flex: 1;
+  }
+
+  .detail-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.77rem;
+
+    .lbl {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #64748b;
+      letter-spacing: 0.02em;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .val {
+      font-weight: 600;
+      text-align: right;
+      color: #1e293b;
+    }
+
+    &.highlight-row {
+      background: #faf5ff;
+      padding: 0.3rem 0.55rem;
+      border-radius: 6px;
+      border: 1px dashed rgba(106, 42, 127, 0.25);
+    }
+  }
+
+  // Timestamps Chips
+  .timestamp-chip {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 0.5rem 0.65rem;
+    text-align: center;
+    transition: all 0.15s ease;
+
+    .chip-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #64748b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      margin-bottom: 0.2rem;
+    }
+
+    .chip-time {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    &.in-chip {
+      background: #fcfdfa;
+      border-color: #dcfce7;
+    }
+
+    &.out-chip {
+      background: #fdfcfc;
+      border-color: #fee2e2;
+    }
+  }
+
+  // Duty Footer
+  .card-duty-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 0.75rem;
+    border-top: 1px solid #f1f5f9;
+    margin-top: 0.35rem;
+
+    .duty-meter-lead {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .duty-lbl {
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: #64748b;
+      letter-spacing: 0.04em;
+    }
+
+    .duty-value-badge {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.2rem;
+      background: #f3e8ff;
+      color: #6a2a7f;
+      padding: 0.25rem 0.65rem;
+      border-radius: 6px;
+      border: 1px solid rgba(106, 42, 127, 0.16);
+
+      .hours {
+        font-size: 0.92rem;
+        font-weight: 900;
+      }
+
+      .unit {
+        font-size: 0.65rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+      }
+    }
   }
 }

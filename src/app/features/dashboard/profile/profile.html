@@ -1,164 +1,392 @@
-<div class="profile-page">
-  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <div>
-      <h4 class="fw-bold mb-0">My Profile</h4>
-      <small class="text-muted">View your employee record, roles, leave balances, documents, and security settings</small>
-    </div>
-  </div>
+<div class="profile-page animate-fade-in">
+  <!-- Command Header -->
+  <header class="profile-command-header">
+    <div class="header-ambient-glow"></div>
+    <div class="header-content-wrap">
+      <div class="header-lead">
+        <div class="header-badge-pill">
+          <span class="pulse-indicator"></span>
+          <i class="bi bi-shield-lock-fill"></i>
+          <span>Personnel Security & Dossier</span>
+        </div>
+        <h1 class="header-title">My Profile & Executive Credentials</h1>
+        <p class="header-subtitle">
+          Manage corporate credentials, contact telemetry, statutory leave balances, verified security roles, and document vaults.
+        </p>
+      </div>
 
+      <!-- Quick Status Readout -->
+      @if (profile) {
+        <div class="header-account-tag">
+          <div class="account-tag-avatar">{{ initials(profile.name) }}</div>
+          <div>
+            <div class="account-tag-title">{{ profile.name }}</div>
+            <div class="account-tag-code">{{ profile.emp_id }} &bull; {{ profile.designation || 'Staff Member' }}</div>
+          </div>
+        </div>
+      }
+    </div>
+  </header>
+
+  <!-- Alerts -->
   @if (bannerMessage) {
-    <div class="alert alert-success alert-dismissible fade show py-2" role="alert">
-      <i class="bi bi-check-circle me-2"></i>{{ bannerMessage }}
-      <button type="button" class="btn-close" (click)="bannerMessage = ''"></button>
+    <div class="alert alert-success alert-dismissible fade show d-flex align-items-center mb-4 shadow-sm" role="alert">
+      <i class="bi bi-check-circle-fill fs-5 me-2 flex-shrink-0 text-success"></i>
+      <div class="flex-grow-1">
+        <span class="fw-semibold">Success:</span> {{ bannerMessage }}
+      </div>
+      <button type="button" class="btn-close ms-auto" (click)="bannerMessage = ''" aria-label="Close"></button>
     </div>
   }
   @if (bannerError) {
-    <div class="alert alert-danger alert-dismissible fade show py-2" role="alert">
-      <i class="bi bi-exclamation-triangle me-2"></i>{{ bannerError }}
-      <button type="button" class="btn-close" (click)="bannerError = ''"></button>
+    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center mb-4 shadow-sm" role="alert">
+      <i class="bi bi-exclamation-triangle-fill fs-5 me-2 flex-shrink-0"></i>
+      <div class="flex-grow-1">
+        <span class="fw-semibold">Notice:</span> {{ bannerError }}
+      </div>
+      <button type="button" class="btn-close ms-auto" (click)="bannerError = ''" aria-label="Close"></button>
     </div>
   }
 
-  @if (profile) {
-    <div class="row g-3">
-      <!-- Left Overview Card -->
-      <div class="col-lg-4 d-flex flex-column gap-3">
-        <div class="card-panel text-center">
-          <div class="profile-avatar mx-auto mb-2">{{ initials(profile.name) }}</div>
-          <h5 class="fw-bold mb-0">{{ profile.name }}</h5>
-          <div class="text-muted small mb-2">{{ profile.designation || 'Employee' }}</div>
-          <div class="d-flex justify-content-center flex-wrap gap-1 mb-3">
-            @if (profile.emp_id) { <span class="pill pill-purple">{{ profile.emp_id }}</span> }
-            @if (profile.department) { <span class="pill pill-blue">{{ profile.department }}</span> }
-            <span class="pill" [class.pill-green]="profile.is_active !== false" [class.pill-danger]="profile.is_active === false">
-              {{ profile.is_active === false ? 'Inactive' : 'Active' }}
+  @if (loading) {
+    <div class="loading-state-container py-5 text-center profile-surface">
+      <div class="spinner-grow text-ph-primary mb-3" role="status" style="width: 2.5rem; height: 2.5rem;"></div>
+      <h5 class="fw-bold mb-1">Loading Personnel Dossier...</h5>
+      <p class="text-muted small mb-0">Retrieving encrypted account credentials and entitlement telemetry</p>
+    </div>
+  } @else if (profile) {
+    <div class="row g-4">
+      <!-- Left Column: Identity Card & Leave Entitlement -->
+      <div class="col-lg-4 d-flex flex-column gap-4">
+        <!-- Identity Dossier Card -->
+        <div class="profile-surface identity-dossier-card text-center">
+          <div class="dossier-header-cover"></div>
+          
+          <div class="dossier-avatar-wrap">
+            <div class="executive-avatar-bubble">
+              {{ initials(profile.name) }}
+            </div>
+            <span
+              class="avatar-status-dot"
+              [class.status-online]="profile.is_active !== false"
+              [class.status-offline]="profile.is_active === false"
+              title="Account Status"
+            ></span>
+          </div>
+
+          <h4 class="personnel-full-name mb-0">{{ profile.name }}</h4>
+          <p class="personnel-role-title text-muted mb-2">{{ profile.designation || 'Staff Member' }}</p>
+
+          <div class="d-flex justify-content-center flex-wrap gap-2 mb-3">
+            @if (profile.emp_id) {
+              <span class="capsule-pill pill-id">{{ profile.emp_id }}</span>
+            }
+            @if (profile.department) {
+              <span class="capsule-pill pill-dept">{{ profile.department }}</span>
+            }
+            <span
+              class="capsule-pill"
+              [class.pill-active]="profile.is_active !== false"
+              [class.pill-inactive]="profile.is_active === false"
+            >
+              <span class="dot"></span>
+              {{ profile.is_active === false ? 'Inactive' : 'Active Account' }}
             </span>
           </div>
 
-          <div class="border-top pt-2 text-start small">
-            <div class="d-flex justify-content-between py-1">
-              <span class="text-muted">Office:</span>
-              <span class="fw-semibold">{{ profile.office_name || '—' }}</span>
+          <!-- Parameter Ledger -->
+          <div class="dossier-ledger-box">
+            <div class="ledger-row">
+              <span class="ledger-lbl"><i class="bi bi-geo-alt me-1"></i> Base Office</span>
+              <span class="ledger-val">{{ profile.office_name || 'Unassigned' }}</span>
             </div>
-            <div class="d-flex justify-content-between py-1">
-              <span class="text-muted">Joining Date:</span>
-              <span class="fw-semibold">{{ profile.join_date || '—' }}</span>
+            <div class="ledger-row">
+              <span class="ledger-lbl"><i class="bi bi-calendar-event me-1"></i> Onboarding Date</span>
+              <span class="ledger-val">{{ profile.join_date || '—' }}</span>
             </div>
-            <div class="d-flex justify-content-between py-1">
-              <span class="text-muted">WFH Eligible:</span>
-              <span class="fw-semibold">{{ profile.wfh_eligible ? 'Yes' : 'No' }}</span>
+            <div class="ledger-row">
+              <span class="ledger-lbl"><i class="bi bi-house-check me-1"></i> Hybrid WFH Access</span>
+              <span class="ledger-val fw-bold" [class.text-success]="profile.wfh_eligible" [class.text-muted]="!profile.wfh_eligible">
+                {{ profile.wfh_eligible ? 'Authorized' : 'On-Site Only' }}
+              </span>
             </div>
           </div>
 
-          <div class="border-top pt-2 mt-2 text-start">
-            <div class="small fw-semibold mb-1">Assigned Roles</div>
+          <!-- Assigned Roles Hub -->
+          <div class="dossier-sub-section text-start">
+            <div class="section-micro-title mb-2">
+              <i class="bi bi-shield-check me-1 text-ph-primary"></i> Assigned Security Roles
+            </div>
             <div class="d-flex flex-wrap gap-1">
               @for (r of profile.roles; track r.id) {
-                <span class="pill pill-purple">{{ r.name }}</span>
+                <span class="capsule-pill pill-role">{{ r.name }}</span>
               } @empty {
-                <span class="text-muted small">—</span>
+                <span class="text-muted small">Standard Employee Role</span>
               }
             </div>
           </div>
 
+          <!-- Reporting Hierarchy -->
           @if (profile.manager_names?.length) {
-            <div class="border-top pt-2 mt-2 text-start">
-              <div class="small fw-semibold mb-1">Reporting Managers</div>
+            <div class="dossier-sub-section text-start mt-3">
+              <div class="section-micro-title mb-2">
+                <i class="bi bi-diagram-3 me-1 text-ph-primary"></i> Reporting Chain
+              </div>
               <div class="d-flex flex-wrap gap-1">
                 @for (m of profile.manager_names; track m.id) {
-                  <span class="pill pill-neutral">{{ m.name }}</span>
+                  <span class="capsule-pill pill-manager">
+                    <i class="bi bi-person-check me-1"></i>{{ m.name }}
+                  </span>
                 }
               </div>
             </div>
           }
         </div>
 
-        <div class="card-panel">
-          <h6 class="fw-bold mb-2">Leave Summary</h6>
+        <!-- Statutory Leave Capital Bento Card -->
+        <div class="profile-surface leave-capital-card">
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <div class="d-flex align-items-center gap-2">
+              <div class="mini-icon-bubble bubble-purple">
+                <i class="bi bi-calendar2-check"></i>
+              </div>
+              <div>
+                <h6 class="fw-bold mb-0">Statutory Leave Capital</h6>
+                <span class="x-small text-muted">Annual entitlement balance</span>
+              </div>
+            </div>
+          </div>
+
           <div class="row g-2 text-center">
             <div class="col-4">
-              <div class="leave-stat">
-                <div class="fw-bold fs-5">{{ profile.total_leaves ?? 0 }}</div>
-                <small class="text-muted">Total</small>
+              <div class="leave-metric-box metric-total">
+                <div class="metric-num">{{ profile.total_leaves ?? 0 }}</div>
+                <div class="metric-label">TOTAL ALLOTTED</div>
               </div>
             </div>
             <div class="col-4">
-              <div class="leave-stat">
-                <div class="fw-bold fs-5 text-primary">{{ profile.cl_used ?? 0 }}</div>
-                <small class="text-muted">CL Used</small>
+              <div class="leave-metric-box metric-cl">
+                <div class="metric-num text-purple">{{ profile.cl_used ?? 0 }}</div>
+                <div class="metric-label">CL CONSUMED</div>
               </div>
             </div>
             <div class="col-4">
-              <div class="leave-stat">
-                <div class="fw-bold fs-5 text-warning">{{ profile.sl_used ?? 0 }}</div>
-                <small class="text-muted">SL Used</small>
+              <div class="leave-metric-box metric-sl">
+                <div class="metric-num text-amber">{{ profile.sl_used ?? 0 }}</div>
+                <div class="metric-label">SL CONSUMED</div>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Right Forms & Documents -->
-      <div class="col-lg-8 d-flex flex-column gap-3">
-        <div class="card-panel">
-          <h6 class="fw-bold mb-3">Contact & Account Details</h6>
-          <div class="row g-2">
-            <div class="col-md-4">
-              <label class="form-label small fw-semibold">Full Name</label>
-              <input type="text" class="form-control form-control-sm" [(ngModel)]="editForm.name" />
+      <!-- Right Column: Security, Contact Details & Document Vault -->
+      <div class="col-lg-8 d-flex flex-column gap-4">
+        <!-- Contact & Telemetry Studio Form -->
+        <div class="profile-surface studio-form-surface">
+          <div class="surface-header">
+            <div class="d-flex align-items-center gap-2">
+              <div class="mini-icon-bubble bubble-blue">
+                <i class="bi bi-person-lines-fill"></i>
+              </div>
+              <div>
+                <h5 class="fw-bold mb-0">Personnel Contact & Account Telemetry</h5>
+                <span class="x-small text-muted">Verified contact channels for notifications and authentication</span>
+              </div>
             </div>
-            <div class="col-md-4">
-              <label class="form-label small fw-semibold">Phone Number</label>
-              <input type="text" class="form-control form-control-sm" [(ngModel)]="editForm.phone" />
-            </div>
-            <div class="col-md-4">
-              <label class="form-label small fw-semibold">Email Address</label>
-              <input type="email" class="form-control form-control-sm" [(ngModel)]="editForm.email" />
-            </div>
-            <div class="col-12 text-end mt-2">
-              <button type="button" class="btn btn-primary btn-sm px-3" [disabled]="saving" (click)="saveProfileDetails()">
-                Save Profile
-              </button>
+          </div>
+
+          <div class="surface-body">
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label-studio">Full Display Name</label>
+                <div class="input-with-icon">
+                  <i class="bi bi-person input-icon"></i>
+                  <input
+                    type="text"
+                    class="form-control studio-input"
+                    [(ngModel)]="editForm.name"
+                    placeholder="Full name"
+                  />
+                </div>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label-studio">Contact Mobile Phone</label>
+                <div class="input-with-icon">
+                  <i class="bi bi-telephone input-icon"></i>
+                  <input
+                    type="text"
+                    class="form-control studio-input"
+                    [(ngModel)]="editForm.phone"
+                    placeholder="Phone number"
+                  />
+                </div>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label-studio">Corporate Email Address</label>
+                <div class="input-with-icon">
+                  <i class="bi bi-envelope input-icon"></i>
+                  <input
+                    type="email"
+                    class="form-control studio-input"
+                    [(ngModel)]="editForm.email"
+                    placeholder="Email address"
+                  />
+                </div>
+              </div>
+
+              <div class="col-12 text-end pt-2">
+                <button
+                  type="button"
+                  class="btn-telemetry-primary"
+                  [disabled]="saving"
+                  (click)="saveProfileDetails()"
+                >
+                  @if (saving) {
+                    <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                    <span>Saving Changes...</span>
+                  } @else {
+                    <i class="bi bi-check-lg me-1"></i>
+                    <span>Save Contact Details</span>
+                  }
+                </button>
+              </div>
             </div>
           </div>
         </div>
 
-        <div class="card-panel">
-          <h6 class="fw-bold mb-3">Change Password</h6>
-          <div class="row g-2">
-            <div class="col-md-4">
-              <label class="form-label small fw-semibold">Current Password</label>
-              <input type="password" class="form-control form-control-sm" [(ngModel)]="passwordForm.current_password" />
+        <!-- Security & Credential Key Vault Form -->
+        <div class="profile-surface studio-form-surface">
+          <div class="surface-header">
+            <div class="d-flex align-items-center gap-2">
+              <div class="mini-icon-bubble bubble-amber">
+                <i class="bi bi-key-fill"></i>
+              </div>
+              <div>
+                <h5 class="fw-bold mb-0">Credential & Key Vault Management</h5>
+                <span class="x-small text-muted">Update access credentials and session passwords</span>
+              </div>
             </div>
-            <div class="col-md-4">
-              <label class="form-label small fw-semibold">New Password</label>
-              <input type="password" class="form-control form-control-sm" [(ngModel)]="passwordForm.new_password" />
-            </div>
-            <div class="col-md-4">
-              <label class="form-label small fw-semibold">Confirm Password</label>
-              <input type="password" class="form-control form-control-sm" [(ngModel)]="passwordForm.confirm_password" />
-            </div>
-            <div class="col-12 text-end mt-2">
-              <button type="button" class="btn btn-outline-primary btn-sm px-3" [disabled]="saving" (click)="changePassword()">
-                Update Password
-              </button>
+          </div>
+
+          <div class="surface-body">
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label-studio">Current Account Password</label>
+                <div class="input-with-icon">
+                  <i class="bi bi-lock input-icon"></i>
+                  <input
+                    type="password"
+                    class="form-control studio-input"
+                    [(ngModel)]="passwordForm.current_password"
+                    placeholder="Current password"
+                  />
+                </div>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label-studio">New Key Password</label>
+                <div class="input-with-icon">
+                  <i class="bi bi-shield-lock input-icon"></i>
+                  <input
+                    type="password"
+                    class="form-control studio-input"
+                    [(ngModel)]="passwordForm.new_password"
+                    placeholder="New password"
+                  />
+                </div>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label-studio">Confirm New Key Password</label>
+                <div class="input-with-icon">
+                  <i class="bi bi-shield-check input-icon"></i>
+                  <input
+                    type="password"
+                    class="form-control studio-input"
+                    [(ngModel)]="passwordForm.confirm_password"
+                    placeholder="Confirm new password"
+                  />
+                </div>
+              </div>
+
+              <div class="col-12 text-end pt-2">
+                <button
+                  type="button"
+                  class="btn-key-update"
+                  [disabled]="saving"
+                  (click)="changePassword()"
+                >
+                  @if (saving) {
+                    <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                    <span>Updating Key...</span>
+                  } @else {
+                    <i class="bi bi-shield-check me-1"></i>
+                    <span>Update Key Password</span>
+                  }
+                </button>
+              </div>
             </div>
           </div>
         </div>
 
-        <div class="card-panel">
-          <h6 class="fw-bold mb-2">My Documents ({{ profile.documents?.length || 0 }})</h6>
-          @if (profile.documents?.length) {
-            <div class="d-flex flex-wrap gap-2">
-              @for (doc of profile.documents; track doc.id) {
-                <a [href]="doc.file_url || doc.file" target="_blank" rel="noopener" class="pill pill-purple text-decoration-none">
-                  <i class="bi bi-file-earmark-text me-1"></i>{{ doc.file_name || 'Document' }}
-                </a>
-              }
+        <!-- Verified Document Vault -->
+        <div class="profile-surface studio-form-surface">
+          <div class="surface-header">
+            <div class="d-flex align-items-center justify-content-between w-100">
+              <div class="d-flex align-items-center gap-2">
+                <div class="mini-icon-bubble bubble-purple">
+                  <i class="bi bi-folder2-open"></i>
+                </div>
+                <div>
+                  <h5 class="fw-bold mb-0">Verified Document Vault</h5>
+                  <span class="x-small text-muted">Legal records, agreements, certificates, and ID credentials</span>
+                </div>
+              </div>
+
+              <span class="capsule-pill pill-vault">
+                {{ profile.documents?.length || 0 }} Verified Documents
+              </span>
             </div>
-          } @else {
-            <p class="text-muted small mb-0">No documents uploaded.</p>
-          }
+          </div>
+
+          <div class="surface-body">
+            @if (profile.documents?.length) {
+              <div class="row g-2">
+                @for (doc of profile.documents; track doc.id) {
+                  <div class="col-md-6">
+                    <a
+                      [href]="doc.file_url || doc.file"
+                      target="_blank"
+                      rel="noopener"
+                      class="document-vault-item"
+                    >
+                      <div class="doc-icon-box">
+                        <i class="bi bi-file-earmark-pdf-fill"></i>
+                      </div>
+                      <div class="doc-meta-text min-w-0">
+                        <span class="doc-name text-truncate">{{ doc.file_name || 'Document Record' }}</span>
+                        <span class="doc-hint">Verified Electronic Copy</span>
+                      </div>
+                      <i class="bi bi-box-arrow-up-right doc-open-arrow"></i>
+                    </a>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="empty-state-box my-2 py-4">
+                <div class="empty-state-icon">
+                  <i class="bi bi-folder-x"></i>
+                </div>
+                <h6 class="empty-state-title">No Uploaded Records In Vault</h6>
+                <p class="empty-state-desc mb-0">
+                  There are no verified compliance documents uploaded to your employee repository yet. Contact HR Operations to deposit credentials.
+                </p>
+              </div>
+            }
+          </div>
         </div>
       </div>
     </div>

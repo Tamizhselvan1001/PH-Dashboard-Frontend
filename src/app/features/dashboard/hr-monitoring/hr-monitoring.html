@@ -1,243 +1,375 @@
-<div class="monitoring-page">
-  <!-- Header Row -->
-  <div class="page-header">
-    <div class="d-flex align-items-center gap-3">
-      <div class="title-icon-box">
-        <i class="bi bi-display"></i>
+<div class="monitoring-page animate-fade-in">
+  <!-- Command Header -->
+  <header class="monitoring-command-header">
+    <div class="header-ambient-glow"></div>
+    <div class="header-content-wrap">
+      <div class="header-lead">
+        <div class="header-badge-pill">
+          <span class="pulse-indicator"></span>
+          <i class="bi bi-broadcast"></i>
+          <span>Live Operations Command</span>
+        </div>
+        <h1 class="header-title">Operational Monitoring</h1>
+        <p class="header-subtitle">
+          Real-time workforce attendance telemetry, turnstile synchronization, and live duty cycle audits.
+        </p>
       </div>
-      <div>
-        <h2 class="page-title">Operational Monitoring</h2>
-        <p class="page-subtitle mb-0">Real-time attendance synchronization &amp; status tracking</p>
-      </div>
-    </div>
 
-    <div class="d-flex gap-2 flex-wrap">
-      <button
-        type="button"
-        class="btn-outline-export"
-        (click)="exportCsv()"
-        [disabled]="exporting || !employeesList.length"
-      >
-        <i class="bi bi-download me-1"></i>
-        {{ exporting ? 'Exporting...' : 'Export Observation Log' }}
-      </button>
-      <button
-        type="button"
-        class="btn-ph-solid"
-        (click)="loadMonitoring()"
-        [disabled]="loading"
-      >
-        <i class="bi bi-arrow-clockwise me-1"></i>Refresh Matrix
-      </button>
+      <!-- Action Buttons -->
+      <div class="header-actions">
+        <button
+          type="button"
+          class="btn-telemetry-export btn-export-csv"
+          (click)="exportCsv()"
+          [disabled]="exporting || !employeesList.length"
+          title="Export current observation log as CSV"
+        >
+          @if (exporting) {
+            <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+            <span>Exporting...</span>
+          } @else {
+            <i class="bi bi-file-earmark-arrow-down me-1"></i>
+            <span>Export Observation Log</span>
+          }
+        </button>
+
+        <button
+          type="button"
+          class="btn-telemetry-refresh"
+          (click)="loadMonitoring()"
+          [disabled]="loading"
+          title="Refresh real-time matrix"
+        >
+          <i class="bi bi-arrow-clockwise me-1" [class.spin-icon]="loading"></i>
+          <span>Refresh Matrix</span>
+        </button>
+      </div>
     </div>
-  </div>
+  </header>
 
   <!-- Error Alert -->
   @if (errorMsg) {
-    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center" role="alert">
-      <i class="bi bi-exclamation-triangle-fill me-2"></i>
-      <span>{{ errorMsg }}</span>
+    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center mb-4 shadow-sm" role="alert">
+      <i class="bi bi-exclamation-triangle-fill fs-5 me-2 flex-shrink-0"></i>
+      <div class="flex-grow-1">
+        <span class="fw-semibold">Notice:</span> {{ errorMsg }}
+      </div>
       <button type="button" class="btn-close ms-auto" (click)="errorMsg = ''" aria-label="Close"></button>
     </div>
   }
 
-  <!-- Filter Bar -->
-  <div class="dash-card mb-3">
-    <div class="row g-2 align-items-end">
-      <div class="col-md-3 col-sm-6">
-        <label for="monDate" class="form-label filter-label">OBSERVATION DATE</label>
-        <input
-          id="monDate"
-          type="date"
-          class="form-control form-control-sm"
-          [(ngModel)]="selectedDate"
-          (change)="loadMonitoring()"
-        />
+  <!-- Telemetry Filter Console -->
+  <section class="telemetry-filter-console mb-4">
+    <div class="filter-console-header">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-sliders text-ph-primary"></i>
+        <span class="console-title">Observation Scope & Filters</span>
       </div>
-
-      <div class="col-md-3 col-sm-6">
-        <label for="monLogin" class="form-label filter-label">LOGIN STATUS</label>
-        <select
-          id="monLogin"
-          class="form-select form-select-sm"
-          [(ngModel)]="loginStatus"
-          (change)="loadMonitoring()"
-        >
-          <option value="">All Login States</option>
-          <option value="logged_in">Logged In</option>
-          <option value="not_logged_in">Not Logged In</option>
-        </select>
+      <div class="status-legend-capsules d-none d-md-flex">
+        <span class="legend-capsule"><i class="dot dot-green"></i> Present / WFH</span>
+        <span class="legend-capsule"><i class="dot dot-red"></i> Absent</span>
+        <span class="legend-capsule"><i class="dot dot-amber"></i> On Leave</span>
       </div>
+    </div>
 
-      <div class="col-md-3 col-sm-6">
-        <label for="monLoc" class="form-label filter-label">LOCATION VERIFICATION</label>
-        <select
-          id="monLoc"
-          class="form-select form-select-sm"
-          [(ngModel)]="locationMatch"
-          (change)="loadMonitoring()"
-        >
-          <option value="">All Location States</option>
-          <option value="true">Location Matched</option>
-          <option value="false">Location Mismatched</option>
-        </select>
-      </div>
+    <div class="filter-console-body">
+      <div class="row g-3 align-items-end">
+        <div class="col-lg-3 col-md-4 col-sm-6">
+          <label for="monDate" class="filter-label">
+            <i class="bi bi-calendar3 me-1"></i> Observation Date
+          </label>
+          <input
+            id="monDate"
+            type="date"
+            class="form-control modern-filter-input"
+            [(ngModel)]="selectedDate"
+            (change)="loadMonitoring()"
+          />
+        </div>
 
-      <div class="col-md-3 col-sm-6 text-md-end">
-        <div class="filter-label mb-1">STATUS LEGEND</div>
-        <div class="legend-row">
-          <span><i class="dot dot-green"></i> Present</span>
-          <span><i class="dot dot-red"></i> Absent</span>
-          <span><i class="dot dot-amber"></i> On Leave</span>
+        <div class="col-lg-3 col-md-4 col-sm-6">
+          <label for="monLogin" class="filter-label">
+            <i class="bi bi-person-check me-1"></i> Login Telemetry
+          </label>
+          <select
+            id="monLogin"
+            class="form-select modern-filter-select"
+            [(ngModel)]="loginStatus"
+            (change)="loadMonitoring()"
+          >
+            <option value="">All Login States</option>
+            <option value="logged_in">Active (Logged In)</option>
+            <option value="not_logged_in">Inactive (Not Logged In)</option>
+          </select>
+        </div>
+
+        <div class="col-lg-3 col-md-4 col-sm-6">
+          <label for="monLoc" class="filter-label">
+            <i class="bi bi-geo-alt me-1"></i> Geofence Verification
+          </label>
+          <select
+            id="monLoc"
+            class="form-select modern-filter-select"
+            [(ngModel)]="locationMatch"
+            (change)="loadMonitoring()"
+          >
+            <option value="">All Locations</option>
+            <option value="true">Location Verified (Match)</option>
+            <option value="false">Location Discrepancy (Mismatch)</option>
+          </select>
+        </div>
+
+        <div class="col-lg-3 col-md-12 col-sm-6 text-lg-end">
+          <button
+            type="button"
+            class="btn-query-sync w-100 w-lg-auto"
+            (click)="loadMonitoring()"
+            [disabled]="loading"
+          >
+            <i class="bi bi-funnel me-1"></i>
+            <span>Query Telemetry</span>
+          </button>
         </div>
       </div>
     </div>
-  </div>
+  </section>
 
-  <!-- 6 KPI Summary Cards -->
-  <div class="row g-2 mb-3">
-    <div class="col-6 col-md-4 col-lg-2">
-      <div class="kpi-card">
-        <div class="kpi-icon icon-purple"><i class="bi bi-people-fill"></i></div>
-        <div class="kpi-num">{{ monitoringData?.total_employees ?? 0 }}</div>
-        <div class="kpi-lbl">TOTAL REGISTERED</div>
+  <!-- 6 MNC Executive Bento KPI Cards -->
+  <section class="operational-kpi-grid mb-4">
+    <div class="row g-3">
+      <!-- 1. Registered Personnel -->
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="telemetry-kpi-card kpi-border-purple">
+          <div class="kpi-top">
+            <span class="kpi-tag">TOTAL CADRE</span>
+            <div class="kpi-icon-bubble bubble-purple">
+              <i class="bi bi-people-fill"></i>
+            </div>
+          </div>
+          <div class="kpi-reading">{{ monitoringData?.total_employees ?? 0 }}</div>
+          <div class="kpi-trend">
+            <i class="bi bi-shield-check text-purple"></i>
+            <span>Active Headcount</span>
+          </div>
+        </div>
       </div>
-    </div>
-    <div class="col-6 col-md-4 col-lg-2">
-      <div class="kpi-card">
-        <div class="kpi-icon icon-blue"><i class="bi bi-funnel-fill"></i></div>
-        <div class="kpi-num">{{ monitoringData?.filtered_count ?? 0 }}</div>
-        <div class="kpi-lbl">FILTERED COUNT</div>
-      </div>
-    </div>
-    <div class="col-6 col-md-4 col-lg-2">
-      <div class="kpi-card">
-        <div class="kpi-icon icon-green"><i class="bi bi-check-circle-fill"></i></div>
-        <div class="kpi-num">{{ presentCount }}</div>
-        <div class="kpi-lbl">PRESENT TODAY</div>
-      </div>
-    </div>
-    <div class="col-6 col-md-4 col-lg-2">
-      <div class="kpi-card">
-        <div class="kpi-icon icon-emerald"><i class="bi bi-box-arrow-in-right"></i></div>
-        <div class="kpi-num">{{ monitoringData?.currently_logged_in ?? 0 }}</div>
-        <div class="kpi-lbl">LOGGED IN</div>
-      </div>
-    </div>
-    <div class="col-6 col-md-4 col-lg-2">
-      <div class="kpi-card">
-        <div class="kpi-icon icon-slate"><i class="bi bi-box-arrow-right"></i></div>
-        <div class="kpi-num">{{ monitoringData?.currently_logged_out ?? 0 }}</div>
-        <div class="kpi-lbl">LOGGED OUT</div>
-      </div>
-    </div>
-    <div class="col-6 col-md-4 col-lg-2">
-      <div class="kpi-card">
-        <div class="kpi-icon icon-amber"><i class="bi bi-hourglass-split"></i></div>
-        <div class="kpi-num">{{ monitoringData?.pending_signout ?? 0 }}</div>
-        <div class="kpi-lbl">PENDING SIGNOUT</div>
-      </div>
-    </div>
-  </div>
 
-  <!-- Employee Cards Grid -->
+      <!-- 2. Filtered Count -->
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="telemetry-kpi-card kpi-border-sky">
+          <div class="kpi-top">
+            <span class="kpi-tag">IN SCOPE</span>
+            <div class="kpi-icon-bubble bubble-sky">
+              <i class="bi bi-funnel-fill"></i>
+            </div>
+          </div>
+          <div class="kpi-reading">{{ monitoringData?.filtered_count ?? 0 }}</div>
+          <div class="kpi-trend">
+            <i class="bi bi-search text-sky"></i>
+            <span>Query Results</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Present Today -->
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="telemetry-kpi-card kpi-border-emerald">
+          <div class="kpi-top">
+            <span class="kpi-tag">PRESENT TODAY</span>
+            <div class="kpi-icon-bubble bubble-emerald">
+              <i class="bi bi-check-circle-fill"></i>
+            </div>
+          </div>
+          <div class="kpi-reading">{{ presentCount }}</div>
+          <div class="kpi-trend">
+            <i class="bi bi-activity text-emerald"></i>
+            <span>Verified Attendance</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Currently Logged In -->
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="telemetry-kpi-card kpi-border-green">
+          <div class="kpi-top">
+            <span class="kpi-tag">LOGGED IN</span>
+            <div class="kpi-icon-bubble bubble-green">
+              <i class="bi bi-box-arrow-in-right"></i>
+            </div>
+          </div>
+          <div class="kpi-reading">{{ monitoringData?.currently_logged_in ?? 0 }}</div>
+          <div class="kpi-trend">
+            <i class="bi bi-broadcast text-green"></i>
+            <span>Live Active Sessions</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. Logged Out -->
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="telemetry-kpi-card kpi-border-slate">
+          <div class="kpi-top">
+            <span class="kpi-tag">LOGGED OUT</span>
+            <div class="kpi-icon-bubble bubble-slate">
+              <i class="bi bi-box-arrow-right"></i>
+            </div>
+          </div>
+          <div class="kpi-reading">{{ monitoringData?.currently_logged_out ?? 0 }}</div>
+          <div class="kpi-trend">
+            <i class="bi bi-door-closed text-slate"></i>
+            <span>Departed / Offline</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. Pending Signout -->
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="telemetry-kpi-card kpi-border-amber">
+          <div class="kpi-top">
+            <span class="kpi-tag">PENDING SIGNOUT</span>
+            <div class="kpi-icon-bubble bubble-amber">
+              <i class="bi bi-hourglass-split"></i>
+            </div>
+          </div>
+          <div class="kpi-reading">{{ monitoringData?.pending_signout ?? 0 }}</div>
+          <div class="kpi-trend">
+            <i class="bi bi-clock-history text-amber"></i>
+            <span>Shift Closure Open</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Live Employee Roster Cards -->
   @if (loading) {
-    <div class="dash-card text-center py-5">
-      <div class="spinner-border text-ph-primary" role="status"></div>
-      <p class="mt-2 mb-0 text-muted small">Loading Operational Monitoring...</p>
+    <div class="loading-state-container py-5 text-center dash-card">
+      <div class="spinner-grow text-ph-primary mb-3" role="status" style="width: 2.5rem; height: 2.5rem;"></div>
+      <h5 class="fw-bold mb-1">Synchronizing Workforce Telemetry...</h5>
+      <p class="text-muted small mb-0">Querying real-time turnstiles, geofences, and duty logs</p>
     </div>
   } @else if (!employeesList.length) {
-    <div class="dash-card text-center py-5 text-muted">
-      <i class="bi bi-display fs-2"></i>
-      <p class="mt-2 mb-0">No employees match the selected filters.</p>
+    <div class="empty-state-box my-4">
+      <div class="empty-state-icon">
+        <i class="bi bi-display"></i>
+      </div>
+      <h6 class="empty-state-title">No Personnel In Active Scope</h6>
+      <p class="empty-state-desc">
+        No employee records matched your active filter criteria for {{ selectedDate }}. Adjust your query to view live personnel.
+      </p>
+      <button type="button" class="btn btn-sm btn-outline-secondary mt-2" (click)="loginStatus = ''; locationMatch = ''; loadMonitoring()">
+        Reset Filters
+      </button>
     </div>
   } @else {
     <div class="row g-3">
       @for (emp of employeesList; track emp.emp_id) {
         <div class="col-md-6 col-xl-4">
-          <div class="mon-card" [ngClass]="getCardAccentClass(emp.attendance_status)">
-            <!-- Card Top -->
-            <div class="mon-card-top">
+          <div class="enterprise-personnel-card" [ngClass]="getCardAccentClass(emp.attendance_status)">
+            <!-- Top Header -->
+            <div class="card-personnel-header">
               <div class="d-flex align-items-center gap-2 min-w-0">
-                <span class="emp-avatar">{{ getInitial(emp.employee_name) }}</span>
+                <div class="personnel-avatar-squircle">
+                  {{ getInitial(emp.employee_name) }}
+                </div>
                 <div class="min-w-0">
-                  <div class="emp-name text-truncate">{{ emp.employee_name }}</div>
-                  <div class="emp-sub text-truncate">
-                    {{ emp.emp_id }} &bull; {{ emp.designation || 'Employee' }}
+                  <div class="personnel-name text-truncate">{{ emp.employee_name }}</div>
+                  <div class="personnel-sub text-truncate">
+                    <span class="emp-code">{{ emp.emp_id }}</span>
+                    <span class="bullet-dot">&bull;</span>
+                    <span class="emp-role">{{ emp.designation || 'Team Member' }}</span>
                   </div>
                 </div>
               </div>
+
+              <!-- Status Pill -->
               <span class="status-pill" [ngClass]="getStatusPillClass(emp.attendance_status)">
-                {{ emp.attendance_status | uppercase }}
+                <span class="status-dot"></span>
+                <span>{{ emp.attendance_status | uppercase }}</span>
               </span>
             </div>
 
-            <!-- Details List -->
-            <div class="mon-details">
+            <!-- Details Key-Value List -->
+            <div class="card-details-matrix">
               <div class="detail-row">
-                <span class="lbl">OPERATIONAL BASE</span>
-                <span class="val text-truncate">{{ emp.office }}</span>
+                <span class="lbl"><i class="bi bi-building me-1"></i> OPERATIONAL BASE</span>
+                <span class="val text-truncate fw-medium">{{ emp.office || 'Headquarters' }}</span>
               </div>
               <div class="detail-row">
-                <span class="lbl">DEPARTMENT</span>
-                <span class="val">{{ emp.department || '-' }}</span>
+                <span class="lbl"><i class="bi bi-diagram-3 me-1"></i> DEPARTMENT</span>
+                <span class="val text-truncate">{{ emp.department || 'General' }}</span>
               </div>
               <div class="detail-row">
-                <span class="lbl">LOGIN STATUS</span>
+                <span class="lbl"><i class="bi bi-reception-4 me-1"></i> LOGIN STATE</span>
                 <span
-                  class="val fw-semibold"
-                  [class.text-success]="emp.login_status === 'Logged In'"
+                  class="val fw-bold"
+                  [class.text-emerald]="emp.login_status === 'Logged In'"
                   [class.text-muted]="emp.login_status !== 'Logged In'"
                 >
+                  @if (emp.login_status === 'Logged In') {
+                    <i class="bi bi-record-circle-fill me-1 text-success"></i>
+                  }
                   {{ emp.login_status }}
                 </span>
               </div>
               <div class="detail-row">
-                <span class="lbl">SOURCE</span>
-                <span class="val">{{ emp.source }}</span>
+                <span class="lbl"><i class="bi bi-geo me-1"></i> GATEWAY SOURCE</span>
+                <span class="val text-truncate">{{ emp.source || 'Virtual Terminal' }}</span>
               </div>
               <div class="detail-row">
-                <span class="lbl">LATE TIME</span>
-                <span class="val" [class.text-danger]="emp.late_time !== '0 mins'">
-                  {{ emp.late_time }}
+                <span class="lbl"><i class="bi bi-alarm me-1"></i> LATE OFFSET</span>
+                <span class="val" [class.text-danger]="emp.late_time && emp.late_time !== '0 mins'">
+                  {{ emp.late_time || '0 mins' }}
                 </span>
               </div>
               <div class="detail-row">
-                <span class="lbl">OVERTIME</span>
-                <span class="val text-success">{{ emp.overtime }}</span>
+                <span class="lbl"><i class="bi bi-plus-circle me-1"></i> OVERTIME</span>
+                <span class="val text-emerald fw-semibold">{{ emp.overtime || '0 hrs' }}</span>
               </div>
               <div class="detail-row">
-                <span class="lbl">EARLY LEAVE</span>
-                <span class="val">{{ emp.early_leave_minutes }} mins</span>
+                <span class="lbl"><i class="bi bi-box-arrow-left me-1"></i> EARLY LEAVE</span>
+                <span class="val">{{ emp.early_leave_minutes ?? 0 }} mins</span>
               </div>
-              @if (emp.remaining_signout_time !== '--') {
-                <div class="detail-row">
-                  <span class="lbl">REMAINING TIME</span>
-                  <span class="val text-primary fw-semibold">{{ emp.remaining_signout_time }}</span>
+              @if (emp.remaining_signout_time && emp.remaining_signout_time !== '--') {
+                <div class="detail-row highlight-row">
+                  <span class="lbl text-purple"><i class="bi bi-hourglass me-1"></i> REMAINING SHIFT</span>
+                  <span class="val text-purple fw-bold">{{ emp.remaining_signout_time }}</span>
                 </div>
               }
             </div>
 
-            <!-- Inbound / Outbound Boxes -->
+            <!-- Inbound / Outbound Biometric Chips -->
             <div class="row g-2 my-2">
               <div class="col-6">
-                <div class="io-box">
-                  <div class="io-lbl">Inbound</div>
-                  <div class="io-val text-primary">{{ emp.login_time }}</div>
+                <div class="timestamp-chip in-chip">
+                  <div class="chip-label">
+                    <i class="bi bi-box-arrow-in-right text-success"></i>
+                    <span>Inbound Punch</span>
+                  </div>
+                  <div class="chip-time">{{ emp.login_time || '--:--' }}</div>
                 </div>
               </div>
               <div class="col-6">
-                <div class="io-box">
-                  <div class="io-lbl">Outbound</div>
-                  <div class="io-val">{{ emp.logout_time }}</div>
+                <div class="timestamp-chip out-chip">
+                  <div class="chip-label">
+                    <i class="bi bi-box-arrow-right text-danger"></i>
+                    <span>Outbound Punch</span>
+                  </div>
+                  <div class="chip-time" [class.text-muted]="!emp.logout_time">{{ emp.logout_time || '--:--' }}</div>
                 </div>
               </div>
             </div>
 
-            <!-- Footer -->
-            <div class="mon-footer">
-              <span class="lbl">DUTY CYCLE DURATION</span>
-              <span class="fw-bold">{{ emp.worked_hours }} hrs</span>
+            <!-- Card Duty Footer -->
+            <div class="card-duty-footer">
+              <div class="duty-meter-lead">
+                <i class="bi bi-stopwatch text-muted"></i>
+                <span class="duty-lbl">DUTY CYCLE DURATION</span>
+              </div>
+              <div class="duty-value-badge">
+                <span class="hours">{{ emp.worked_hours || '0.0' }}</span>
+                <span class="unit">HRS</span>
+              </div>
             </div>
           </div>
         </div>

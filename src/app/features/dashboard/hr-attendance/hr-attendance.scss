@@ -1,347 +1,562 @@
-.attendance-matrix-page {
+// ==============================================================================
+// Attendance Intelligence — Enterprise High-Density Participation Studio
+// ==============================================================================
+
+.attendance-intelligence-page {
   color: var(--ph-text-primary);
+  max-width: 1540px;
+  margin: 0 auto;
 }
 
-.dash-card {
-  background: var(--ph-bg-surface);
-  border: 1px solid var(--ph-border-color);
-  border-radius: var(--ph-radius-lg);
-  padding: 1.15rem 1.25rem;
-  box-shadow: var(--ph-shadow-soft);
+// ── SECTION 1: EXECUTIVE COMMAND HEADER & TELEMETRY TOOLBAR ───────────────────
+.matrix-command-header {
+  position: relative;
+  background: linear-gradient(135deg, #180d22 0%, #291238 60%, #150a21 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--ph-radius-xl);
+  padding: 1.75rem 2rem 1.35rem;
+  color: #ffffff;
+  overflow: hidden;
+  box-shadow: 0 12px 35px rgba(26, 10, 36, 0.35);
 }
 
-// Top Filter Bar
-.filter-card {
+.header-ambient-glow {
+  position: absolute;
+  top: -100px;
+  right: -50px;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(178, 50, 139, 0.35) 0%, rgba(106, 42, 127, 0) 70%);
+  filter: blur(40px);
+  pointer-events: none;
+}
+
+.header-main-row {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 1rem;
+  gap: 1.5rem;
+  margin-bottom: 1.35rem;
 }
 
-.filter-left {
+.header-title-box {
   display: flex;
   align-items: center;
-  gap: 0.85rem;
+  gap: 1.15rem;
 }
 
-.title-icon-box {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--ph-radius-md);
-  background: #f3e8ff;
-  color: var(--ph-primary);
+.header-icon-badge {
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #b2328b 0%, #6a2a7f 100%);
+  color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.25rem;
+  font-size: 1.6rem;
   flex-shrink: 0;
+  box-shadow: 0 8px 20px rgba(178, 50, 139, 0.3);
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
 }
 
-.matrix-title {
-  font-family: var(--ph-font-heading);
-  font-size: 1.15rem;
+.header-pre-badge {
+  font-size: 0.72rem;
   font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #f6dfff;
+  margin-bottom: 0.2rem;
 }
 
-.matrix-subtitle {
-  font-size: 0.78rem;
-  color: var(--ph-text-secondary);
+.header-main-title {
+  font-family: var(--ph-font-heading);
+  font-weight: 800;
+  font-size: 1.55rem;
+  margin: 0;
+  color: #ffffff;
+  letter-spacing: -0.01em;
 }
 
-.filter-controls {
+.header-subtitle-text {
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.7);
+  margin-top: 0.25rem;
+}
+
+// Controls Cluster
+.header-controls-cluster {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
 }
 
-.month-nav-group {
-  display: flex;
+.nav-month-capsule {
+  display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: var(--ph-radius-pill);
+  padding: 0.25rem 0.45rem;
 }
 
-.nav-arrow-btn {
+.capsule-arrow {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  border: 1px solid var(--ph-border-color);
-  background: #fff;
-  color: var(--ph-text-secondary);
+  border: none;
+  background: transparent;
+  color: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  transition: all 0.2s ease;
 
   &:hover {
-    border-color: var(--ph-primary);
-    color: var(--ph-primary);
+    background: rgba(255, 255, 255, 0.15);
+    color: #f6dfff;
   }
 }
 
-.month-year-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  border: 1px solid var(--ph-border-color);
-  border-radius: 999px;
-  padding: 0.25rem 0.75rem;
-  background: #fff;
-
-  .slash {
-    color: var(--ph-text-muted);
-    font-size: 0.85rem;
-  }
-}
-
-.pill-select {
-  border: none;
-  outline: none;
-  background: transparent;
-  font-weight: 600;
-  font-size: 0.85rem;
-  color: var(--ph-primary);
-  cursor: pointer;
-}
-
-.dept-select-wrap {
-  display: inline-flex;
-  align-items: center;
-  border: 1px solid var(--ph-border-color);
-  border-radius: 999px;
-  padding: 0.3rem 0.85rem;
-  background: #fff;
-}
-
-.dept-select {
-  border: none;
-  outline: none;
-  background: transparent;
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: var(--ph-text-primary);
-  cursor: pointer;
-}
-
-.action-group {
+.capsule-selects {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  padding: 0 0.5rem;
 }
 
-.btn-ph-refresh {
-  background: var(--ph-gradient-primary);
-  color: #fff;
+.select-month,
+.select-year {
+  background: transparent;
   border: none;
-  border-radius: var(--ph-radius-md);
-  padding: 0.45rem 0.95rem;
-  font-size: 0.85rem;
-  font-weight: 600;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.86rem;
   cursor: pointer;
-  box-shadow: var(--ph-shadow-primary);
+  outline: none;
 
-  &:hover:not(:disabled) {
-    opacity: 0.92;
+  option {
+    background: #1e112a;
+    color: #ffffff;
   }
 }
 
-.btn-export {
-  width: 34px;
-  height: 34px;
-  border-radius: var(--ph-radius-md);
-  border: 1px solid var(--ph-border-color);
-  background: #fff;
+.select-sep {
+  color: rgba(255, 255, 255, 0.4);
+  margin: 0 0.35rem;
+}
+
+.nav-dept-pill {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: var(--ph-radius-pill);
+  padding: 0.45rem 1rem;
+
+  .dept-select-field {
+    background: transparent;
+    border: none;
+    color: #ffffff;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+
+    option {
+      background: #1e112a;
+      color: #ffffff;
+    }
+  }
+}
+
+.nav-actions-cluster {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.btn-matrix-action {
+  border-radius: var(--ph-radius-pill);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  transition: all 0.2s ease;
+  padding: 0.48rem 0.85rem;
+  border: none;
+
+  &.btn-refresh {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+  }
+
+  &.btn-excel {
+    background: #10b981;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+
+    &:hover:not(:disabled) {
+      background: #059669;
+      transform: translateY(-1px);
+    }
+  }
+
+  &.btn-print {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+
+    &:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.2);
+    }
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+.spin {
+  display: inline-block;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+// Telemetry Strip
+.header-telemetry-strip {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.telemetry-pill {
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.06);
+  padding: 0.25rem 0.85rem;
+  border-radius: var(--ph-radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+
+  strong {
+    color: #ffffff;
+  }
+}
+
+// ── SECTION 2: ATTENDANCE STATUS LEGEND DECK ─────────────────────────────────
+.legend-card {
+  background: #ffffff;
+  border: 1px solid rgba(226, 232, 240, 0.85);
+  border-radius: var(--ph-radius-lg);
+  padding: 0.85rem 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+}
+
+.legend-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #475569;
+}
+
+.legend-items-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.15rem;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.78rem;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.legend-box {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
-  font-size: 1rem;
-
-  &-excel { color: #16a34a; }
-  &-pdf   { color: #dc2626; }
-
-  &:hover:not(:disabled) {
-    background: #f8f9fc;
-  }
-}
-
-// Matrix Header Pills
-.analytics-heading {
-  font-family: var(--ph-font-heading);
+  font-size: 0.68rem;
   font-weight: 700;
-  font-size: 0.98rem;
 }
 
-.meta-pill {
-  font-size: 0.7rem;
-  font-weight: 700;
-  padding: 0.28rem 0.7rem;
-  border-radius: 999px;
-  letter-spacing: 0.03em;
+// ── SECTION 3: HIGH-DENSITY PARTICIPATION MATRIX VIEWPORT ─────────────────────
+.matrix-card-viewport {
+  background: #ffffff;
+  border: 1px solid rgba(226, 232, 240, 0.85);
+  border-radius: var(--ph-radius-xl);
+  overflow: hidden;
+  box-shadow: 0 4px 25px rgba(0, 0, 0, 0.03);
 }
 
-.pill-members { background: #e0f2fe; color: #0369a1; }
-.pill-days    { background: #dcfce7; color: #15803d; }
-
-// Matrix Table
-.matrix-scroll-wrap {
+.matrix-table-container {
   overflow-x: auto;
-  border: 1px solid var(--ph-border-color);
-  border-radius: var(--ph-radius-md);
+  max-height: 680px;
 }
 
-.matrix-table {
+.enterprise-matrix-table {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
 
   th, td {
-    border-bottom: 1px solid #f1f5f9;
-    padding: 0.45rem 0.35rem;
+    padding: 0.55rem 0.35rem;
     vertical-align: middle;
     white-space: nowrap;
+    border-bottom: 1px solid #f1f5f9;
   }
 
   thead th {
     background: #f8fafc;
-    border-bottom: 1px solid var(--ph-border-color);
-    font-weight: 600;
-    color: var(--ph-text-secondary);
+    border-bottom: 2px solid #e2e8f0;
+    color: #475569;
+    font-weight: 700;
     text-align: center;
+    position: sticky;
+    top: 0;
+    z-index: 10;
   }
 
-  tbody tr:hover td {
-    background: #faf5ff;
+  tbody tr:hover {
+    background-color: #faf5ff !important;
+
+    .col-sticky {
+      background-color: #faf5ff !important;
+    }
   }
 }
 
-.sticky-col {
+// Sticky Columns for Employee Anchor
+.col-sticky {
   position: sticky;
-  background: #fff;
-  z-index: 2;
+  background: #ffffff;
+  z-index: 5;
   text-align: left !important;
 
   thead & {
     background: #f8fafc;
-    z-index: 3;
+    z-index: 12;
   }
 }
 
-.col-id {
+.col-sticky-id {
   left: 0;
-  min-width: 68px;
-  padding-left: 0.75rem !important;
-}
+  min-width: 85px;
+  padding-left: 1.15rem !important;
 
-.col-name {
-  left: 68px;
-  min-width: 155px;
-  border-right: 1px solid var(--ph-border-color);
-  padding-right: 0.75rem !important;
-}
-
-.emp-id-cell {
-  color: var(--ph-text-secondary);
-  font-weight: 500;
-}
-
-.emp-name-cell {
-  font-weight: 600;
-  color: var(--ph-text-primary);
-}
-
-.day-header {
-  min-width: 34px;
-
-  &.header-sunday {
-    background: #fee2e2 !important;
-    color: #b91c1c !important;
-  }
-
-  &.header-holiday {
-    background: #fef3c7 !important;
-    color: #b45309 !important;
+  &.id-text {
+    font-family: var(--ph-font-heading);
+    font-weight: 700;
+    color: #6a2a7f;
+    font-size: 0.8rem;
   }
 }
 
-.weekday-lbl {
-  font-size: 0.65rem;
-  font-weight: 600;
+.col-sticky-name {
+  left: 85px;
+  min-width: 220px;
+  border-right: 2px solid #e2e8f0 !important;
+  padding-right: 1.15rem !important;
+  box-shadow: 4px 0 10px rgba(0, 0, 0, 0.03);
 }
 
-.day-num {
-  font-size: 0.75rem;
-  font-weight: 700;
-  width: 22px;
-  height: 22px;
-  line-height: 22px;
-  margin: 0 auto;
-  border-radius: 50%;
+.personnel-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
 
-  &.today-circle {
-    background: var(--ph-primary);
-    color: #fff;
+  .personnel-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #6a2a7f, #b2328b);
+    color: #ffffff;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.82rem;
+    flex-shrink: 0;
+  }
+
+  .personnel-name {
+    font-weight: 700;
+    color: #1e1e38;
+    line-height: 1.2;
+    font-size: 0.86rem;
+  }
+
+  .personnel-dept {
+    font-size: 0.72rem;
+    color: #64748b;
   }
 }
 
-.day-cell {
+// Day Columns
+.day-col-header {
+  min-width: 38px;
+  padding: 0.6rem 0.25rem !important;
+
+  .header-weekday {
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: #94a3b8;
+    text-transform: uppercase;
+  }
+
+  .header-daynum {
+    font-size: 0.8rem;
+    font-weight: 700;
+    width: 24px;
+    height: 24px;
+    line-height: 24px;
+    margin: 2px auto 0;
+    border-radius: 50%;
+
+    &.badge-today {
+      background: #6a2a7f;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(106, 42, 127, 0.3);
+    }
+  }
+
+  &.is-sunday {
+    background: #fff1f2 !important;
+    .header-weekday, .header-daynum { color: #e11d48; }
+  }
+
+  &.is-holiday {
+    background: #fffbeb !important;
+    .header-weekday, .header-daynum { color: #d97706; }
+  }
+}
+
+.matrix-status-cell {
   text-align: center;
+  padding: 0.45rem 0.2rem !important;
+
+  .cell-blank {
+    color: #cbd5e1;
+    font-size: 1.1rem;
+    line-height: 1;
+  }
 }
 
-.status-box {
+.status-cell-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-  font-size: 0.7rem;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  font-size: 0.72rem;
   font-weight: 700;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  transition: transform 0.15s ease;
+
+  &:hover {
+    transform: scale(1.15);
+  }
 }
 
-.cell-present { background: #dcfce7; color: #15803d; }
-.cell-absent  { background: #fee2e2; color: #b91c1c; }
-.cell-wfh     { background: #dbeafe; color: #1d4ed8; }
-.cell-wh      { background: #f1f5f9; color: #475569; }
-.cell-holiday { background: #e2e8f0; color: #334155; }
-.cell-late    { background: #fef3c7; color: #b45309; }
-.cell-halfday { background: #f3e8ff; color: #7e22ce; }
-.cell-early   { background: #ffedd5; color: #c2410c; }
-.cell-empty   { background: #f8fafc; }
+// Status Badges Colors
+.cell-present { background: #dcfce7; color: #15803d; border: 1px solid rgba(21, 128, 61, 0.2); }
+.cell-wfh     { background: #e0f2fe; color: #0284c7; border: 1px solid rgba(2, 132, 199, 0.2); }
+.cell-late    { background: #fef3c7; color: #b45309; border: 1px solid rgba(180, 83, 9, 0.2); }
+.cell-halfday { background: #f3e8ff; color: #7e22ce; border: 1px solid rgba(126, 34, 206, 0.2); }
+.cell-absent  { background: #fee2e2; color: #b91c1c; border: 1px solid rgba(185, 28, 28, 0.2); }
+.cell-holiday { background: #f1f5f9; color: #475569; border: 1px solid rgba(71, 85, 105, 0.2); }
+.cell-wh      { background: #f8fafc; color: #94a3b8; border: 1px solid #e2e8f0; }
 
-// KPI Cards
-.kpi-card {
+// ── SECTION 4: 3-COLUMN METRIC TILES SUMMARY ──────────────────────────────────
+.summary-tile-box {
+  background: #ffffff;
+  border-radius: var(--ph-radius-xl);
+  padding: 1.35rem 1.45rem;
+  border: 1px solid rgba(226, 232, 240, 0.85);
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 1rem 1.25rem;
+  gap: 1.25rem;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
+  transition: transform 0.25s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+  }
+
+  &.tile-purple { border-left: 5px solid #6a2a7f; }
+  &.tile-emerald{ border-left: 5px solid #10b981; }
+  &.tile-amber  { border-left: 5px solid #f59e0b; }
 }
 
-.kpi-icon {
-  width: 46px;
-  height: 46px;
-  border-radius: var(--ph-radius-md);
+.tile-icon-bubble {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.3rem;
+  font-size: 1.5rem;
   flex-shrink: 0;
+
+  .tile-purple & { background: #f3e8ff; color: #6a2a7f; }
+  .tile-emerald &{ background: #dcfce7; color: #10b981; }
+  .tile-amber &  { background: #fef3c7; color: #d97706; }
 }
 
-.kpi-purple { background: #f3e8ff; color: var(--ph-primary); }
-.kpi-green  { background: #dcfce7; color: #15803d; }
-.kpi-amber  { background: #fef3c7; color: #b45309; }
+.tile-meta {
+  .tile-value {
+    font-family: var(--ph-font-heading);
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: #1e1e38;
+    line-height: 1.1;
+  }
 
-.kpi-num {
-  font-family: var(--ph-font-heading);
-  font-size: 1.4rem;
-  font-weight: 700;
-  line-height: 1.1;
+  .tile-label {
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: #64748b;
+    margin-top: 0.2rem;
+  }
 }
 
-.kpi-lbl {
-  font-size: 0.8rem;
-  color: var(--ph-text-secondary);
-}

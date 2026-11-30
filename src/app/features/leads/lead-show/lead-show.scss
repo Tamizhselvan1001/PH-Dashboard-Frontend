@@ -91,24 +91,48 @@
 
   thead th {
     background: #f8fafc;
-    font-size: 0.7rem;
+    font-size: 0.72rem;
     font-weight: 700;
     letter-spacing: 0.04em;
     color: var(--ph-text-secondary);
     padding: 0.75rem 0.9rem;
-    border-bottom: 1px solid var(--ph-border-color);
+    border-bottom: 2px solid var(--ph-border-color);
     white-space: nowrap;
 
     &.sortable {
       cursor: pointer;
       &:hover { color: var(--ph-primary); }
     }
+
+    &:first-child {
+      position: sticky;
+      left: 0;
+      background: #f8fafc;
+      z-index: 2;
+      box-shadow: 2px 0 5px rgba(0, 0, 0, 0.04);
+    }
+  }
+
+  tbody tr:hover {
+    background-color: #faf5ff !important;
   }
 
   tbody td {
     padding: 0.72rem 0.9rem;
     border-bottom: 1px solid #f1f5f9;
     white-space: nowrap;
+
+    &:first-child {
+      position: sticky;
+      left: 0;
+      background: #fff;
+      z-index: 1;
+      box-shadow: 2px 0 5px rgba(0, 0, 0, 0.04);
+    }
+  }
+
+  tbody tr:hover td:first-child {
+    background-color: #faf5ff;
   }
 }
 

@@ -1,241 +1,357 @@
-<div class="break-monitoring-page">
-  <!-- Header Row -->
-  <div class="page-header">
-    <div class="d-flex align-items-center gap-3">
-      <a routerLink="/dashboard/hr-dashboard" class="back-circle-btn" title="Back to Dashboard">
-        <i class="bi bi-arrow-left"></i>
-      </a>
-      <div>
-        <h2 class="page-title">Live Employee Break Monitoring</h2>
-        <p class="page-subtitle mb-0">
-          Real-time status tracking, break breakdown, and 8h productivity compliance
+<div class="break-monitoring-page animate-fade-in">
+  <!-- Command Header -->
+  <header class="break-command-header">
+    <div class="header-ambient-glow"></div>
+    <div class="header-content-wrap">
+      <div class="header-lead">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <a routerLink="/dashboard/hr-dashboard" class="back-nav-capsule" title="Return to HR Dashboard">
+            <i class="bi bi-arrow-left"></i>
+            <span>HR Dashboard</span>
+          </a>
+          <div class="header-badge-pill">
+            <span class="pulse-indicator"></span>
+            <i class="bi bi-cup-hot-fill"></i>
+            <span>Live Interval & Productivity Telemetry</span>
+          </div>
+        </div>
+        <h1 class="header-title">Live Employee Break Monitoring</h1>
+        <p class="header-subtitle">
+          Real-time rest interval governance, duration audits, and 8-hour statutory productivity compliance.
         </p>
       </div>
-    </div>
 
-    <div class="d-flex align-items-center gap-2 flex-wrap">
-      <input
-        type="date"
-        class="form-control form-control-sm date-picker-input"
-        [(ngModel)]="selectedDate"
-        (change)="loadMonitoring()"
-        aria-label="Monitoring date"
-      />
-      <button type="button" class="btn-ph-solid" (click)="loadMonitoring()" [disabled]="loading">
-        <i class="bi bi-arrow-clockwise me-1"></i>Refresh Live
-      </button>
+      <!-- Action Cluster -->
+      <div class="header-actions">
+        <div class="date-picker-wrap">
+          <i class="bi bi-calendar3 date-icon"></i>
+          <input
+            type="date"
+            class="header-date-input"
+            [(ngModel)]="selectedDate"
+            (change)="loadMonitoring()"
+            aria-label="Monitoring date"
+          />
+        </div>
+
+        <button
+          type="button"
+          class="btn-telemetry-refresh"
+          (click)="loadMonitoring()"
+          [disabled]="loading"
+          title="Refresh active break telemetry"
+        >
+          <i class="bi bi-arrow-clockwise me-1" [class.spin-icon]="loading"></i>
+          <span>Refresh Live</span>
+        </button>
+      </div>
     </div>
-  </div>
+  </header>
 
   <!-- Error Alert -->
   @if (errorMsg) {
-    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center" role="alert">
-      <i class="bi bi-exclamation-triangle-fill me-2"></i>
-      <span>{{ errorMsg }}</span>
+    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center mb-4 shadow-sm" role="alert">
+      <i class="bi bi-exclamation-triangle-fill fs-5 me-2 flex-shrink-0"></i>
+      <div class="flex-grow-1">
+        <span class="fw-semibold">Notice:</span> {{ errorMsg }}
+      </div>
       <button type="button" class="btn-close ms-auto" (click)="errorMsg = ''" aria-label="Close"></button>
     </div>
   }
 
-  <!-- 4 KPI Summary Cards -->
-  <div class="row g-3 mb-3">
-    <div class="col-6 col-lg-3">
-      <div class="kpi-card">
-        <div>
-          <div class="kpi-lbl">TOTAL PRESENT</div>
-          <div class="kpi-num">{{ stats?.total_present ?? 0 }}</div>
-          <div class="kpi-sub">Out of {{ stats?.total_employees ?? 0 }} total employees</div>
-        </div>
-        <div class="kpi-icon icon-purple">
-          <i class="bi bi-person-check-fill"></i>
-        </div>
-      </div>
-    </div>
-
-    <div class="col-6 col-lg-3">
-      <div class="kpi-card">
-        <div>
-          <div class="kpi-lbl">CURRENTLY WORKING</div>
-          <div class="kpi-num text-success">{{ stats?.currently_working ?? 0 }}</div>
-          <div class="kpi-sub">Active at workstation</div>
-        </div>
-        <div class="kpi-icon icon-green">
-          <i class="bi bi-laptop"></i>
-        </div>
-      </div>
-    </div>
-
-    <div class="col-6 col-lg-3">
-      <div class="kpi-card">
-        <div>
-          <div class="kpi-lbl">CURRENTLY ON BREAK</div>
-          <div class="kpi-num text-warning">{{ stats?.currently_on_break ?? 0 }}</div>
-          <div class="kpi-sub">
-            Tea: {{ (stats?.mrg_tea_count ?? 0) + (stats?.eve_tea_count ?? 0) }} &bull; Lunch:
-            {{ stats?.lunch_count ?? 0 }}
+  <!-- 4 MNC Executive Bento KPI Cards -->
+  <section class="break-kpi-grid mb-4">
+    <div class="row g-3">
+      <!-- 1. Total Present -->
+      <div class="col-6 col-lg-3">
+        <div class="telemetry-kpi-card kpi-border-purple">
+          <div class="kpi-top">
+            <span class="kpi-tag">TOTAL CADRE</span>
+            <div class="kpi-icon-bubble bubble-purple">
+              <i class="bi bi-person-check-fill"></i>
+            </div>
+          </div>
+          <div class="kpi-reading">{{ stats?.total_present ?? 0 }}</div>
+          <div class="kpi-sub-text">
+            <span>of <strong>{{ stats?.total_employees ?? 0 }}</strong> registered personnel</span>
           </div>
         </div>
-        <div class="kpi-icon icon-amber">
-          <i class="bi bi-cup-hot-fill"></i>
+      </div>
+
+      <!-- 2. Currently Working -->
+      <div class="col-6 col-lg-3">
+        <div class="telemetry-kpi-card kpi-border-green">
+          <div class="kpi-top">
+            <span class="kpi-tag">AT WORKSTATION</span>
+            <div class="kpi-icon-bubble bubble-green">
+              <i class="bi bi-laptop"></i>
+            </div>
+          </div>
+          <div class="kpi-reading text-success">{{ stats?.currently_working ?? 0 }}</div>
+          <div class="kpi-sub-text">
+            <span class="badge-active-dot"></span>
+            <span>Productive duty cycle active</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Currently On Break -->
+      <div class="col-6 col-lg-3">
+        <div class="telemetry-kpi-card kpi-border-amber">
+          <div class="kpi-top">
+            <span class="kpi-tag">INTERVAL REST</span>
+            <div class="kpi-icon-bubble bubble-amber">
+              <i class="bi bi-cup-hot-fill"></i>
+            </div>
+          </div>
+          <div class="kpi-reading text-amber">{{ stats?.currently_on_break ?? 0 }}</div>
+          <div class="kpi-sub-text">
+            <span>Tea: <strong>{{ (stats?.mrg_tea_count ?? 0) + (stats?.eve_tea_count ?? 0) }}</strong> &bull; Lunch: <strong>{{ stats?.lunch_count ?? 0 }}</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Over-Break Alerts -->
+      <div class="col-6 col-lg-3">
+        <div class="telemetry-kpi-card kpi-border-red">
+          <div class="kpi-top">
+            <span class="kpi-tag">THRESHOLD BREACH</span>
+            <div class="kpi-icon-bubble bubble-red">
+              <i class="bi bi-exclamation-triangle-fill"></i>
+            </div>
+          </div>
+          <div class="kpi-reading text-danger">{{ stats?.exceeded_limit_count ?? 0 }}</div>
+          <div class="kpi-sub-text text-danger fw-semibold">
+            <span>Exceeded allocated break quota</span>
+          </div>
         </div>
       </div>
     </div>
+  </section>
 
-    <div class="col-6 col-lg-3">
-      <div class="kpi-card">
+  <!-- Filter & Search Console -->
+  <section class="telemetry-filter-console mb-4">
+    <div class="filter-console-header">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-search text-ph-primary"></i>
+        <span class="console-title">Personnel Search & Interval Scope</span>
+      </div>
+      <div class="telemetry-counter-badge">
+        <span>Displaying <strong>{{ employees.length }}</strong> active personnel</span>
+      </div>
+    </div>
+
+    <div class="filter-console-body">
+      <div class="row g-3 align-items-center">
+        <div class="col-md-6 col-lg-7">
+          <div class="input-with-icon">
+            <i class="bi bi-search input-search-icon"></i>
+            <input
+              type="text"
+              class="form-control modern-search-input"
+              placeholder="Search by personnel name or employee ID..."
+              [(ngModel)]="searchQuery"
+              (keyup.enter)="loadMonitoring()"
+            />
+          </div>
+        </div>
+
+        <div class="col-md-6 col-lg-5">
+          <div class="d-flex gap-2">
+            <select
+              class="form-select modern-filter-select flex-grow-1"
+              [(ngModel)]="statusFilter"
+              (change)="loadMonitoring()"
+              aria-label="Filter by interval status"
+            >
+              <option value="">All Statuses (Working / On Break / Over Limit)</option>
+              <option value="WORKING">Working (At Desk)</option>
+              <option value="ON_BREAK">On Break (Active Interval)</option>
+              <option value="EXCEEDED">Exceeded Limit (Breach)</option>
+            </select>
+            <button
+              type="button"
+              class="btn-query-trigger"
+              (click)="loadMonitoring()"
+              [disabled]="loading"
+              title="Apply filters"
+            >
+              <i class="bi bi-arrow-return-left"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Break Governance Ledger Card -->
+  <section class="break-ledger-card">
+    <div class="ledger-header">
+      <div class="d-flex align-items-center gap-2">
+        <div class="ledger-icon-bubble">
+          <i class="bi bi-stopwatch"></i>
+        </div>
         <div>
-          <div class="kpi-lbl">OVER-BREAK ALERTS</div>
-          <div class="kpi-num text-danger">{{ stats?.exceeded_limit_count ?? 0 }}</div>
-          <div class="kpi-sub text-danger">Exceeded allowed break limit</div>
+          <h3 class="ledger-title mb-0">Live Interval & Productivity Audit</h3>
+          <span class="ledger-sub">Continuous biometric sync with turnstile gates and desktop sessions</span>
         </div>
-        <div class="kpi-icon icon-red">
-          <i class="bi bi-exclamation-triangle-fill"></i>
-        </div>
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <span class="auto-refresh-pill">
+          <span class="pulse-emerald"></span>
+          Auto-sync: 60s
+        </span>
       </div>
     </div>
-  </div>
 
-  <!-- Search & Status Filter Bar -->
-  <div class="dash-card mb-3">
-    <div class="row g-2 align-items-center">
-      <div class="col-md-5">
-        <div class="input-group input-group-sm">
-          <span class="input-group-text bg-white border-end-0">
-            <i class="bi bi-search text-muted"></i>
-          </span>
-          <input
-            type="text"
-            class="form-control border-start-0"
-            placeholder="Search employee name or Emp ID..."
-            [(ngModel)]="searchQuery"
-            (keyup.enter)="loadMonitoring()"
-          />
-        </div>
-      </div>
-
-      <div class="col-md-4">
-        <select
-          class="form-select form-select-sm"
-          [(ngModel)]="statusFilter"
-          (change)="loadMonitoring()"
-          aria-label="Filter by status"
-        >
-          <option value="">All Statuses (Working / On Break / Over limit)</option>
-          <option value="WORKING">Working</option>
-          <option value="ON_BREAK">On Break</option>
-          <option value="EXCEEDED">Exceeded Break Limit</option>
-        </select>
-      </div>
-
-      <div class="col-md-3 text-md-end small text-muted">
-        Showing <strong>{{ employees.length }}</strong> employees
-      </div>
-    </div>
-  </div>
-
-  <!-- Table Card -->
-  <div class="dash-card p-0 overflow-hidden">
     @if (loading) {
-      <div class="text-center py-5">
-        <div class="spinner-border text-ph-primary" role="status"></div>
-        <p class="mt-2 mb-0 text-muted small">Loading Live Break Monitoring...</p>
+      <div class="loading-state-container py-5 text-center">
+        <div class="spinner-grow text-ph-primary mb-3" role="status" style="width: 2.5rem; height: 2.5rem;"></div>
+        <h5 class="fw-bold mb-1">Retrieving Break Intervals...</h5>
+        <p class="text-muted small mb-0">Synchronizing live tea and lunch durations across workstations</p>
       </div>
     } @else if (!employees.length) {
-      <div class="text-center py-5 text-muted">
-        <i class="bi bi-cup-hot fs-2"></i>
-        <p class="mt-2 mb-0">No employees found for the selected filters.</p>
+      <div class="empty-state-box my-4">
+        <div class="empty-state-icon">
+          <i class="bi bi-cup-hot"></i>
+        </div>
+        <h6 class="empty-state-title">No Interval Records Found</h6>
+        <p class="empty-state-desc">
+          No personnel matched your active search query or status criteria. Reset your search or adjust the observation date.
+        </p>
+        <button type="button" class="btn btn-sm btn-outline-secondary mt-2" (click)="searchQuery = ''; statusFilter = ''; loadMonitoring()">
+          Reset Search
+        </button>
       </div>
     } @else {
-      <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0 break-table">
+      <div class="table-responsive break-table-wrapper">
+        <table class="table align-middle mb-0 enterprise-break-table">
           <thead>
             <tr>
-              <th>EMPLOYEE</th>
-              <th>CHECK IN</th>
-              <th>CURRENT STATUS</th>
-              <th>MRG TEA (15M)</th>
-              <th>LUNCH (30M)</th>
-              <th>EVE TEA (15M)</th>
-              <th>TOTAL BREAK</th>
-              <th>EXTRA BREAK</th>
-              <th>NET PRODUCTIVITY</th>
-              <th class="text-end">LOGS</th>
+              <th scope="col" class="th-personnel">PERSONNEL</th>
+              <th scope="col" class="th-checkin">INBOUND PUNCH</th>
+              <th scope="col" class="th-status text-center">INTERVAL STATE</th>
+              <th scope="col" class="th-break text-center">MRG TEA<br><span class="th-limit">15M MAX</span></th>
+              <th scope="col" class="th-break text-center">LUNCH<br><span class="th-limit">30M MAX</span></th>
+              <th scope="col" class="th-break text-center">EVE TEA<br><span class="th-limit">15M MAX</span></th>
+              <th scope="col" class="th-total text-center">TOTAL DURATION</th>
+              <th scope="col" class="th-extra text-center">EXCESS OFFSET</th>
+              <th scope="col" class="th-productivity">PRODUCTIVITY COMPLIANCE</th>
+              <th scope="col" class="th-logs text-end">AUDIT LOGS</th>
             </tr>
           </thead>
           <tbody>
             @for (emp of employees; track emp.emp_id) {
-              <tr [class.row-overbreak]="emp.total_extra_break_minutes > 0">
-                <td>
-                  <div class="d-flex align-items-center gap-2">
-                    <span class="emp-avatar">{{ getInitial(emp.employee_name) }}</span>
-                    <div>
-                      <div class="fw-semibold">{{ emp.employee_name }}</div>
-                      <div class="x-small text-muted">
-                        {{ emp.emp_id }} &bull; {{ emp.department_name }}
-                      </div>
+              <tr class="break-row" [class.row-overbreak]="emp.total_extra_break_minutes > 0">
+                <!-- Personnel -->
+                <td class="td-personnel">
+                  <div class="d-flex align-items-center gap-3">
+                    <div class="personnel-avatar-bubble">
+                      {{ getInitial(emp.employee_name) }}
+                    </div>
+                    <div class="personnel-meta">
+                      <span class="personnel-name">{{ emp.employee_name }}</span>
+                      <span class="personnel-tag">{{ emp.emp_id }} &bull; {{ emp.department_name || 'General' }}</span>
                     </div>
                   </div>
                 </td>
 
-                <td class="small">
+                <!-- Inbound Punch -->
+                <td class="td-checkin">
                   @if (emp.in_time) {
-                    <span class="text-success fw-semibold">
-                      <i class="bi bi-door-open me-1"></i>{{ emp.in_time }}
-                    </span>
+                    <div class="time-inbound-badge">
+                      <i class="bi bi-box-arrow-in-right text-success"></i>
+                      <span>{{ emp.in_time }}</span>
+                    </div>
                   } @else {
-                    <span class="text-muted">Not checked in</span>
+                    <span class="text-muted small">Not Checked In</span>
                   }
                 </td>
 
-                <td>
+                <!-- Interval State -->
+                <td class="td-status text-center">
                   <span
-                    class="status-pill"
-                    [class.pill-working]="emp.work_status === 'WORKING'"
-                    [class.pill-break]="emp.work_status === 'ON_BREAK'"
-                    [class.pill-out]="emp.work_status === 'CHECKED_OUT'"
-                    [class.pill-idle]="emp.work_status === 'NOT_CHECKED_IN'"
+                    class="break-status-capsule"
+                    [class.capsule-working]="emp.work_status === 'WORKING'"
+                    [class.capsule-break]="emp.work_status === 'ON_BREAK'"
+                    [class.capsule-out]="emp.work_status === 'CHECKED_OUT'"
+                    [class.capsule-idle]="emp.work_status === 'NOT_CHECKED_IN'"
                   >
-                    {{ getStatusLabel(emp.work_status) }}
+                    <span class="capsule-dot"></span>
+                    <span class="capsule-text">{{ getStatusLabel(emp.work_status) }}</span>
                   </span>
                 </td>
 
-                <td class="small">{{ emp.mrg_tea_minutes }}m</td>
-                <td class="small">{{ emp.lunch_minutes }}m</td>
-                <td class="small">{{ emp.eve_tea_minutes }}m</td>
-
-                <td class="fw-semibold small">
-                  {{ emp.total_break_minutes }}m / {{ emp.total_allowed_break_minutes }}m
+                <!-- Mrg Tea -->
+                <td class="td-break text-center">
+                  <span class="interval-chip" [class.chip-active]="emp.mrg_tea_minutes > 0">
+                    {{ emp.mrg_tea_minutes }}m
+                  </span>
                 </td>
 
-                <td class="small">
+                <!-- Lunch -->
+                <td class="td-break text-center">
+                  <span class="interval-chip" [class.chip-active]="emp.lunch_minutes > 0">
+                    {{ emp.lunch_minutes }}m
+                  </span>
+                </td>
+
+                <!-- Eve Tea -->
+                <td class="td-break text-center">
+                  <span class="interval-chip" [class.chip-active]="emp.eve_tea_minutes > 0">
+                    {{ emp.eve_tea_minutes }}m
+                  </span>
+                </td>
+
+                <!-- Total Duration -->
+                <td class="td-total text-center">
+                  <span class="duration-readout">
+                    <strong>{{ emp.total_break_minutes }}m</strong>
+                    <span class="limit-slash">/</span>
+                    <span class="text-muted">{{ emp.total_allowed_break_minutes }}m</span>
+                  </span>
+                </td>
+
+                <!-- Excess Offset -->
+                <td class="td-extra text-center">
                   @if (emp.total_extra_break_minutes > 0) {
-                    <span class="badge bg-danger-subtle text-danger">
+                    <span class="badge-excess-alert">
+                      <i class="bi bi-exclamation-triangle-fill me-1"></i>
                       +{{ emp.total_extra_break_minutes }}m
                     </span>
                   } @else {
-                    <span class="text-muted">None</span>
+                    <span class="badge-normal-quota">Compliant</span>
                   }
                 </td>
 
-                <td style="min-width: 130px;">
-                  <div class="d-flex justify-content-between x-small mb-1">
-                    <strong>{{ getNetHours(emp.net_working_minutes) }}h</strong>
-                    <span class="text-muted">/ 8h goal</span>
-                  </div>
-                  <div class="prod-bar">
-                    <div
-                      class="prod-bar-fill"
-                      [style.width.%]="getNetPercent(emp.net_working_minutes)"
-                    ></div>
+                <!-- Productivity Meter -->
+                <td class="td-productivity">
+                  <div class="prod-meter-wrap">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                      <span class="prod-hours fw-bold">{{ getNetHours(emp.net_working_minutes) }}h</span>
+                      <span class="prod-goal text-muted">8h standard</span>
+                    </div>
+                    <div class="prod-track">
+                      <div
+                        class="prod-fill"
+                        [style.width.%]="getNetPercent(emp.net_working_minutes)"
+                        [class.prod-optimal]="getNetPercent(emp.net_working_minutes) >= 90"
+                      ></div>
+                    </div>
                   </div>
                 </td>
 
-                <td class="text-end">
+                <!-- Audit Logs Action -->
+                <td class="td-logs text-end">
                   <button
                     type="button"
-                    class="btn btn-sm btn-outline-secondary logs-btn"
+                    class="btn-view-logs"
                     (click)="openLogsModal(emp)"
+                    title="Inspect historical timestamp events"
                   >
-                    <i class="bi bi-list-ul me-1"></i>Logs ({{ emp.breaks?.length ?? 0 }})
+                    <i class="bi bi-clock-history me-1"></i>
+                    <span>Logs ({{ emp.breaks?.length ?? 0 }})</span>
                   </button>
                 </td>
               </tr>
@@ -244,51 +360,68 @@
         </table>
       </div>
     }
-  </div>
+  </section>
 
-  <!-- Break Logs Modal -->
+  <!-- Break Logs Modal (MNC Enterprise Studio Dialog) -->
   @if (showLogsModal && selectedEmployee) {
-    <div class="modal-backdrop-custom" (click)="closeLogsModal()">
+    <div class="modal-backdrop-custom animate-fade-in" (click)="closeLogsModal()">
       <div class="modal-dialog-custom" (click)="$event.stopPropagation()">
         <div class="modal-header-custom">
-          <div>
-            <h6 class="mb-0 fw-bold">{{ selectedEmployee.employee_name }} — Break Logs</h6>
-            <small class="text-muted">{{ selectedEmployee.emp_id }} &bull; {{ selectedDate }}</small>
+          <div class="d-flex align-items-center gap-3">
+            <div class="modal-icon-bubble">
+              <i class="bi bi-stopwatch"></i>
+            </div>
+            <div>
+              <h5 class="mb-0 fw-bold text-dark">{{ selectedEmployee.employee_name }}</h5>
+              <div class="modal-sub-meta">
+                <span class="emp-code">{{ selectedEmployee.emp_id }}</span>
+                <span class="bullet-dot">&bull;</span>
+                <span class="date-tag">{{ selectedDate }}</span>
+              </div>
+            </div>
           </div>
-          <button type="button" class="btn-close" (click)="closeLogsModal()" aria-label="Close"></button>
+          <button type="button" class="btn-close-modal" (click)="closeLogsModal()" aria-label="Close dialog">
+            <i class="bi bi-x-lg"></i>
+          </button>
         </div>
 
         <div class="modal-body-custom">
           @if (!selectedEmployee.breaks?.length) {
-            <div class="text-center py-4 text-muted small">No breaks recorded for this date.</div>
+            <div class="empty-modal-state py-4 text-center">
+              <i class="bi bi-inbox fs-2 text-muted mb-2"></i>
+              <p class="text-muted small mb-0">No biometric interval events logged for this date.</p>
+            </div>
           } @else {
             <div class="table-responsive">
-              <table class="table table-sm align-middle mb-0">
+              <table class="table modal-events-table align-middle mb-0">
                 <thead>
                   <tr>
-                    <th>Type</th>
-                    <th>Status</th>
-                    <th>Duration</th>
-                    <th>Extra</th>
+                    <th>INTERVAL TYPE</th>
+                    <th class="text-center">STATUS</th>
+                    <th class="text-center">DURATION</th>
+                    <th class="text-end">EXCESS OFFSET</th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (b of selectedEmployee.breaks; track b.id) {
                     <tr>
-                      <td class="fw-semibold small">{{ formatBreakType(b.break_type) }}</td>
-                      <td>
+                      <td class="fw-bold text-dark">
+                        <i class="bi bi-cup-hot me-1 text-ph-primary"></i>
+                        {{ formatBreakType(b.break_type) }}
+                      </td>
+                      <td class="text-center">
                         <span
-                          class="badge"
-                          [class.bg-warning]="b.status === 'ONGOING'"
-                          [class.bg-success]="b.status === 'COMPLETED'"
+                          class="modal-status-badge"
+                          [class.status-ongoing]="b.status === 'ONGOING'"
+                          [class.status-completed]="b.status === 'COMPLETED'"
                         >
                           {{ b.status }}
                         </span>
                       </td>
-                      <td class="small">{{ b.duration_minutes }}m</td>
-                      <td class="small">
+                      <td class="text-center fw-semibold text-dark">{{ b.duration_minutes }}m</td>
+                      <td class="text-end">
                         @if (b.extra_minutes > 0) {
-                          <span class="text-danger fw-semibold">+{{ b.extra_minutes }}m</span>
+                          <span class="text-danger fw-bold">+{{ b.extra_minutes }}m</span>
                         } @else {
                           <span class="text-muted">0m</span>
                         }
@@ -302,7 +435,9 @@
         </div>
 
         <div class="modal-footer-custom">
-          <button type="button" class="btn btn-light btn-sm" (click)="closeLogsModal()">Close</button>
+          <button type="button" class="btn-modal-dismiss" (click)="closeLogsModal()">
+            Dismiss
+          </button>
         </div>
       </div>
     </div>

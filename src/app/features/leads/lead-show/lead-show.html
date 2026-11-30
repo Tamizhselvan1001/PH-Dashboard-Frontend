@@ -139,9 +139,12 @@
         <div class="spinner-border text-ph-primary" role="status"></div>
       </div>
     } @else if (!leads.length) {
-      <div class="text-center py-5 text-muted">
-        <i class="bi bi-inbox fs-2"></i>
-        <p class="mt-2 mb-0">No leads found matching your filters.</p>
+      <div class="empty-state-box">
+        <div class="empty-icon-wrap">
+          <i class="bi bi-inbox"></i>
+        </div>
+        <div class="empty-title">No Leads Found</div>
+        <p class="empty-desc">No customer leads match your active filters or search criteria. Try adjusting filters or request new leads.</p>
       </div>
     } @else {
       <div class="table-responsive">

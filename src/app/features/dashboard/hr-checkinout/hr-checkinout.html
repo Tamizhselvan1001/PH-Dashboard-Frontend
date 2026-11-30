@@ -1,209 +1,342 @@
-<div class="checkinout-page">
-  <!-- Header Row -->
-  <div class="page-header">
-    <div>
-      <h2 class="page-title">Employee Check In/Out List</h2>
-      <p class="page-subtitle mb-0">Track daily check in/out timings and statuses.</p>
+<div class="checkinout-page animate-fade-in">
+  <!-- Command Header -->
+  <header class="checkinout-command-header">
+    <div class="header-ambient-glow"></div>
+    <div class="header-content-wrap">
+      <div class="header-lead">
+        <div class="header-badge-pill">
+          <span class="pulse-indicator"></span>
+          <i class="bi bi-fingerprint"></i>
+          <span>Biometric Access Ledger</span>
+        </div>
+        <h1 class="header-title">Employee Check In / Out</h1>
+        <p class="header-subtitle">
+          Real-time timekeeping telemetry, turnstile timestamps, and shift status audit trail.
+        </p>
+      </div>
+
+      <!-- Quick Actions / Export Buttons -->
+      <div class="header-actions">
+        <button
+          type="button"
+          class="btn-telemetry-export btn-export-excel"
+          (click)="exportExcel()"
+          [disabled]="exportingExcel || !allRecords.length"
+          title="Export dataset to Microsoft Excel"
+        >
+          @if (exportingExcel) {
+            <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+            <span>Exporting...</span>
+          } @else {
+            <i class="bi bi-file-earmark-excel me-1"></i>
+            <span>Export Excel</span>
+          }
+        </button>
+
+        <button
+          type="button"
+          class="btn-telemetry-export btn-export-csv"
+          (click)="exportCSV()"
+          [disabled]="exportingCsv || !allRecords.length"
+          title="Export dataset to CSV format"
+        >
+          @if (exportingCsv) {
+            <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+            <span>Exporting...</span>
+          } @else {
+            <i class="bi bi-file-earmark-text me-1"></i>
+            <span>Export CSV</span>
+          }
+        </button>
+      </div>
     </div>
-    <div class="d-flex gap-2 flex-wrap">
-      <button
-        type="button"
-        class="btn-ph-solid"
-        (click)="exportExcel()"
-        [disabled]="exportingExcel || !allRecords.length"
-      >
-        <i class="bi bi-download me-1"></i>
-        {{ exportingExcel ? 'Exporting...' : 'Export Excel' }}
-      </button>
-      <button
-        type="button"
-        class="btn-outline-export"
-        (click)="exportCSV()"
-        [disabled]="exportingCsv || !allRecords.length"
-      >
-        <i class="bi bi-download me-1"></i>
-        {{ exportingCsv ? 'Exporting...' : 'Export CSV' }}
-      </button>
-    </div>
-  </div>
+  </header>
 
   <!-- Error Alert -->
   @if (errorMsg) {
-    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center" role="alert">
-      <i class="bi bi-exclamation-triangle-fill me-2"></i>
-      <span>{{ errorMsg }}</span>
+    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center mb-4 shadow-sm" role="alert">
+      <i class="bi bi-exclamation-triangle-fill fs-5 me-2 flex-shrink-0"></i>
+      <div class="flex-grow-1">
+        <span class="fw-semibold">Notice:</span> {{ errorMsg }}
+      </div>
       <button type="button" class="btn-close ms-auto" (click)="errorMsg = ''" aria-label="Close"></button>
     </div>
   }
 
-  <!-- Filters Card -->
-  <div class="dash-card mb-3">
-    <div class="row g-2 align-items-end">
-      <div class="col-lg-3 col-md-6">
-        <label for="filterEmployee" class="form-label filter-label">Employee</label>
-        <select
-          id="filterEmployee"
-          class="form-select form-select-sm"
-          [(ngModel)]="selectedEmployee"
-        >
-          <option value="">All Employees</option>
-          @for (emp of employees; track emp.emp_id) {
-            <option [value]="emp.emp_id">{{ emp.emp_id }} - {{ emp.name }}</option>
-          }
-        </select>
+  <!-- Telemetry Filter Console -->
+  <section class="telemetry-filter-console mb-4">
+    <div class="filter-console-header">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-funnel-fill text-ph-primary"></i>
+        <span class="console-title">Telemetry Search & Scope Filters</span>
       </div>
+      <span class="console-note">Filter across personnel, specific date windows, or monthly cycles</span>
+    </div>
 
-      <div class="col-lg-2 col-md-3 col-6">
-        <label for="filterFrom" class="form-label filter-label">From Date</label>
-        <input
-          id="filterFrom"
-          type="date"
-          class="form-control form-control-sm"
-          [(ngModel)]="fromDate"
-        />
-      </div>
+    <div class="filter-console-body">
+      <div class="row g-3 align-items-end">
+        <!-- Personnel Filter -->
+        <div class="col-xl-3 col-lg-4 col-md-6">
+          <label for="filterEmployee" class="filter-label">
+            <i class="bi bi-person-badge me-1"></i> Personnel
+          </label>
+          <div class="input-with-icon">
+            <select
+              id="filterEmployee"
+              class="form-select modern-filter-select"
+              [(ngModel)]="selectedEmployee"
+            >
+              <option value="">All Personnel (Global)</option>
+              @for (emp of employees; track emp.emp_id) {
+                <option [value]="emp.emp_id">{{ emp.emp_id }} &mdash; {{ emp.name }}</option>
+              }
+            </select>
+          </div>
+        </div>
 
-      <div class="col-lg-2 col-md-3 col-6">
-        <label for="filterTo" class="form-label filter-label">To Date</label>
-        <input
-          id="filterTo"
-          type="date"
-          class="form-control form-control-sm"
-          [(ngModel)]="toDate"
-        />
-      </div>
+        <!-- Date Range: From -->
+        <div class="col-xl-2 col-lg-2 col-md-3 col-sm-6">
+          <label for="filterFrom" class="filter-label">
+            <i class="bi bi-calendar-event me-1"></i> From Date
+          </label>
+          <input
+            id="filterFrom"
+            type="date"
+            class="form-control modern-filter-input"
+            [(ngModel)]="fromDate"
+          />
+        </div>
 
-      <div class="col-lg-2 col-md-4 col-6">
-        <label for="filterMonth" class="form-label filter-label">Month</label>
-        <select
-          id="filterMonth"
-          class="form-select form-select-sm"
-          [(ngModel)]="selectedMonth"
-        >
-          <option value="">Select</option>
-          @for (m of months; track m.value) {
-            <option [ngValue]="m.value">{{ m.label }}</option>
-          }
-        </select>
-      </div>
+        <!-- Date Range: To -->
+        <div class="col-xl-2 col-lg-2 col-md-3 col-sm-6">
+          <label for="filterTo" class="filter-label">
+            <i class="bi bi-calendar-event me-1"></i> To Date
+          </label>
+          <input
+            id="filterTo"
+            type="date"
+            class="form-control modern-filter-input"
+            [(ngModel)]="toDate"
+          />
+        </div>
 
-      <div class="col-lg-1 col-md-4 col-6">
-        <label for="filterYear" class="form-label filter-label">Year</label>
-        <select
-          id="filterYear"
-          class="form-select form-select-sm"
-          [(ngModel)]="selectedYear"
-        >
-          <option value="">Select</option>
-          @for (y of years; track y) {
-            <option [ngValue]="y">{{ y }}</option>
-          }
-        </select>
-      </div>
+        <!-- Month Filter -->
+        <div class="col-xl-2 col-lg-2 col-md-3 col-sm-6">
+          <label for="filterMonth" class="filter-label">
+            <i class="bi bi-calendar-month me-1"></i> Cycle Month
+          </label>
+          <select
+            id="filterMonth"
+            class="form-select modern-filter-select"
+            [(ngModel)]="selectedMonth"
+          >
+            <option value="">Any Month</option>
+            @for (m of months; track m.value) {
+              <option [ngValue]="m.value">{{ m.label }}</option>
+            }
+          </select>
+        </div>
 
-      <div class="col-lg-2 col-md-4 d-flex gap-2">
-        <button type="button" class="btn-ph-solid btn-sm flex-fill" (click)="loadLogs()" [disabled]="loading">
-          Apply
-        </button>
-        <button type="button" class="btn-reset btn-sm flex-fill" (click)="resetFilters()" [disabled]="loading">
-          Reset
-        </button>
+        <!-- Year Filter -->
+        <div class="col-xl-1 col-lg-2 col-md-3 col-sm-6">
+          <label for="filterYear" class="filter-label">
+            <i class="bi bi-calendar-check me-1"></i> Year
+          </label>
+          <select
+            id="filterYear"
+            class="form-select modern-filter-select"
+            [(ngModel)]="selectedYear"
+          >
+            <option value="">All</option>
+            @for (y of years; track y) {
+              <option [ngValue]="y">{{ y }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="col-xl-2 col-lg-12 col-md-12 d-flex gap-2">
+          <button
+            type="button"
+            class="btn-apply-filters flex-fill"
+            (click)="loadLogs()"
+            [disabled]="loading"
+          >
+            <i class="bi bi-search me-1"></i>
+            <span>Apply</span>
+          </button>
+          <button
+            type="button"
+            class="btn-reset-filters flex-fill"
+            (click)="resetFilters()"
+            [disabled]="loading"
+            title="Reset active query"
+          >
+            <i class="bi bi-arrow-counterclockwise me-1"></i>
+            <span>Reset</span>
+          </button>
+        </div>
       </div>
     </div>
-  </div>
+  </section>
 
-  <!-- Records Table Card -->
-  <div class="dash-card p-0 overflow-hidden">
-    <div class="records-header">
-      <span class="fw-semibold small">Records Found:</span>
-      <span class="logs-badge">{{ totalCount }} logs</span>
+  <!-- Records Ledger Card -->
+  <section class="records-ledger-card">
+    <div class="ledger-header">
+      <div class="d-flex align-items-center gap-2">
+        <div class="ledger-icon-bubble">
+          <i class="bi bi-journal-text"></i>
+        </div>
+        <div>
+          <h3 class="ledger-title mb-0">Biometric Punch Ledger</h3>
+          <span class="ledger-sub">Chronological timestamp entries verified against hardware turnstiles</span>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center gap-3">
+        <div class="logs-count-badge">
+          <span class="count-number">{{ totalCount }}</span>
+          <span class="count-label">Records Logged</span>
+        </div>
+      </div>
     </div>
 
     @if (loading) {
-      <div class="text-center py-5">
-        <div class="spinner-border text-ph-primary" role="status"></div>
-        <p class="mt-2 mb-0 text-muted small">Loading Check In/Out Logs...</p>
+      <div class="loading-state-container py-5 text-center">
+        <div class="spinner-grow text-ph-primary mb-3" role="status" style="width: 2.5rem; height: 2.5rem;"></div>
+        <h5 class="fw-bold mb-1">Querying Biometric Logs...</h5>
+        <p class="text-muted small mb-0">Synchronizing access events across physical and virtual gateways</p>
       </div>
     } @else if (!allRecords.length) {
-      <div class="text-center py-5 text-muted">
-        <i class="bi bi-clock-history fs-2"></i>
-        <p class="mt-2 mb-0">No check in/out logs found.</p>
+      <div class="empty-state-box my-4">
+        <div class="empty-state-icon">
+          <i class="bi bi-clock-history"></i>
+        </div>
+        <h6 class="empty-state-title">No Timestamps Found</h6>
+        <p class="empty-state-desc">
+          No check in or check out events matched your active filter parameters. Adjust your employee or date criteria to view logs.
+        </p>
+        <button type="button" class="btn btn-sm btn-outline-secondary mt-2" (click)="resetFilters()">
+          Clear Filters
+        </button>
       </div>
     } @else {
-      <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0 logs-table">
+      <div class="table-responsive ledger-table-wrapper">
+        <table class="table align-middle mb-0 enterprise-ledger-table">
           <thead>
             <tr>
-              <th>EMPLOYEE</th>
-              <th>DATE</th>
-              <th>STATUS</th>
-              <th>IN TIME</th>
-              <th>OUT TIME</th>
+              <th scope="col" class="th-personnel">PERSONNEL IDENTITY</th>
+              <th scope="col" class="th-date">DATE OF EVENT</th>
+              <th scope="col" class="th-status text-center">STATUS CODE</th>
+              <th scope="col" class="th-intime">CHECK-IN TIME</th>
+              <th scope="col" class="th-outtime">CHECK-OUT TIME</th>
             </tr>
           </thead>
           <tbody>
             @for (row of pagedRecords; track $index) {
-              <tr>
-                <td>
-                  <div class="d-flex align-items-center gap-2">
-                    <span class="emp-avatar">{{ getInitials(row.employee) }}</span>
-                    <span class="fw-medium">{{ row.employee }}</span>
+              <tr class="ledger-row">
+                <!-- Personnel -->
+                <td class="td-personnel">
+                  <div class="d-flex align-items-center gap-3">
+                    <div class="personnel-avatar-bubble">
+                      {{ getInitials(row.employee) }}
+                    </div>
+                    <div class="personnel-meta">
+                      <span class="personnel-name">{{ row.employee }}</span>
+                      <span class="personnel-tag">Verified Personnel</span>
+                    </div>
                   </div>
                 </td>
-                <td class="text-muted">{{ row.date }}</td>
-                <td>
-                  <span class="status-present">{{ row.status }}</span>
+
+                <!-- Date -->
+                <td class="td-date">
+                  <div class="date-cell">
+                    <i class="bi bi-calendar3 me-1 text-muted"></i>
+                    <span class="date-text">{{ row.date }}</span>
+                  </div>
                 </td>
-                <td class="fw-medium">{{ row.in_time }}</td>
-                <td class="text-muted">{{ row.out_time }}</td>
+
+                <!-- Status -->
+                <td class="td-status text-center">
+                  <span
+                    class="status-capsule"
+                    [class.status-capsule-present]="row.status === 'P' || row.status === 'Present'"
+                    [class.status-capsule-absent]="row.status === 'A' || row.status === 'Absent'"
+                    [class.status-capsule-leave]="row.status === 'L' || row.status === 'Leave' || row.status === 'HD'"
+                    [class.status-capsule-weekoff]="row.status === 'W' || row.status === 'WO' || row.status === 'WH'"
+                  >
+                    <span class="capsule-dot"></span>
+                    <span class="capsule-label">{{ row.status }}</span>
+                  </span>
+                </td>
+
+                <!-- In Time -->
+                <td class="td-time">
+                  <div class="time-readout time-in">
+                    <i class="bi bi-box-arrow-in-right text-success"></i>
+                    <span class="time-value">{{ row.in_time || '--:--' }}</span>
+                  </div>
+                </td>
+
+                <!-- Out Time -->
+                <td class="td-time">
+                  <div class="time-readout time-out">
+                    <i class="bi bi-box-arrow-right text-danger"></i>
+                    <span class="time-value" [class.text-muted]="!row.out_time">{{ row.out_time || '--:--' }}</span>
+                  </div>
+                </td>
               </tr>
             }
           </tbody>
         </table>
       </div>
 
-      <!-- Pagination Footer -->
-      <div class="pagination-footer">
+      <!-- Pagination Hub -->
+      <footer class="ledger-pagination-hub">
         <div class="d-flex align-items-center gap-2">
-          <span class="small text-muted">Items per page:</span>
+          <span class="pagination-meta-label">Entries per page:</span>
           <select
-            class="form-select form-select-sm page-size-select"
+            class="form-select form-select-sm page-size-picker"
             [(ngModel)]="pageSize"
             (change)="onPageSizeChange()"
-            aria-label="Items per page"
+            aria-label="Records per page"
           >
             @for (size of pageSizeOptions; track size) {
-              <option [ngValue]="size">{{ size }}</option>
+              <option [ngValue]="size">{{ size }} entries</option>
             }
           </select>
         </div>
 
         <div class="d-flex align-items-center gap-3">
-          <span class="small text-muted">
-            {{ rangeStart }} &ndash; {{ rangeEnd }} of {{ totalCount }}
-          </span>
-          <div class="d-flex gap-1">
+          <div class="page-range-readout">
+            Showing <span class="fw-bold text-dark">{{ rangeStart }} &ndash; {{ rangeEnd }}</span> of <span class="fw-bold text-dark">{{ totalCount }}</span> entries
+          </div>
+
+          <div class="pagination-arrow-group">
             <button
               type="button"
-              class="page-arrow-btn"
+              class="pagination-step-btn"
               (click)="prevPage()"
               [disabled]="currentPage <= 1"
+              title="Previous page"
               aria-label="Previous page"
             >
               <i class="bi bi-chevron-left"></i>
             </button>
+            <span class="page-current-indicator">Page {{ currentPage }} of {{ totalPages }}</span>
             <button
               type="button"
-              class="page-arrow-btn"
+              class="pagination-step-btn"
               (click)="nextPage()"
               [disabled]="currentPage >= totalPages"
+              title="Next page"
               aria-label="Next page"
             >
               <i class="bi bi-chevron-right"></i>
             </button>
           </div>
         </div>
-      </div>
+      </footer>
     }
-  </div>
+  </section>
 </div>

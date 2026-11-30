@@ -1,304 +1,668 @@
-<div class="emp-directory-page">
-  <!-- Header -->
-  <div class="page-header">
-    <div>
-      <h4 class="fw-bold mb-0">Employee Directory & Creation</h4>
-      <small class="text-muted">Create new employee profiles, manage user linkings, roles, and reporting managers.</small>
-    </div>
-    <button type="button" class="btn btn-primary btn-sm px-3" (click)="openCreateModal()">
-      <i class="bi bi-person-plus-fill me-1"></i>Add New Employee
-    </button>
-  </div>
+<div class="emp-directory-page animate-fade-in">
+  <!-- Command Header -->
+  <header class="directory-command-header">
+    <div class="header-ambient-glow"></div>
+    <div class="header-content-wrap">
+      <div class="header-lead">
+        <div class="header-badge-pill">
+          <span class="pulse-indicator"></span>
+          <i class="bi bi-person-vcard-fill"></i>
+          <span>Global Personnel Registry</span>
+        </div>
+        <h1 class="header-title">Employee Directory & Governance</h1>
+        <p class="header-subtitle">
+          Manage corporate personnel records, organizational roles, geofence office assignments, and reporting hierarchies.
+        </p>
+      </div>
 
+      <!-- Action Cluster -->
+      <div class="header-actions">
+        <button
+          type="button"
+          class="btn-telemetry-primary"
+          (click)="openCreateModal()"
+          title="Create a new employee profile"
+        >
+          <i class="bi bi-person-plus-fill me-1"></i>
+          <span>Add New Employee</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Alerts -->
   @if (bannerMessage) {
-    <div class="alert alert-success alert-dismissible fade show py-2" role="alert">
-      <i class="bi bi-check-circle me-2"></i>{{ bannerMessage }}
-      <button type="button" class="btn-close" (click)="bannerMessage = ''"></button>
+    <div class="alert alert-success alert-dismissible fade show d-flex align-items-center mb-4 shadow-sm" role="alert">
+      <i class="bi bi-check-circle-fill fs-5 me-2 flex-shrink-0 text-success"></i>
+      <div class="flex-grow-1">
+        <span class="fw-semibold">Success:</span> {{ bannerMessage }}
+      </div>
+      <button type="button" class="btn-close ms-auto" (click)="bannerMessage = ''" aria-label="Close"></button>
     </div>
   }
   @if (bannerError && !showModal) {
-    <div class="alert alert-danger alert-dismissible fade show py-2" role="alert">
-      <i class="bi bi-exclamation-triangle me-2"></i>{{ bannerError }}
-      <button type="button" class="btn-close" (click)="bannerError = ''"></button>
+    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center mb-4 shadow-sm" role="alert">
+      <i class="bi bi-exclamation-triangle-fill fs-5 me-2 flex-shrink-0"></i>
+      <div class="flex-grow-1">
+        <span class="fw-semibold">Notice:</span> {{ bannerError }}
+      </div>
+      <button type="button" class="btn-close ms-auto" (click)="bannerError = ''" aria-label="Close"></button>
     </div>
   }
 
-  <!-- KPI Cards -->
-  <div class="kpi-row">
-    <div class="kpi-card">
-      <div>
-        <div class="kpi-label">Total Employees</div>
-        <div class="kpi-val">{{ totalCount }}</div>
-      </div>
-      <div class="kpi-icon-circle bg-purple-soft text-primary"><i class="bi bi-people-fill"></i></div>
-    </div>
-    <div class="kpi-card">
-      <div>
-        <div class="kpi-label">Active Staff</div>
-        <div class="kpi-val text-success">{{ activeCount }}</div>
-      </div>
-      <div class="kpi-icon-circle bg-green-soft text-success"><i class="bi bi-check-circle-fill"></i></div>
-    </div>
-    <div class="kpi-card">
-      <div>
-        <div class="kpi-label">Inactive Staff</div>
-        <div class="kpi-val text-secondary">{{ inactiveCount }}</div>
-      </div>
-      <div class="kpi-icon-circle bg-gray-soft text-secondary"><i class="bi bi-pause-circle-fill"></i></div>
-    </div>
-    <div class="kpi-card">
-      <div>
-        <div class="kpi-label">WFH Eligible</div>
-        <div class="kpi-val text-info">{{ wfhCount }}</div>
-      </div>
-      <div class="kpi-icon-circle bg-blue-soft text-info"><i class="bi bi-house-check-fill"></i></div>
-    </div>
-  </div>
-
-  <!-- Filter Bar -->
-  <div class="card-panel">
-    <div class="row g-2 align-items-center">
-      <div class="col-md-5">
-        <div class="input-group input-group-sm">
-          <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
-          <input
-            type="text"
-            class="form-control"
-            [(ngModel)]="filterSearch"
-            (keyup.enter)="loadEmployees()"
-            placeholder="Search by ID, Name, Phone, Dept..."
-          />
+  <!-- 4 MNC Executive Bento KPI Cards -->
+  <section class="directory-kpi-grid mb-4">
+    <div class="row g-3">
+      <!-- 1. Total Employees -->
+      <div class="col-6 col-lg-3">
+        <div class="telemetry-kpi-card kpi-border-purple">
+          <div class="kpi-top">
+            <span class="kpi-tag">TOTAL HEADCOUNT</span>
+            <div class="kpi-icon-bubble bubble-purple">
+              <i class="bi bi-people-fill"></i>
+            </div>
+          </div>
+          <div class="kpi-reading">{{ totalCount }}</div>
+          <div class="kpi-trend">
+            <i class="bi bi-building text-purple"></i>
+            <span>Corporate Cadre</span>
+          </div>
         </div>
       </div>
-      <div class="col-md-3">
-        <select class="form-select form-select-sm" [(ngModel)]="filterDepartment" (change)="loadEmployees()">
-          <option value="">All Departments</option>
-          @for (d of departments; track d.name) {
-            <option [value]="d.name">{{ d.name }}</option>
-          }
-        </select>
+
+      <!-- 2. Active Staff -->
+      <div class="col-6 col-lg-3">
+        <div class="telemetry-kpi-card kpi-border-green">
+          <div class="kpi-top">
+            <span class="kpi-tag">ACTIVE PERSONNEL</span>
+            <div class="kpi-icon-bubble bubble-green">
+              <i class="bi bi-check-circle-fill"></i>
+            </div>
+          </div>
+          <div class="kpi-reading text-success">{{ activeCount }}</div>
+          <div class="kpi-trend">
+            <span class="active-pulse-dot"></span>
+            <span>In Good Standing</span>
+          </div>
+        </div>
       </div>
-      <div class="col-md-2">
-        <select class="form-select form-select-sm" [(ngModel)]="filterStatus" (change)="loadEmployees()">
-          <option value="all">All Statuses</option>
-          <option value="true">Active</option>
-          <option value="false">Inactive</option>
-        </select>
+
+      <!-- 3. Inactive Staff -->
+      <div class="col-6 col-lg-3">
+        <div class="telemetry-kpi-card kpi-border-slate">
+          <div class="kpi-top">
+            <span class="kpi-tag">INACTIVE / PAUSED</span>
+            <div class="kpi-icon-bubble bubble-slate">
+              <i class="bi bi-pause-circle-fill"></i>
+            </div>
+          </div>
+          <div class="kpi-reading text-secondary">{{ inactiveCount }}</div>
+          <div class="kpi-trend">
+            <i class="bi bi-shield-slash text-slate"></i>
+            <span>Archived / Resigned</span>
+          </div>
+        </div>
       </div>
-      <div class="col-md-2 d-flex gap-2">
-        <button type="button" class="btn btn-primary btn-sm flex-grow-1" (click)="loadEmployees()">Filter</button>
-        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="resetFilters()">Reset</button>
+
+      <!-- 4. WFH Eligible -->
+      <div class="col-6 col-lg-3">
+        <div class="telemetry-kpi-card kpi-border-sky">
+          <div class="kpi-top">
+            <span class="kpi-tag">WFH AUTHORIZED</span>
+            <div class="kpi-icon-bubble bubble-sky">
+              <i class="bi bi-house-check-fill"></i>
+            </div>
+          </div>
+          <div class="kpi-reading text-sky">{{ wfhCount }}</div>
+          <div class="kpi-trend">
+            <i class="bi bi-laptop text-sky"></i>
+            <span>Hybrid Telework Ready</span>
+          </div>
+        </div>
       </div>
     </div>
-  </div>
+  </section>
 
-  <!-- Employee Directory Table -->
-  <div class="card-panel">
-    <div class="d-flex justify-content-between align-items-center mb-2">
-      <h6 class="fw-bold mb-0"><i class="bi bi-person-vcard me-2 text-primary"></i>Employee Directory ({{ employees.length }})</h6>
+  <!-- Filter & Scope Console -->
+  <section class="telemetry-filter-console mb-4">
+    <div class="filter-console-header">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-funnel-fill text-ph-primary"></i>
+        <span class="console-title">Directory Scope & Attribute Filters</span>
+      </div>
+      <div class="telemetry-counter-badge">
+        <span>Displaying <strong>{{ employees.length }}</strong> matched records</span>
+      </div>
     </div>
 
-    <div class="table-responsive">
-      <table class="table table-sm table-hover align-middle mb-0 emp-table">
-        <thead>
-          <tr>
-            <th>Employee ID</th>
-            <th>Name & Contact</th>
-            <th>Role & Dept</th>
-            <th>Office Location</th>
-            <th>Managers</th>
-            <th>WFH Status</th>
-            <th>Active State</th>
-            <th>Documents</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (e of employees; track e.id) {
+    <div class="filter-console-body">
+      <div class="row g-3 align-items-end">
+        <div class="col-lg-5 col-md-6">
+          <label class="filter-label">
+            <i class="bi bi-search me-1"></i> Search Personnel
+          </label>
+          <div class="input-with-icon">
+            <i class="bi bi-search input-search-icon"></i>
+            <input
+              type="text"
+              class="form-control modern-search-input"
+              [(ngModel)]="filterSearch"
+              (keyup.enter)="loadEmployees()"
+              placeholder="Search by ID, Full Name, Phone, Dept..."
+            />
+          </div>
+        </div>
+
+        <div class="col-lg-3 col-md-3 col-sm-6">
+          <label class="filter-label">
+            <i class="bi bi-diagram-3 me-1"></i> Department
+          </label>
+          <select
+            class="form-select modern-filter-select"
+            [(ngModel)]="filterDepartment"
+            (change)="loadEmployees()"
+          >
+            <option value="">All Departments</option>
+            @for (d of departments; track d.name) {
+              <option [value]="d.name">{{ d.name }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="col-lg-2 col-md-3 col-sm-6">
+          <label class="filter-label">
+            <i class="bi bi-toggle2-on me-1"></i> Account Status
+          </label>
+          <select
+            class="form-select modern-filter-select"
+            [(ngModel)]="filterStatus"
+            (change)="loadEmployees()"
+          >
+            <option value="all">All States</option>
+            <option value="true">Active Only</option>
+            <option value="false">Inactive Only</option>
+          </select>
+        </div>
+
+        <div class="col-lg-2 col-md-12 d-flex gap-2">
+          <button
+            type="button"
+            class="btn-query-sync flex-fill"
+            (click)="loadEmployees()"
+            [disabled]="loading"
+          >
+            <i class="bi bi-search me-1"></i>
+            <span>Filter</span>
+          </button>
+          <button
+            type="button"
+            class="btn-reset-filters"
+            (click)="resetFilters()"
+            [disabled]="loading"
+            title="Reset active query"
+          >
+            <i class="bi bi-arrow-counterclockwise"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Employee Directory Ledger Card -->
+  <section class="directory-ledger-card">
+    <div class="ledger-header">
+      <div class="d-flex align-items-center gap-2">
+        <div class="ledger-icon-bubble">
+          <i class="bi bi-person-vcard"></i>
+        </div>
+        <div>
+          <h3 class="ledger-title mb-0">Corporate Personnel Registry</h3>
+          <span class="ledger-sub">Active staff roster with biometric profiles, access credentials, and document vaults</span>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <span class="logs-count-badge">
+          <span class="count-number">{{ employees.length }}</span>
+          <span class="count-label">Profiles Listed</span>
+        </span>
+      </div>
+    </div>
+
+    @if (loading) {
+      <div class="loading-state-container py-5 text-center">
+        <div class="spinner-grow text-ph-primary mb-3" role="status" style="width: 2.5rem; height: 2.5rem;"></div>
+        <h5 class="fw-bold mb-1">Loading Employee Directory...</h5>
+        <p class="text-muted small mb-0">Retrieving personnel dossiers, access roles, and assigned branches</p>
+      </div>
+    } @else if (!employees.length) {
+      <div class="empty-state-box my-4">
+        <div class="empty-state-icon">
+          <i class="bi bi-person-x"></i>
+        </div>
+        <h6 class="empty-state-title">No Personnel Records Found</h6>
+        <p class="empty-state-desc">
+          No employee profiles matched your search or department filter. Reset your filters or register a new team member.
+        </p>
+        <button type="button" class="btn btn-sm btn-outline-secondary mt-2" (click)="resetFilters()">
+          Clear Filters
+        </button>
+      </div>
+    } @else {
+      <div class="table-responsive ledger-table-wrapper">
+        <table class="table align-middle mb-0 enterprise-directory-table">
+          <thead>
             <tr>
-              <td><span class="emp-id-badge">{{ e.emp_id }}</span></td>
-              <td>
-                <div class="d-flex align-items-center gap-2">
-                  <div class="avatar-circle">{{ initials(e.name) }}</div>
-                  <div>
-                    <div class="fw-semibold">{{ e.name }}</div>
-                    <small class="text-muted">{{ e.user_email || e.phone }}</small>
-                  </div>
-                </div>
-              </td>
-              <td>
-                <div class="small fw-semibold">{{ e.designation || '—' }}</div>
-                <div class="d-flex flex-wrap gap-1 mt-1">
-                  @if (e.department) {
-                    <span class="pill pill-blue">{{ e.department }}</span>
-                  }
-                  @for (r of e.roles; track r.id) {
-                    <span class="pill pill-purple">{{ r.name }}</span>
-                  }
-                </div>
-              </td>
-              <td class="small">{{ e.office_name || '—' }}</td>
-              <td class="small">
-                @if (e.manager_names?.length) {
-                  @for (m of e.manager_names; track m.id) {
-                    <span class="pill pill-neutral me-1">{{ m.name }}</span>
-                  }
-                } @else {
-                  <span class="text-muted">None</span>
-                }
-              </td>
-              <td>
-                <span class="pill" [class.pill-green]="e.wfh_eligible" [class.pill-neutral]="!e.wfh_eligible">
-                  {{ e.wfh_eligible ? 'Eligible' : 'No' }}
-                </span>
-              </td>
-              <td>
-                <span class="pill" [class.pill-green]="e.is_active" [class.pill-danger]="!e.is_active">
-                  {{ e.is_active ? 'Active' : 'Inactive' }}
-                </span>
-              </td>
-              <td>
-                <span class="pill pill-purple">
-                  <i class="bi bi-folder2 me-1"></i>{{ e.documents?.length || 0 }} doc
-                </span>
-              </td>
-              <td>
-                <button type="button" class="btn btn-xs btn-outline-primary" (click)="openEditModal(e)" title="View / Edit">
-                  <i class="bi bi-eye"></i>
-                </button>
-              </td>
+              <th scope="col" class="th-empid">EMP ID</th>
+              <th scope="col" class="th-personnel">PERSONNEL & CONTACT</th>
+              <th scope="col" class="th-roles">DESIGNATION & ROLES</th>
+              <th scope="col" class="th-office">OFFICE BASE</th>
+              <th scope="col" class="th-managers">REPORTING MANAGERS</th>
+              <th scope="col" class="th-wfh text-center">WFH ACCESS</th>
+              <th scope="col" class="th-state text-center">ACCOUNT STATUS</th>
+              <th scope="col" class="th-docs text-center">VAULT</th>
+              <th scope="col" class="th-action text-end">ACTIONS</th>
             </tr>
-          } @empty {
-            <tr><td colspan="9" class="text-center text-muted py-3">No employees found.</td></tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  </div>
+          </thead>
+          <tbody>
+            @for (e of employees; track e.id) {
+              <tr class="directory-row">
+                <!-- Emp ID -->
+                <td class="td-empid">
+                  <span class="emp-id-chip">{{ e.emp_id }}</span>
+                </td>
 
-  <!-- Create / Edit Employee Profile Modal -->
+                <!-- Personnel & Contact -->
+                <td class="td-personnel">
+                  <div class="d-flex align-items-center gap-3">
+                    <div class="personnel-avatar-bubble">
+                      {{ initials(e.name) }}
+                    </div>
+                    <div class="personnel-meta">
+                      <span class="personnel-name">{{ e.name }}</span>
+                      <span class="personnel-email">{{ e.user_email || e.phone || 'No email registered' }}</span>
+                    </div>
+                  </div>
+                </td>
+
+                <!-- Designation & Roles -->
+                <td class="td-roles">
+                  <div class="designation-text">{{ e.designation || 'Staff Member' }}</div>
+                  <div class="d-flex flex-wrap gap-1 mt-1">
+                    @if (e.department) {
+                      <span class="capsule-pill pill-dept">{{ e.department }}</span>
+                    }
+                    @for (r of e.roles; track r.id) {
+                      <span class="capsule-pill pill-role">{{ r.name }}</span>
+                    }
+                  </div>
+                </td>
+
+                <!-- Office Location -->
+                <td class="td-office">
+                  <div class="office-cell">
+                    <i class="bi bi-geo-alt-fill text-muted me-1"></i>
+                    <span>{{ e.office_name || 'Unassigned' }}</span>
+                  </div>
+                </td>
+
+                <!-- Managers -->
+                <td class="td-managers">
+                  @if (e.manager_names?.length) {
+                    <div class="d-flex flex-wrap gap-1">
+                      @for (m of e.manager_names; track m.id) {
+                        <span class="capsule-pill pill-manager">
+                          <i class="bi bi-person-check me-1"></i>{{ m.name }}
+                        </span>
+                      }
+                    </div>
+                  } @else {
+                    <span class="text-muted small">Independent / Direct</span>
+                  }
+                </td>
+
+                <!-- WFH Access -->
+                <td class="td-wfh text-center">
+                  <span
+                    class="capsule-pill"
+                    [class.pill-eligible]="e.wfh_eligible"
+                    [class.pill-ineligible]="!e.wfh_eligible"
+                  >
+                    <i class="bi" [class.bi-check-lg]="e.wfh_eligible" [class.bi-x-lg]="!e.wfh_eligible"></i>
+                    <span>{{ e.wfh_eligible ? 'Eligible' : 'On-Site' }}</span>
+                  </span>
+                </td>
+
+                <!-- Active State -->
+                <td class="td-state text-center">
+                  <span
+                    class="status-dot-capsule"
+                    [class.status-active]="e.is_active"
+                    [class.status-inactive]="!e.is_active"
+                  >
+                    <span class="dot-indicator"></span>
+                    <span>{{ e.is_active ? 'Active' : 'Inactive' }}</span>
+                  </span>
+                </td>
+
+                <!-- Document Vault -->
+                <td class="td-docs text-center">
+                  <span class="capsule-pill pill-vault" title="Total verified documents">
+                    <i class="bi bi-folder2-open me-1"></i>
+                    <span>{{ e.documents?.length || 0 }}</span>
+                  </span>
+                </td>
+
+                <!-- Action -->
+                <td class="td-action text-end">
+                  <button
+                    type="button"
+                    class="btn-edit-action"
+                    (click)="openEditModal(e)"
+                    title="Inspect & Edit Dossier"
+                  >
+                    <i class="bi bi-pencil-square me-1"></i>
+                    <span>Edit</span>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <!-- Create / Edit Profile Studio Modal -->
   @if (showModal) {
-    <div class="modal-backdrop-custom">
-      <div class="modal-card-custom">
+    <div class="modal-backdrop-custom animate-fade-in" (click)="showModal = false">
+      <div class="modal-card-custom" (click)="$event.stopPropagation()">
+        <!-- Modal Top Bar -->
         <div class="modal-top-bar">
-          <div class="fw-bold"><i class="bi bi-person-plus-fill me-2"></i>{{ editingEmployeeId ? 'Edit Employee Profile' : 'Create Employee Profile' }}</div>
-          <button type="button" class="btn-close btn-close-white" (click)="showModal = false"></button>
+          <div class="d-flex align-items-center gap-3">
+            <div class="modal-icon-bubble">
+              <i class="bi bi-person-fill-gear"></i>
+            </div>
+            <div>
+              <h5 class="mb-0 fw-bold text-white">
+                {{ editingEmployeeId ? 'Edit Employee Profile' : 'Register New Personnel' }}
+              </h5>
+              <div class="modal-sub-meta">
+                <span>{{ editingEmployeeId ? 'Update biometric parameters, credentials & reporting chain' : 'Create corporate identity, assign geofence & roles' }}</span>
+              </div>
+            </div>
+          </div>
+          <button type="button" class="btn-close-modal" (click)="showModal = false" aria-label="Close dialog">
+            <i class="bi bi-x-lg"></i>
+          </button>
         </div>
 
+        <!-- Modal Body Form -->
         <div class="modal-body-pad">
           @if (bannerError) {
-            <div class="alert alert-danger py-2 small">{{ bannerError }}</div>
+            <div class="alert alert-danger py-2 mb-3 small d-flex align-items-center">
+              <i class="bi bi-exclamation-triangle-fill me-2"></i>
+              <span>{{ bannerError }}</span>
+            </div>
           }
-          <div class="row g-2">
+
+          <div class="row g-3">
             <div class="col-md-6">
-              <label class="form-label small fw-semibold">Employee ID *</label>
-              <input type="text" class="form-control form-control-sm" [(ngModel)]="form.emp_id" placeholder="e.g. EMP101" [disabled]="!!editingEmployeeId" />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Full Name *</label>
-              <input type="text" class="form-control form-control-sm" [(ngModel)]="form.name" placeholder="e.g. John Doe" />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Designation</label>
-              <input type="text" class="form-control form-control-sm" [(ngModel)]="form.designation" placeholder="e.g. Senior Software Engineer" />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Department</label>
-              <input type="text" list="deptSuggestions" class="form-control form-control-sm" [(ngModel)]="form.department" placeholder="Select or type department" />
-              <datalist id="deptSuggestions">
-                @for (d of departments; track d.name) { <option [value]="d.name"></option> }
-              </datalist>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Phone Number *</label>
-              <input type="text" class="form-control form-control-sm" [(ngModel)]="form.phone" placeholder="e.g. 9876543210" />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Email Address</label>
-              <input type="email" class="form-control form-control-sm" [(ngModel)]="form.email" placeholder="e.g. employee@domain.com" />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Account Password <small class="text-muted">(Default: ChangeMe&#64;123)</small></label>
-              <input type="password" class="form-control form-control-sm" [(ngModel)]="form.password" placeholder="Leave blank to keep/use default" />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Joining Date</label>
-              <input type="date" class="form-control form-control-sm" [(ngModel)]="form.join_date" />
-            </div>
-            <div class="col-md-6">
-              <div class="d-flex justify-content-between align-items-center mb-1">
-                <label class="form-label small fw-semibold mb-0">Office Location</label>
-                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none small" (click)="showAddOffice = !showAddOffice">
-                  {{ showAddOffice ? 'Cancel' : '+ Add New Office' }}
-                </button>
-              </div>
-              <select class="form-select form-select-sm" [(ngModel)]="form.office">
-                <option value="">-- Select Office --</option>
-                @for (o of offices; track o.id) { <option [value]="o.id">{{ o.name }}</option> }
-              </select>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Total Initial Leaves</label>
-              <input type="number" class="form-control form-control-sm" [(ngModel)]="form.total_leaves" />
+              <label class="form-label-studio">Employee ID <span class="text-danger">*</span></label>
+              <input
+                type="text"
+                class="form-control studio-input"
+                [(ngModel)]="form.emp_id"
+                placeholder="e.g. EMP101"
+                [disabled]="!!editingEmployeeId"
+              />
             </div>
 
+            <div class="col-md-6">
+              <label class="form-label-studio">Full Legal Name <span class="text-danger">*</span></label>
+              <input
+                type="text"
+                class="form-control studio-input"
+                [(ngModel)]="form.name"
+                placeholder="e.g. Alexander Vance"
+              />
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label-studio">Official Designation</label>
+              <input
+                type="text"
+                class="form-control studio-input"
+                [(ngModel)]="form.designation"
+                placeholder="e.g. Senior Enterprise Architect"
+              />
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label-studio">Department Unit</label>
+              <input
+                type="text"
+                list="deptSuggestions"
+                class="form-control studio-input"
+                [(ngModel)]="form.department"
+                placeholder="Select or enter department"
+              />
+              <datalist id="deptSuggestions">
+                @for (d of departments; track d.name) {
+                  <option [value]="d.name"></option>
+                }
+              </datalist>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label-studio">Primary Contact Phone <span class="text-danger">*</span></label>
+              <input
+                type="text"
+                class="form-control studio-input"
+                [(ngModel)]="form.phone"
+                placeholder="e.g. +91 98765 43210"
+              />
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label-studio">Corporate Email Address</label>
+              <input
+                type="email"
+                class="form-control studio-input"
+                [(ngModel)]="form.email"
+                placeholder="e.g. alexander.vance@company.com"
+              />
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label-studio">
+                Account Password <small class="text-muted">(Default: ChangeMe&#64;123)</small>
+              </label>
+              <input
+                type="password"
+                class="form-control studio-input"
+                [(ngModel)]="form.password"
+                placeholder="Leave blank to maintain default"
+              />
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label-studio">Date of Joining</label>
+              <input
+                type="date"
+                class="form-control studio-input"
+                [(ngModel)]="form.join_date"
+              />
+            </div>
+
+            <div class="col-md-6">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label class="form-label-studio mb-0">Base Office Location</label>
+                <button
+                  type="button"
+                  class="btn-office-link"
+                  (click)="showAddOffice = !showAddOffice"
+                >
+                  <i class="bi" [class.bi-x-circle]="showAddOffice" [class.bi-plus-circle]="!showAddOffice"></i>
+                  <span>{{ showAddOffice ? 'Cancel' : 'New Office' }}</span>
+                </button>
+              </div>
+              <select class="form-select studio-select" [(ngModel)]="form.office">
+                <option value="">-- Select Office Branch --</option>
+                @for (o of offices; track o.id) {
+                  <option [value]="o.id">{{ o.name }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label-studio">Initial Annual Leave Quota</label>
+              <input
+                type="number"
+                class="form-control studio-input"
+                [(ngModel)]="form.total_leaves"
+                placeholder="18"
+              />
+            </div>
+
+            <!-- Inline Add New Office Surface -->
             @if (showAddOffice) {
               <div class="col-12">
-                <div class="p-2 border rounded bg-light row g-2">
-                  <div class="col-md-4"><input type="text" class="form-control form-control-sm" [(ngModel)]="officeForm.name" placeholder="Office Name *" /></div>
-                  <div class="col-md-3"><input type="number" step="any" class="form-control form-control-sm" [(ngModel)]="officeForm.latitude" placeholder="Lat" /></div>
-                  <div class="col-md-3"><input type="number" step="any" class="form-control form-control-sm" [(ngModel)]="officeForm.longitude" placeholder="Lng" /></div>
-                  <div class="col-md-2"><button type="button" class="btn btn-primary btn-sm w-100" (click)="saveNewOffice()">Save</button></div>
+                <div class="new-office-surface p-3 rounded">
+                  <div class="fw-bold small text-purple mb-2">
+                    <i class="bi bi-geo-alt me-1"></i> Register New Geofenced Office
+                  </div>
+                  <div class="row g-2">
+                    <div class="col-md-4">
+                      <input
+                        type="text"
+                        class="form-control studio-input form-control-sm"
+                        [(ngModel)]="officeForm.name"
+                        placeholder="Office Name *"
+                      />
+                    </div>
+                    <div class="col-md-3">
+                      <input
+                        type="number"
+                        step="any"
+                        class="form-control studio-input form-control-sm"
+                        [(ngModel)]="officeForm.latitude"
+                        placeholder="Latitude"
+                      />
+                    </div>
+                    <div class="col-md-3">
+                      <input
+                        type="number"
+                        step="any"
+                        class="form-control studio-input form-control-sm"
+                        [(ngModel)]="officeForm.longitude"
+                        placeholder="Longitude"
+                      />
+                    </div>
+                    <div class="col-md-2">
+                      <button
+                        type="button"
+                        class="btn-telemetry-primary btn-sm w-100 py-1"
+                        (click)="saveNewOffice()"
+                      >
+                        Save Office
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             }
 
-            <div class="col-12 d-flex gap-4 py-1">
-              <div class="form-check form-switch">
-                <input class="form-check-input" type="checkbox" [(ngModel)]="form.wfh_eligible" />
-                <label class="form-check-label small fw-semibold">WFH Eligible</label>
+            <!-- Switches -->
+            <div class="col-12 d-flex gap-4 py-2 border-top border-bottom">
+              <div class="form-check form-switch modern-switch">
+                <input
+                  class="form-check-input"
+                  type="checkbox"
+                  id="switchWfh"
+                  [(ngModel)]="form.wfh_eligible"
+                />
+                <label class="form-check-label small fw-bold text-dark" for="switchWfh">
+                  WFH Eligible (Hybrid Telework)
+                </label>
               </div>
-              <div class="form-check form-switch">
-                <input class="form-check-input" type="checkbox" [(ngModel)]="form.is_active" />
-                <label class="form-check-label small fw-semibold">Is Active Account</label>
+
+              <div class="form-check form-switch modern-switch">
+                <input
+                  class="form-check-input"
+                  type="checkbox"
+                  id="switchActive"
+                  [(ngModel)]="form.is_active"
+                />
+                <label class="form-check-label small fw-bold text-dark" for="switchActive">
+                  Active Corporate Account
+                </label>
               </div>
             </div>
 
+            <!-- User Roles -->
             <div class="col-12">
-              <label class="form-label small fw-semibold">Assign User Role(s)</label>
-              <div class="chip-box">
+              <label class="form-label-studio">Assigned Security & System Roles</label>
+              <div class="chip-selection-box">
                 @for (r of roles; track r.id) {
-                  <label class="chip-item" [class.selected]="selectedRoleIds.includes(r.id)">
-                    <input type="checkbox" [checked]="selectedRoleIds.includes(r.id)" (change)="toggleRole(r.id)" />
+                  <label class="chip-toggle-label" [class.selected]="selectedRoleIds.includes(r.id)">
+                    <input
+                      type="checkbox"
+                      [checked]="selectedRoleIds.includes(r.id)"
+                      (change)="toggleRole(r.id)"
+                    />
                     <span>{{ r.name }}</span>
                   </label>
                 }
               </div>
             </div>
 
+            <!-- Reporting Hierarchy -->
             <div class="col-12">
-              <label class="form-label small fw-semibold">Reporting Managers</label>
-              <div class="chip-box">
+              <label class="form-label-studio">Assigned Reporting Managers</label>
+              <div class="chip-selection-box">
                 @for (m of allEmployeesForManagers; track m.id) {
                   @if (m.id !== editingEmployeeId) {
-                    <label class="chip-item" [class.selected]="selectedManagerIds.includes(m.id)">
-                      <input type="checkbox" [checked]="selectedManagerIds.includes(m.id)" (change)="toggleManager(m.id)" />
-                      <span>{{ m.emp_id }} - {{ m.name }}</span>
+                    <label class="chip-toggle-label" [class.selected]="selectedManagerIds.includes(m.id)">
+                      <input
+                        type="checkbox"
+                        [checked]="selectedManagerIds.includes(m.id)"
+                        (change)="toggleManager(m.id)"
+                      />
+                      <span>{{ m.emp_id }} &bull; {{ m.name }}</span>
                     </label>
                   }
                 }
               </div>
             </div>
 
+            <!-- Document Uploads -->
             <div class="col-12">
-              <label class="form-label small fw-semibold">Employee Documents</label>
-              <input type="file" multiple class="form-control form-control-sm" (change)="onFilesSelected($event)" />
+              <label class="form-label-studio">Personnel Documents Vault</label>
+              <input
+                type="file"
+                multiple
+                class="form-control studio-input"
+                (change)="onFilesSelected($event)"
+              />
               @if (existingDocuments.length > 0) {
                 <div class="d-flex flex-wrap gap-2 mt-2">
                   @for (doc of existingDocuments; track doc.id) {
-                    <span class="pill pill-purple">
-                      <a [href]="doc.file_url || doc.file" target="_blank" class="text-decoration-none me-1">{{ doc.file_name || 'Document' }}</a>
-                      <i class="bi bi-x-circle text-danger" style="cursor:pointer" (click)="deleteDoc(doc)"></i>
+                    <span class="capsule-pill pill-role d-inline-flex align-items-center gap-2">
+                      <i class="bi bi-file-earmark-text"></i>
+                      <a
+                        [href]="doc.file_url || doc.file"
+                        target="_blank"
+                        class="text-decoration-none text-purple fw-semibold"
+                      >
+                        {{ doc.file_name || 'Document' }}
+                      </a>
+                      <i
+                        class="bi bi-x-circle text-danger"
+                        style="cursor:pointer"
+                        (click)="deleteDoc(doc)"
+                        title="Delete document"
+                      ></i>
                     </span>
                   }
                 </div>
@@ -306,10 +670,28 @@
             </div>
           </div>
 
-          <div class="d-flex justify-content-end gap-2 mt-3 pt-2 border-top">
-            <button type="button" class="btn btn-outline-secondary btn-sm" (click)="showModal = false">Cancel</button>
-            <button type="button" class="btn btn-primary btn-sm px-4" [disabled]="saving" (click)="submitEmployee()">
-              {{ saving ? 'Saving...' : (editingEmployeeId ? 'Update Employee' : 'Create Employee') }}
+          <!-- Modal Footer Actions -->
+          <div class="modal-footer-studio d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+            <button
+              type="button"
+              class="btn-studio-cancel"
+              (click)="showModal = false"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              class="btn-telemetry-primary px-4"
+              [disabled]="saving"
+              (click)="submitEmployee()"
+            >
+              @if (saving) {
+                <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                <span>Saving Dossier...</span>
+              } @else {
+                <i class="bi" [class.bi-check-lg]="editingEmployeeId" [class.bi-person-plus]="!editingEmployeeId"></i>
+                <span>{{ editingEmployeeId ? 'Update Employee' : 'Create Employee Profile' }}</span>
+              }
             </button>
           </div>
         </div>

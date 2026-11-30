@@ -1,6 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterModule, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterModule, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs/operators';
 import { AuthService } from '../../../services/auth.service';
 
 @Component({
@@ -10,13 +11,35 @@ import { AuthService } from '../../../services/auth.service';
   templateUrl: './dashboard-layout.html',
   styleUrls: ['./dashboard-layout.scss'],
 })
-export class DashboardLayoutComponent {
+export class DashboardLayoutComponent implements OnInit {
   sidebarOpen = false;
   userMenuOpen = false;
   userName = '';
   empId = '';
+  currentTitle = 'Employee Dashboard';
+  currentCategory = 'Overview';
   private userRoles: string[] = [];
   private isPrivilegedUser = false;
+
+  private routeMetaMap: Record<string, { title: string; category: string }> = {
+    'hr-dashboard': { title: 'Excellence Center', category: 'Dashboard' },
+    'hr-attendance': { title: 'Attendance Intelligence', category: 'Attendance' },
+    'hr-checkinout': { title: 'Check-In Logs', category: 'Attendance' },
+    'hr-break-monitoring': { title: 'Break Intelligence', category: 'Breaks' },
+    'leave-request': { title: 'Leave Management', category: 'Requests' },
+    'wfh-request': { title: 'Work From Home', category: 'Requests' },
+    'approvals': { title: 'Approval Queue', category: 'Management' },
+    'tasks': { title: 'Task & Workspace Studio', category: 'Operations' },
+    'lead-upload': { title: 'Lead Ingestion', category: 'CRM & Calling' },
+    'lead-show': { title: 'Telecaller Workbench', category: 'CRM & Calling' },
+    'call-history': { title: 'Call History Logs', category: 'CRM & Calling' },
+    'lead-history': { title: 'Lead Lifecycle History', category: 'CRM & Calling' },
+    'hr-holidays': { title: 'Holiday Calendar', category: 'Organization' },
+    'hr-admin': { title: 'HR Administration', category: 'Administration' },
+    'hr-monitoring': { title: 'Daily Employee Monitoring', category: 'Administration' },
+    'hr-employee-create': { title: 'Employee Directory & Onboarding', category: 'HR Administration' },
+    'profile': { title: 'My Profile', category: 'Account' },
+  };
 
   constructor(private auth: AuthService, private router: Router) {
     try {
@@ -38,6 +61,29 @@ export class DashboardLayoutComponent {
         .filter(Boolean);
     } catch {
       this.userName = 'Employee';
+    }
+  }
+
+  ngOnInit(): void {
+    this.updateRouteMeta(this.router.url);
+    this.router.events
+      .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
+      .subscribe((event) => {
+        this.updateRouteMeta(event.urlAfterRedirects || event.url);
+        this.sidebarOpen = false;
+      });
+  }
+
+  private updateRouteMeta(url: string): void {
+    const segments = url.split('?')[0].split('/').filter(Boolean);
+    const subRoute = segments[segments.length - 1] || 'hr-dashboard';
+    const match = this.routeMetaMap[subRoute];
+    if (match) {
+      this.currentTitle = match.title;
+      this.currentCategory = match.category;
+    } else {
+      this.currentTitle = 'Enterprise Portal';
+      this.currentCategory = 'Overview';
     }
   }
 

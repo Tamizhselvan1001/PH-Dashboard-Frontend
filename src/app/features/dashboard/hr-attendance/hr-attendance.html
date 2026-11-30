@@ -1,162 +1,209 @@
-<div class="attendance-matrix-page">
-  <!-- Top Filter Bar Card -->
-  <div class="dash-card filter-card mb-3">
-    <div class="filter-left">
-      <div class="title-icon-box">
-        <i class="bi bi-calendar3"></i>
-      </div>
-      <div>
-        <h4 class="matrix-title mb-0">Attendance Intelligence</h4>
-        <div class="matrix-subtitle">Monthly Participation Matrix</div>
-      </div>
-    </div>
-
-    <div class="filter-controls">
-      <!-- Month & Year Nav -->
-      <div class="month-nav-group">
-        <button type="button" class="nav-arrow-btn" (click)="prevMonth()" aria-label="Previous month">
-          <i class="bi bi-chevron-left"></i>
-        </button>
-
-        <div class="month-year-pill">
-          <select
-            class="pill-select"
-            [(ngModel)]="selectedMonth"
-            (change)="loadMatrix()"
-            aria-label="Select month"
-          >
-            @for (m of months; track m.value) {
-              <option [ngValue]="m.value">{{ m.label }}</option>
-            }
-          </select>
-          <span class="slash">/</span>
-          <select
-            class="pill-select"
-            [(ngModel)]="selectedYear"
-            (change)="loadMatrix()"
-            aria-label="Select year"
-          >
-            @for (y of years; track y) {
-              <option [ngValue]="y">{{ y }}</option>
-            }
-          </select>
-        </div>
-
-        <button type="button" class="nav-arrow-btn" (click)="nextMonth()" aria-label="Next month">
-          <i class="bi bi-chevron-right"></i>
-        </button>
-      </div>
-
-      <!-- Department Dropdown -->
-      <div class="dept-select-wrap">
-        <i class="bi bi-diagram-3 text-muted me-2"></i>
-        <select
-          class="dept-select"
-          [(ngModel)]="selectedDepartment"
-          (change)="loadMatrix()"
-          aria-label="Filter by department"
-        >
-          <option value="All">All Departments</option>
-          @for (d of departments; track d.id) {
-            <option [value]="d.name">{{ d.name }}</option>
-          }
-        </select>
-      </div>
-
-      <!-- Action Buttons -->
-      <div class="action-group">
-        <button type="button" class="btn-ph-refresh" (click)="loadMatrix()" [disabled]="loading">
-          <i class="bi bi-arrow-clockwise me-1"></i>Refresh
-        </button>
-        <button
-          type="button"
-          class="btn-export btn-export-excel"
-          (click)="exportCSV()"
-          title="Export CSV / Excel"
-          [disabled]="!employees.length"
-        >
-          <i class="bi bi-file-earmark-spreadsheet"></i>
-        </button>
-        <button
-          type="button"
-          class="btn-export btn-export-pdf"
-          (click)="printMatrix()"
-          title="Print / Save as PDF"
-          [disabled]="!employees.length"
-        >
-          <i class="bi bi-file-earmark-pdf"></i>
-        </button>
-      </div>
-    </div>
-  </div>
-
+<div class="attendance-intelligence-page">
   <!-- Error Alert -->
   @if (errorMsg) {
-    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center" role="alert">
-      <i class="bi bi-exclamation-triangle-fill me-2"></i>
+    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center mb-3 shadow-sm" role="alert">
+      <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
       <span>{{ errorMsg }}</span>
       <button type="button" class="btn-close ms-auto" (click)="errorMsg = ''" aria-label="Close"></button>
     </div>
   }
 
-  <!-- Participation Analytics Matrix Card -->
-  <div class="dash-card mb-3">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-      <h6 class="analytics-heading mb-0">
-        Participation Analytics: {{ selectedMonthShort }} {{ selectedYear }}
-      </h6>
-      <div class="d-flex gap-2 flex-wrap">
-        <span class="meta-pill pill-members">{{ totalEmployees }} MEMBERS</span>
-        <span class="meta-pill pill-days">{{ days.length }} REPORTING DAYS</span>
+  <!-- SECTION 1: EXECUTIVE COMMAND HEADER & TELEMETRY TOOLBAR -->
+  <div class="matrix-command-header mb-4">
+    <div class="header-ambient-glow"></div>
+    <div class="header-main-row">
+      <div class="header-title-box">
+        <div class="header-icon-badge">
+          <i class="bi bi-grid-3x3-gap-fill"></i>
+        </div>
+        <div>
+          <div class="header-pre-badge">ENTERPRISE TELEMETRY</div>
+          <h2 class="header-main-title">Attendance Intelligence Matrix</h2>
+          <div class="header-subtitle-text">
+            Enterprise Cross-Departmental Participation &bull; Cycle: {{ selectedMonthShort }} {{ selectedYear }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls: Date navigator, Dept, Actions -->
+      <div class="header-controls-cluster">
+        <!-- Month Navigation Capsule -->
+        <div class="nav-month-capsule">
+          <button type="button" class="capsule-arrow" (click)="prevMonth()" title="Previous Month">
+            <i class="bi bi-chevron-left"></i>
+          </button>
+
+          <div class="capsule-selects">
+            <select
+              class="select-month"
+              [(ngModel)]="selectedMonth"
+              (change)="loadMatrix()"
+              aria-label="Select month"
+            >
+              @for (m of months; track m.value) {
+                <option [ngValue]="m.value">{{ m.full }}</option>
+              }
+            </select>
+            <span class="select-sep">/</span>
+            <select
+              class="select-year"
+              [(ngModel)]="selectedYear"
+              (change)="loadMatrix()"
+              aria-label="Select year"
+            >
+              @for (y of years; track y) {
+                <option [ngValue]="y">{{ y }}</option>
+              }
+            </select>
+          </div>
+
+          <button type="button" class="capsule-arrow" (click)="nextMonth()" title="Next Month">
+            <i class="bi bi-chevron-right"></i>
+          </button>
+        </div>
+
+        <!-- Department Filter -->
+        <div class="nav-dept-pill">
+          <i class="bi bi-buildings text-muted me-2"></i>
+          <select
+            class="dept-select-field"
+            [(ngModel)]="selectedDepartment"
+            (change)="loadMatrix()"
+            aria-label="Department filter"
+          >
+            <option value="All">All Departments</option>
+            @for (d of departments; track d.id) {
+              <option [value]="d.name">{{ d.name }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Export & Refresh Cluster -->
+        <div class="nav-actions-cluster">
+          <button
+            type="button"
+            class="btn-matrix-action btn-refresh"
+            (click)="loadMatrix()"
+            [disabled]="loading"
+            title="Reload Matrix Data"
+          >
+            <i class="bi bi-arrow-clockwise" [class.spin]="loading"></i>
+          </button>
+          <button
+            type="button"
+            class="btn-matrix-action btn-excel"
+            (click)="exportCSV()"
+            [disabled]="!employees.length"
+            title="Download CSV / Excel Dataset"
+          >
+            <i class="bi bi-file-earmark-excel"></i>
+            <span>Export CSV</span>
+          </button>
+          <button
+            type="button"
+            class="btn-matrix-action btn-print"
+            (click)="printMatrix()"
+            [disabled]="!employees.length"
+            title="Print Attendance Summary"
+          >
+            <i class="bi bi-printer"></i>
+          </button>
+        </div>
       </div>
     </div>
 
+    <!-- Telemetry Metric Pills Strip -->
+    <div class="header-telemetry-strip">
+      <div class="telemetry-pill">
+        <i class="bi bi-people text-primary me-1"></i>Personnel Active: <strong>{{ totalEmployees }}</strong>
+      </div>
+      <div class="telemetry-pill">
+        <i class="bi bi-calendar-check text-success me-1"></i>Working Days: <strong>{{ effectiveWorkdays }}</strong>
+      </div>
+      <div class="telemetry-pill">
+        <i class="bi bi-flag text-danger me-1"></i>Calendared Holidays: <strong>{{ holidays.length }}</strong>
+      </div>
+      <div class="telemetry-pill">
+        <i class="bi bi-clock-history text-warning me-1"></i>Reporting Days: <strong>{{ days.length }}</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: ATTENDANCE STATUS LEGEND DECK -->
+  <div class="legend-card mb-4">
+    <div class="legend-title"><i class="bi bi-info-circle me-1"></i>Status Codes:</div>
+    <div class="legend-items-wrap">
+      <span class="legend-item"><span class="legend-box cell-present">P</span> Present</span>
+      <span class="legend-item"><span class="legend-box cell-wfh">W</span> Remote / WFH</span>
+      <span class="legend-item"><span class="legend-box cell-late">L</span> Late Arrival</span>
+      <span class="legend-item"><span class="legend-box cell-halfday">HD</span> Half Day</span>
+      <span class="legend-item"><span class="legend-box cell-absent">A</span> Absent</span>
+      <span class="legend-item"><span class="legend-box cell-holiday">H</span> Holiday</span>
+      <span class="legend-item"><span class="legend-box cell-wh">WH</span> Weekend</span>
+    </div>
+  </div>
+
+  <!-- SECTION 3: HIGH-DENSITY PARTICIPATION MATRIX VIEWPORT -->
+  <div class="matrix-card-viewport mb-4">
     @if (loading) {
       <div class="text-center py-5">
-        <div class="spinner-border text-ph-primary" role="status"></div>
-        <p class="mt-2 mb-0 text-muted small">Loading Monthly Attendance Matrix...</p>
+        <div class="spinner-border text-ph-primary mb-3" role="status"></div>
+        <h6 class="fw-bold mb-1">Loading Attendance Telemetry</h6>
+        <p class="text-muted small mb-0">Processing monthly participation records for {{ selectedMonthShort }} {{ selectedYear }}...</p>
       </div>
     } @else if (!employees.length) {
-      <div class="text-center py-5 text-muted">
-        <i class="bi bi-calendar-x fs-2"></i>
-        <p class="mt-2 mb-0">No attendance records found for this period.</p>
+      <div class="empty-state-box">
+        <div class="empty-icon-wrap">
+          <i class="bi bi-calendar-x"></i>
+        </div>
+        <div class="empty-title">No Participation Records Found</div>
+        <p class="empty-desc">There are no employee check-in or participation logs registered for {{ selectedMonthShort }} {{ selectedYear }} matching this department filter.</p>
       </div>
     } @else {
-      <div class="matrix-scroll-wrap">
-        <table class="matrix-table">
+      <div class="matrix-table-container">
+        <table class="enterprise-matrix-table">
           <thead>
             <tr>
-              <th class="sticky-col col-id">ID</th>
-              <th class="sticky-col col-name">Personnel</th>
+              <th class="col-sticky col-sticky-id">EMP ID</th>
+              <th class="col-sticky col-sticky-name">PERSONNEL PROFILE</th>
               @for (day of days; track day) {
                 <th
-                  class="day-header"
-                  [class.header-sunday]="isSunday(day)"
-                  [class.header-holiday]="isHoliday(day)"
+                  class="day-col-header"
+                  [class.is-sunday]="isSunday(day)"
+                  [class.is-holiday]="isHoliday(day)"
+                  [class.is-today]="isToday(day)"
                 >
-                  <div class="weekday-lbl">{{ getWeekdayShort(day) }}</div>
-                  <div class="day-num" [class.today-circle]="isToday(day)">{{ day }}</div>
+                  <div class="header-weekday">{{ getWeekdayShort(day) }}</div>
+                  <div class="header-daynum" [class.badge-today]="isToday(day)">{{ day }}</div>
                 </th>
               }
             </tr>
           </thead>
           <tbody>
             @for (emp of employees; track emp.emp_id) {
-              <tr>
-                <td class="sticky-col col-id emp-id-cell">{{ emp.emp_id }}</td>
-                <td class="sticky-col col-name emp-name-cell">{{ emp.name }}</td>
+              <tr class="matrix-data-row">
+                <td class="col-sticky col-sticky-id id-text">{{ emp.emp_id }}</td>
+                <td class="col-sticky col-sticky-name">
+                  <div class="personnel-wrap">
+                    <div class="personnel-avatar">{{ (emp.name || 'E').charAt(0) }}</div>
+                    <div>
+                      <div class="personnel-name">{{ emp.name }}</div>
+                      <div class="personnel-dept">{{ emp.department || 'General' }}</div>
+                    </div>
+                  </div>
+                </td>
                 @for (day of days; track day) {
-                  <td class="day-cell">
+                  <td class="matrix-status-cell">
                     @if (emp.row?.[day + '']) {
                       <span
-                        class="status-box"
+                        class="status-cell-badge"
                         [ngClass]="getStatusClass(emp.row[day + ''])"
                         [title]="emp.name + ' (' + day + ' ' + selectedMonthShort + '): ' + emp.row[day + '']"
                       >
                         {{ getDisplayCode(emp.row[day + '']) }}
                       </span>
                     } @else {
-                      <span class="status-box cell-empty"></span>
+                      <span class="cell-blank">&bull;</span>
                     }
                   </td>
                 }
@@ -168,40 +215,34 @@
     }
   </div>
 
-  <!-- Bottom 3 Summary Cards -->
+  <!-- SECTION 4: 3-COLUMN METRIC TILES SUMMARY -->
   <div class="row g-3">
     <div class="col-md-4">
-      <div class="dash-card kpi-card">
-        <div class="kpi-icon kpi-purple">
-          <i class="bi bi-people-fill"></i>
-        </div>
-        <div>
-          <div class="kpi-num">{{ totalEmployees }}</div>
-          <div class="kpi-lbl">Total Personnel</div>
+      <div class="summary-tile-box tile-purple">
+        <div class="tile-icon-bubble"><i class="bi bi-people-fill"></i></div>
+        <div class="tile-meta">
+          <div class="tile-value">{{ totalEmployees }}</div>
+          <div class="tile-label">Registered Enterprise Personnel</div>
         </div>
       </div>
     </div>
 
     <div class="col-md-4">
-      <div class="dash-card kpi-card">
-        <div class="kpi-icon kpi-green">
-          <i class="bi bi-calendar-check-fill"></i>
-        </div>
-        <div>
-          <div class="kpi-num">{{ effectiveWorkdays }}</div>
-          <div class="kpi-lbl">Effective Workdays</div>
+      <div class="summary-tile-box tile-emerald">
+        <div class="tile-icon-bubble"><i class="bi bi-calendar2-check-fill"></i></div>
+        <div class="tile-meta">
+          <div class="tile-value">{{ effectiveWorkdays }}</div>
+          <div class="tile-label">Effective Statutory Workdays</div>
         </div>
       </div>
     </div>
 
     <div class="col-md-4">
-      <div class="dash-card kpi-card">
-        <div class="kpi-icon kpi-amber">
-          <i class="bi bi-award-fill"></i>
-        </div>
-        <div>
-          <div class="kpi-num">{{ holidays.length }}</div>
-          <div class="kpi-lbl">Reserve Holidays</div>
+      <div class="summary-tile-box tile-amber">
+        <div class="tile-icon-bubble"><i class="bi bi-flag-fill"></i></div>
+        <div class="tile-meta">
+          <div class="tile-value">{{ holidays.length }}</div>
+          <div class="tile-label">Calendared National Holidays</div>
         </div>
       </div>
     </div>

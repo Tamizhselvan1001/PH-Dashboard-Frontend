@@ -1,47 +1,540 @@
 .profile-page {
-  padding: 1rem;
+  color: var(--ph-text-primary);
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
 }
 
-.card-panel {
-  background: #fff;
-  border: 1px solid #ece3f6;
-  border-radius: 12px;
-  padding: 1rem;
-}
-
-.profile-avatar {
-  width: 68px;
-  height: 68px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #6a1361, #a8289b);
+// -------------------------------------------------------------
+// 1. COMMAND HEADER (MNC Enterprise Gradient & Ambience)
+// -------------------------------------------------------------
+.profile-command-header {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #180d22 0%, #291238 60%, #1a0f26 100%);
+  border-radius: var(--ph-radius-xl, 16px);
+  padding: 1.75rem 2rem;
+  margin-bottom: 1.5rem;
   color: #fff;
-  font-size: 1.45rem;
-  font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 12px 32px -8px rgba(24, 13, 34, 0.35);
+
+  .header-ambient-glow {
+    position: absolute;
+    top: -50%;
+    right: -10%;
+    width: 380px;
+    height: 380px;
+    background: radial-gradient(circle, rgba(178, 50, 139, 0.28) 0%, rgba(106, 42, 127, 0) 70%);
+    pointer-events: none;
+    filter: blur(40px);
+  }
+
+  .header-content-wrap {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.25rem;
+  }
+
+  .header-lead {
+    max-width: 680px;
+  }
+
+  .header-badge-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0.85rem;
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #e9d5ff;
+    margin-bottom: 0.75rem;
+
+    .pulse-indicator {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: #10b981;
+      box-shadow: 0 0 8px #10b981;
+      animation: pulse-dot 2s infinite ease-in-out;
+    }
+  }
+
+  .header-title {
+    font-family: var(--ph-font-heading, inherit);
+    font-size: 1.7rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.35rem;
+    color: #ffffff;
+  }
+
+  .header-subtitle {
+    font-size: 0.88rem;
+    color: rgba(255, 255, 255, 0.75);
+    margin-bottom: 0;
+    line-height: 1.45;
+  }
+
+  .header-account-tag {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 12px;
+    padding: 0.55rem 0.95rem;
+
+    .account-tag-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #f3e8ff 0%, #e9d5ff 100%);
+      color: #6a2a7f;
+      font-weight: 800;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .account-tag-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .account-tag-code {
+      font-size: 0.72rem;
+      color: #e9d5ff;
+    }
+  }
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(1.2); }
+}
+
+// -------------------------------------------------------------
+// 2. SURFACES & CONTAINERS
+// -------------------------------------------------------------
+.profile-surface {
+  background: var(--ph-bg-surface, #ffffff);
+  border: 1px solid var(--ph-border-color, #e2e8f0);
+  border-radius: var(--ph-radius-lg, 14px);
+  box-shadow: var(--ph-shadow-soft, 0 4px 12px rgba(0, 0, 0, 0.03));
+  overflow: hidden;
+}
+
+// -------------------------------------------------------------
+// 3. IDENTITY DOSSIER CARD (LEFT COLUMN)
+// -------------------------------------------------------------
+.identity-dossier-card {
+  position: relative;
+  padding: 0 1.5rem 1.5rem 1.5rem;
+
+  .dossier-header-cover {
+    height: 60px;
+    margin: 0 -1.5rem 0 -1.5rem;
+    background: linear-gradient(135deg, #2a103c 0%, #6a2a7f 100%);
+  }
+
+  .dossier-avatar-wrap {
+    position: relative;
+    display: inline-block;
+    margin-top: -38px;
+    margin-bottom: 0.75rem;
+  }
+
+  .executive-avatar-bubble {
+    width: 76px;
+    height: 76px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #180d22 0%, #6a2a7f 100%);
+    color: #ffffff;
+    font-size: 1.65rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 3px solid #ffffff;
+    box-shadow: 0 8px 20px rgba(106, 42, 127, 0.28);
+  }
+
+  .avatar-status-dot {
+    position: absolute;
+    bottom: 2px;
+    right: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid #ffffff;
+
+    &.status-online {
+      background-color: #10b981;
+      box-shadow: 0 0 6px #10b981;
+    }
+
+    &.status-offline {
+      background-color: #ef4444;
+    }
+  }
+
+  .personnel-full-name {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+  }
+
+  .personnel-role-title {
+    font-size: 0.82rem;
+  }
+
+  .dossier-ledger-box {
+    background: #faf8fc;
+    border: 1px solid #f1e9f7;
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    margin-bottom: 1.15rem;
+    text-align: left;
+
+    .ledger-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.35rem 0;
+      font-size: 0.78rem;
+      border-bottom: 1px dashed #e2e8f0;
+
+      &:last-child {
+        border-bottom: none;
+      }
+    }
+
+    .ledger-lbl {
+      color: #64748b;
+      font-weight: 600;
+    }
+
+    .ledger-val {
+      color: #1e293b;
+      font-weight: 700;
+    }
+  }
+
+  .dossier-sub-section {
+    border-top: 1px solid #f1f5f9;
+    padding-top: 0.85rem;
+
+    .section-micro-title {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: #475569;
+      letter-spacing: 0.02em;
+    }
+  }
+}
+
+// -------------------------------------------------------------
+// 4. STATUTORY LEAVE CAPITAL CARD
+// -------------------------------------------------------------
+.leave-capital-card {
+  padding: 1.25rem 1.5rem;
+
+  .leave-metric-box {
+    border-radius: 10px;
+    padding: 0.75rem 0.5rem;
+    transition: all 0.15s ease;
+
+    &.metric-total {
+      background: #faf8fc;
+      border: 1px solid #ece3f6;
+    }
+
+    &.metric-cl {
+      background: #f5f3ff;
+      border: 1px solid #ddd6fe;
+    }
+
+    &.metric-sl {
+      background: #fffbeb;
+      border: 1px solid #fef3c7;
+    }
+
+    .metric-num {
+      font-family: var(--ph-font-heading, inherit);
+      font-size: 1.45rem;
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 0.2rem;
+    }
+
+    .metric-label {
+      font-size: 0.64rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #64748b;
+    }
+  }
+}
+
+// -------------------------------------------------------------
+// 5. STUDIO FORM SURFACES (RIGHT COLUMN)
+// -------------------------------------------------------------
+.studio-form-surface {
+  .surface-header {
+    padding: 1.15rem 1.5rem;
+    border-bottom: 1px solid #f1f5f9;
+    background: #faf8fc;
+  }
+
+  .surface-body {
+    padding: 1.5rem;
+  }
+}
+
+.mini-icon-bubble {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
+  font-size: 1rem;
+
+  &.bubble-purple { background: #f3e8ff; color: #6a2a7f; }
+  &.bubble-blue   { background: #e0f2fe; color: #0284c7; }
+  &.bubble-amber  { background: #fef3c7; color: #d97706; }
 }
 
-.leave-stat {
-  background: #faf6ff;
-  border: 1px solid #eadcf8;
-  border-radius: 10px;
-  padding: 0.55rem;
-}
-
-.pill {
-  display: inline-block;
-  padding: 0.16rem 0.55rem;
-  border-radius: 999px;
+.form-label-studio {
+  display: block;
   font-size: 0.74rem;
-  font-weight: 600;
+  font-weight: 700;
+  color: #475569;
+  margin-bottom: 0.35rem;
+  letter-spacing: 0.01em;
 }
 
-.pill-purple { background: #f3e8ff; color: #7e22ce; }
-.pill-blue { background: #e0f2fe; color: #0369a1; }
-.pill-green { background: #e1f7ea; color: #157347; }
-.pill-danger { background: #fee2e2; color: #b91c1c; }
-.pill-neutral { background: #f1f5f9; color: #475569; }
+.input-with-icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+
+  .input-icon {
+    position: absolute;
+    left: 12px;
+    color: #94a3b8;
+    font-size: 0.85rem;
+    pointer-events: none;
+  }
+
+  .studio-input {
+    padding-left: 2.25rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 0.84rem;
+    color: #1e293b;
+    transition: all 0.18s ease;
+
+    &:focus {
+      border-color: var(--ph-primary, #6a2a7f);
+      box-shadow: 0 0 0 3px rgba(106, 42, 127, 0.12);
+      outline: none;
+    }
+  }
+}
+
+.btn-telemetry-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1.25rem;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  background: var(--ph-gradient-primary, linear-gradient(135deg, #6a2a7f 0%, #b2328b 100%));
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 4px 14px rgba(178, 50, 139, 0.35);
+
+  &:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(178, 50, 139, 0.45);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.btn-key-update {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1.25rem;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  background: #ffffff;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+  cursor: pointer;
+  transition: all 0.18s ease;
+
+  &:hover:not(:disabled) {
+    border-color: var(--ph-primary, #6a2a7f);
+    color: var(--ph-primary, #6a2a7f);
+    background: #faf5ff;
+    transform: translateY(-1px);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+// -------------------------------------------------------------
+// 6. VERIFIED DOCUMENT VAULT
+// -------------------------------------------------------------
+.document-vault-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.95rem;
+  background: #faf8fc;
+  border: 1px solid #ece3f6;
+  border-radius: 10px;
+  text-decoration: none;
+  transition: all 0.18s ease;
+
+  &:hover {
+    background: #f4ecfa;
+    border-color: rgba(106, 42, 127, 0.3);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(106, 42, 127, 0.1);
+
+    .doc-open-arrow {
+      color: var(--ph-primary, #6a2a7f);
+      transform: translate(2px, -2px);
+    }
+  }
+
+  .doc-icon-box {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #b91c1c;
+    border: 1px solid #fee2e2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    flex-shrink: 0;
+  }
+
+  .doc-meta-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .doc-name {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #1e293b;
+  }
+
+  .doc-hint {
+    font-size: 0.7rem;
+    color: #64748b;
+  }
+
+  .doc-open-arrow {
+    font-size: 0.85rem;
+    color: #94a3b8;
+    transition: all 0.15s ease;
+  }
+}
+
+// -------------------------------------------------------------
+// 7. CAPSULES & STATUS PILLS
+// -------------------------------------------------------------
+.capsule-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+
+  &.pill-id {
+    background: #f3e8ff;
+    color: #6a2a7f;
+    border: 1px solid #e9d5ff;
+    font-family: ui-monospace, SFMono-Regular, monospace;
+  }
+
+  &.pill-dept {
+    background: #e0f2fe;
+    color: #0369a1;
+    border: 1px solid #bae6fd;
+  }
+
+  &.pill-role {
+    background: #f5eefb;
+    color: #6a2a7f;
+    border: 1px solid rgba(106, 42, 127, 0.2);
+    border-radius: 6px;
+  }
+
+  &.pill-manager {
+    background: #f1f5f9;
+    color: #334155;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+  }
+
+  &.pill-active {
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #a7f3d0;
+    .dot { width: 6px; height: 6px; border-radius: 50%; background-color: #10b981; }
+  }
+
+  &.pill-inactive {
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+    .dot { width: 6px; height: 6px; border-radius: 50%; background-color: #ef4444; }
+  }
+
+  &.pill-vault {
+    background: #f8fafc;
+    color: #6a2a7f;
+    border: 1px solid #e2e8f0;
+  }
+}
+
+.text-purple { color: #6a2a7f !important; }
+.text-amber { color: #d97706 !important; }
+.x-small { font-size: 0.72rem; }
