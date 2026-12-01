@@ -2,6 +2,7 @@ import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { EmployeeHrService } from '../../../services/employee-hr.service';
+import { AuthService } from '../../../services/auth.service';
 
 @Component({
   selector: 'app-hr-employee-create',
@@ -36,11 +37,21 @@ export class HrEmployeeCreateComponent implements OnInit {
   selectedFiles: File[] = [];
   existingDocuments: any[] = [];
 
+  // Profile Picture Upload State
+  selectedProfilePhoto: File | null = null;
+  profilePhotoPreview: string | null = null;
+  removeProfilePhoto = false;
+  brokenAvatars = new Set<string>();
+
   // Inline + Add New Office
   showAddOffice = false;
   officeForm = { name: '', address: '', latitude: 13.0827, longitude: 80.2707, radius_m: 200 };
 
-  constructor(private hrService: EmployeeHrService, private cdr: ChangeDetectorRef) {}
+  constructor(
+    private hrService: EmployeeHrService,
+    private authService: AuthService,
+    private cdr: ChangeDetectorRef
+  ) {}
 
   ngOnInit(): void {
     this.loadMeta();
@@ -141,6 +152,9 @@ export class HrEmployeeCreateComponent implements OnInit {
     this.selectedManagerIds = [];
     this.selectedFiles = [];
     this.existingDocuments = [];
+    this.selectedProfilePhoto = null;
+    this.profilePhotoPreview = null;
+    this.removeProfilePhoto = false;
     this.showAddOffice = false;
     this.bannerError = '';
     this.showModal = true;
@@ -166,9 +180,45 @@ export class HrEmployeeCreateComponent implements OnInit {
     this.selectedManagerIds = [...(emp.manager || [])];
     this.selectedFiles = [];
     this.existingDocuments = [...(emp.documents || [])];
+    this.selectedProfilePhoto = null;
+    this.profilePhotoPreview = emp.profile_picture_url || null;
+    this.removeProfilePhoto = false;
     this.showAddOffice = false;
     this.bannerError = '';
     this.showModal = true;
+  }
+
+  onProfilePhotoSelected(event: any): void {
+    const file: File | undefined = event?.target?.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      this.bannerError = 'Please select a valid image file (JPG, PNG, WEBP).';
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      this.bannerError = 'Profile picture must be 5 MB or smaller.';
+      return;
+    }
+    this.bannerError = '';
+    this.selectedProfilePhoto = file;
+    this.removeProfilePhoto = false;
+    const reader = new FileReader();
+    reader.onload = () => {
+      this.profilePhotoPreview = reader.result as string;
+      this.cdr.markForCheck();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  clearProfilePhoto(): void {
+    this.selectedProfilePhoto = null;
+    this.profilePhotoPreview = null;
+    this.removeProfilePhoto = true;
+  }
+
+  markAvatarBroken(key: string): void {
+    this.brokenAvatars.add(key);
+    this.cdr.markForCheck();
   }
 
   toggleRole(roleId: number): void {
@@ -240,6 +290,11 @@ export class HrEmployeeCreateComponent implements OnInit {
     this.selectedRoleIds.forEach((id) => fd.append('role', String(id)));
     this.selectedManagerIds.forEach((id) => fd.append('manager', String(id)));
     this.selectedFiles.forEach((f) => fd.append('documents', f));
+    if (this.selectedProfilePhoto) {
+      fd.append('profile_picture', this.selectedProfilePhoto);
+    } else if (this.removeProfilePhoto) {
+      fd.append('remove_profile_picture', 'true');
+    }
 
     this.saving = true;
     this.cdr.markForCheck();
@@ -251,6 +306,12 @@ export class HrEmployeeCreateComponent implements OnInit {
       next: (res) => {
         this.saving = false;
         this.showModal = false;
+        this.brokenAvatars.clear();
+        const saved = res?.data;
+        const loggedInEmpId = localStorage.getItem('emp_id');
+        if (saved && loggedInEmpId && saved.emp_id === loggedInEmpId) {
+          this.authService.setProfilePictureUrl(saved.profile_picture_url || null);
+        }
         this.bannerMessage = res?.message || 'Employee saved successfully.';
         this.loadMeta();
         this.loadEmployees();

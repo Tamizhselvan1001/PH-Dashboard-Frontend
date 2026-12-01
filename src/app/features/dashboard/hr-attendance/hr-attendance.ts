@@ -227,6 +227,13 @@ export class HrAttendanceComponent implements OnInit {
     URL.revokeObjectURL(url);
   }
 
+  brokenAvatars = new Set<string>();
+
+  markAvatarBroken(key: string): void {
+    this.brokenAvatars.add(key);
+    this.cdr.markForCheck();
+  }
+
   printMatrix(): void {
     window.print();
   }

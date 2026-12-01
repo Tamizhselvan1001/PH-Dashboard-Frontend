@@ -33,10 +33,20 @@
         <button
           type="button"
           class="icon-btn"
+          [class.avatar-has-photo]="profilePictureUrl && !avatarBroken"
           (click)="toggleUserMenu()"
           aria-label="User menu"
         >
-          <i class="bi bi-person-circle"></i>
+          @if (profilePictureUrl && !avatarBroken) {
+            <img
+              [src]="profilePictureUrl"
+              [alt]="userName"
+              class="avatar-img"
+              (error)="avatarBroken = true"
+            />
+          } @else {
+            <span class="fw-bold" style="font-size: 0.78rem;">{{ userInitials }}</span>
+          }
         </button>
 
         @if (userMenuOpen) {

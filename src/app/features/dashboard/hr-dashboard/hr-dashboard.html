@@ -30,7 +30,16 @@
         <!-- Left: Personnel Identity -->
         <div class="hero-identity">
           <div class="hero-avatar">
-            <span class="avatar-letter">{{ dashboard.employee_name?.charAt(0) || 'E' }}</span>
+            @if (dashboard.profile_picture_url && !avatarBroken) {
+              <img
+                [src]="dashboard.profile_picture_url"
+                [alt]="dashboard.employee_name"
+                class="avatar-img"
+                (error)="avatarBroken = true"
+              />
+            } @else {
+              <span class="avatar-letter">{{ dashboard.employee_name?.charAt(0) || 'E' }}</span>
+            }
             <span class="live-status-dot" [class.active]="hasCheckedIn && !hasCheckedOut"></span>
           </div>
           <div class="hero-details">

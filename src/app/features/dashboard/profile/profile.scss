@@ -173,7 +173,7 @@
 
   .avatar-status-dot {
     position: absolute;
-    bottom: 2px;
+    top: 2px;
     right: 2px;
     width: 14px;
     height: 14px;
@@ -187,6 +187,58 @@
 
     &.status-offline {
       background-color: #ef4444;
+    }
+  }
+
+  .avatar-camera-btn {
+    position: absolute;
+    bottom: -4px;
+    right: -4px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #6a2a7f;
+    color: #ffffff;
+    border: 2px solid #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.72rem;
+    cursor: pointer;
+    box-shadow: 0 3px 8px rgba(106, 42, 127, 0.35);
+    transition: transform 0.15s ease, background 0.15s ease;
+
+    &:hover:not(.disabled) {
+      background: #8b2088;
+      transform: scale(1.08);
+    }
+
+    &.disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+  }
+
+  .photo-action-link {
+    background: transparent;
+    border: none;
+    padding: 0.15rem 0.45rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #6a2a7f;
+    cursor: pointer;
+    border-radius: 6px;
+
+    &:hover:not(.disabled):not(:disabled) {
+      background: #f5eefb;
+    }
+
+    &.photo-remove-link {
+      color: #b91c1c;
+
+      &:hover:not(:disabled) {
+        background: #fef2f2;
+      }
     }
   }
 

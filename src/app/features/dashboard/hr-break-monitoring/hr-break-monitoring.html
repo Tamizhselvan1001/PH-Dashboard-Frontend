@@ -247,8 +247,20 @@
                 <!-- Personnel -->
                 <td class="td-personnel">
                   <div class="d-flex align-items-center gap-3">
-                    <div class="personnel-avatar-bubble">
-                      {{ getInitial(emp.employee_name) }}
+                    <div
+                      class="personnel-avatar-bubble"
+                      [class.avatar-has-photo]="emp.profile_picture_url && !brokenAvatars.has(emp.emp_id)"
+                    >
+                      @if (emp.profile_picture_url && !brokenAvatars.has(emp.emp_id)) {
+                        <img
+                          [src]="emp.profile_picture_url"
+                          [alt]="emp.employee_name"
+                          class="avatar-img"
+                          (error)="markAvatarBroken(emp.emp_id)"
+                        />
+                      } @else {
+                        {{ getInitial(emp.employee_name) }}
+                      }
                     </div>
                     <div class="personnel-meta">
                       <span class="personnel-name">{{ emp.employee_name }}</span>

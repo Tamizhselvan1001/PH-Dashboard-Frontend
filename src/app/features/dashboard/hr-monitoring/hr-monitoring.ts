@@ -110,6 +110,13 @@ export class HrMonitoringComponent implements OnInit {
     ).length;
   }
 
+  brokenAvatars = new Set<string>();
+
+  markAvatarBroken(key: string): void {
+    this.brokenAvatars.add(key);
+    this.cdr.markForCheck();
+  }
+
   getInitial(name: string): string {
     return (name || 'E').trim().charAt(0).toUpperCase();
   }

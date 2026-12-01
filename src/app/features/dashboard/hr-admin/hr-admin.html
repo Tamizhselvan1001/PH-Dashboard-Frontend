@@ -137,7 +137,21 @@
 
                 <td>
                   <div class="d-flex align-items-center gap-2">
-                    <span class="emp-avatar">{{ getInitial(rec.employee_name) }}</span>
+                    <span
+                      class="emp-avatar"
+                      [class.avatar-has-photo]="rec.profile_picture_url && !brokenAvatars.has(rec.employee_id)"
+                    >
+                      @if (rec.profile_picture_url && !brokenAvatars.has(rec.employee_id)) {
+                        <img
+                          [src]="rec.profile_picture_url"
+                          [alt]="rec.employee_name"
+                          class="avatar-img"
+                          (error)="markAvatarBroken(rec.employee_id)"
+                        />
+                      } @else {
+                        {{ getInitial(rec.employee_name) }}
+                      }
+                    </span>
                     <div>
                       <div class="fw-semibold">{{ rec.employee_name }}</div>
                       <div class="x-small text-muted">ID: {{ rec.employee_id }}</div>

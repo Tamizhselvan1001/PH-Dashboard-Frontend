@@ -185,7 +185,21 @@
                 <td class="col-sticky col-sticky-id id-text">{{ emp.emp_id }}</td>
                 <td class="col-sticky col-sticky-name">
                   <div class="personnel-wrap">
-                    <div class="personnel-avatar">{{ (emp.name || 'E').charAt(0) }}</div>
+                    <div
+                      class="personnel-avatar"
+                      [class.avatar-has-photo]="emp.profile_picture_url && !brokenAvatars.has(emp.emp_id)"
+                    >
+                      @if (emp.profile_picture_url && !brokenAvatars.has(emp.emp_id)) {
+                        <img
+                          [src]="emp.profile_picture_url"
+                          [alt]="emp.name"
+                          class="avatar-img"
+                          (error)="markAvatarBroken(emp.emp_id)"
+                        />
+                      } @else {
+                        {{ (emp.name || 'E').charAt(0) }}
+                      }
+                    </div>
                     <div>
                       <div class="personnel-name">{{ emp.name }}</div>
                       <div class="personnel-dept">{{ emp.department || 'General' }}</div>

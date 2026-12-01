@@ -1,13 +1,36 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, catchError, throwError } from 'rxjs';
+import { BehaviorSubject, Observable, catchError, throwError } from 'rxjs';
 import { EndPoints } from '../Http/endpoints';
 
 @Injectable({
   providedIn: 'root',
 })
 export class AuthService {
+  private profilePictureSubject = new BehaviorSubject<string | null>(this.readStoredProfilePicture());
+  profilePictureUrl$ = this.profilePictureSubject.asObservable();
+
   constructor(private http: HttpClient, private endPoints: EndPoints) {}
+
+  private readStoredProfilePicture(): string | null {
+    try {
+      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      return user?.profile_picture_url || null;
+    } catch {
+      return null;
+    }
+  }
+
+  setProfilePictureUrl(url: string | null): void {
+    try {
+      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      user.profile_picture_url = url;
+      localStorage.setItem('user', JSON.stringify(user));
+    } catch {
+      // Ignore storage errors
+    }
+    this.profilePictureSubject.next(url);
+  }
 
   // Login method – uses emp_id + password per PH-Backend API
   login(emp_id: string, password: string): Observable<any> {
@@ -125,5 +148,6 @@ export class AuthService {
     localStorage.removeItem('employee_id');
     localStorage.removeItem('user_profile');
     localStorage.removeItem('emp_id');
+    this.profilePictureSubject.next(null);
   }
 }

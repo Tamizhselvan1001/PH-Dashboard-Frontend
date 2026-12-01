@@ -275,8 +275,20 @@
                 <!-- Personnel & Contact -->
                 <td class="td-personnel">
                   <div class="d-flex align-items-center gap-3">
-                    <div class="personnel-avatar-bubble">
-                      {{ initials(e.name) }}
+                    <div
+                      class="personnel-avatar-bubble"
+                      [class.avatar-has-photo]="e.profile_picture_url && !brokenAvatars.has(e.emp_id)"
+                    >
+                      @if (e.profile_picture_url && !brokenAvatars.has(e.emp_id)) {
+                        <img
+                          [src]="e.profile_picture_url"
+                          [alt]="e.name"
+                          class="avatar-img"
+                          (error)="markAvatarBroken(e.emp_id)"
+                        />
+                      } @else {
+                        {{ initials(e.name) }}
+                      }
                     </div>
                     <div class="personnel-meta">
                       <span class="personnel-name">{{ e.name }}</span>
@@ -407,6 +419,47 @@
           }
 
           <div class="row g-3">
+            <!-- Profile Photo Uploader -->
+            <div class="col-12">
+              <div class="photo-upload-strip">
+                <div class="photo-preview-box" [class.avatar-has-photo]="!!profilePhotoPreview">
+                  @if (profilePhotoPreview) {
+                    <img [src]="profilePhotoPreview" [alt]="form.name || 'Employee photo'" class="avatar-img" />
+                  } @else {
+                    <span>{{ initials(form.name || 'New Employee') }}</span>
+                  }
+                </div>
+                <div class="photo-upload-meta">
+                  <div class="fw-bold small text-dark">Employee Profile Photo</div>
+                  <div class="text-muted" style="font-size: 0.74rem;">
+                    JPG, PNG, or WEBP up to 5 MB. Defaults to monogram initials if left empty.
+                  </div>
+                  <div class="d-flex flex-wrap gap-2 mt-2">
+                    <label class="btn-photo-choose mb-0">
+                      <i class="bi bi-camera me-1"></i>
+                      <span>{{ profilePhotoPreview ? 'Change Photo' : 'Upload Photo' }}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        class="d-none"
+                        (change)="onProfilePhotoSelected($event)"
+                      />
+                    </label>
+                    @if (profilePhotoPreview) {
+                      <button
+                        type="button"
+                        class="btn-photo-remove"
+                        (click)="clearProfilePhoto()"
+                      >
+                        <i class="bi bi-trash3 me-1"></i>
+                        <span>Remove</span>
+                      </button>
+                    }
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <div class="col-md-6">
               <label class="form-label-studio">Employee ID <span class="text-danger">*</span></label>
               <input

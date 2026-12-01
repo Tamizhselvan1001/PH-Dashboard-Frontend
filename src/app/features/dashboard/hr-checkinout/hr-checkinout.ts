@@ -173,6 +173,13 @@ export class HrCheckinoutComponent implements OnInit {
     return Math.min(this.currentPage * this.pageSize, this.allRecords.length);
   }
 
+  brokenAvatars = new Set<string>();
+
+  markAvatarBroken(key: string): void {
+    this.brokenAvatars.add(key);
+    this.cdr.markForCheck();
+  }
+
   getInitials(employeeLabel: string): string {
     if (!employeeLabel) return 'PH';
     const prefix = employeeLabel.split(' - ')[0]?.trim() || '';

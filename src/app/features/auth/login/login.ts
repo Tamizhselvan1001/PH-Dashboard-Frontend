@@ -48,6 +48,7 @@ export class LoginComponent {
         localStorage.setItem('user', JSON.stringify(res));
         localStorage.setItem('emp_id', res.emp_id ?? this.empId);
         localStorage.setItem('roles', JSON.stringify(res.roles ?? []));
+        this.auth.setProfilePictureUrl(res.profile_picture_url || null);
         this.cdr.markForCheck();
         this.router.navigate(['/dashboard']);
       },

@@ -1,6 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NavigationEnd, Router, RouterModule, RouterOutlet } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../../../services/auth.service';
 
@@ -11,15 +12,18 @@ import { AuthService } from '../../../services/auth.service';
   templateUrl: './dashboard-layout.html',
   styleUrls: ['./dashboard-layout.scss'],
 })
-export class DashboardLayoutComponent implements OnInit {
+export class DashboardLayoutComponent implements OnInit, OnDestroy {
   sidebarOpen = false;
   userMenuOpen = false;
   userName = '';
   empId = '';
+  profilePictureUrl: string | null = null;
+  avatarBroken = false;
   currentTitle = 'Employee Dashboard';
   currentCategory = 'Overview';
   private userRoles: string[] = [];
   private isPrivilegedUser = false;
+  private subs = new Subscription();
 
   private routeMetaMap: Record<string, { title: string; category: string }> = {
     'hr-dashboard': { title: 'Excellence Center', category: 'Dashboard' },
@@ -41,11 +45,16 @@ export class DashboardLayoutComponent implements OnInit {
     'profile': { title: 'My Profile', category: 'Account' },
   };
 
-  constructor(private auth: AuthService, private router: Router) {
+  constructor(
+    private auth: AuthService,
+    private router: Router,
+    private cdr: ChangeDetectorRef
+  ) {
     try {
       const user = JSON.parse(localStorage.getItem('user') || '{}');
       this.userName = user?.full_name || user?.name || 'Employee';
       this.empId = user?.emp_id || localStorage.getItem('emp_id') || '';
+      this.profilePictureUrl = user?.profile_picture_url || null;
       this.isPrivilegedUser = Boolean(user?.is_superuser || user?.is_staff);
       const roleTokens: string[] = [];
       for (const r of user?.roles || []) {
@@ -66,12 +75,34 @@ export class DashboardLayoutComponent implements OnInit {
 
   ngOnInit(): void {
     this.updateRouteMeta(this.router.url);
-    this.router.events
-      .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
-      .subscribe((event) => {
-        this.updateRouteMeta(event.urlAfterRedirects || event.url);
-        this.sidebarOpen = false;
-      });
+    this.subs.add(
+      this.router.events
+        .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
+        .subscribe((event) => {
+          this.updateRouteMeta(event.urlAfterRedirects || event.url);
+          this.sidebarOpen = false;
+        })
+    );
+    this.subs.add(
+      this.auth.profilePictureUrl$.subscribe((url) => {
+        this.profilePictureUrl = url;
+        this.avatarBroken = false;
+        this.cdr.markForCheck();
+      })
+    );
+  }
+
+  ngOnDestroy(): void {
+    this.subs.unsubscribe();
+  }
+
+  get userInitials(): string {
+    return (this.userName || 'E')
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0].toUpperCase())
+      .join('');
   }
 
   private updateRouteMeta(url: string): void {

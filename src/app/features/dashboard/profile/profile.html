@@ -18,7 +18,21 @@
       <!-- Quick Status Readout -->
       @if (profile) {
         <div class="header-account-tag">
-          <div class="account-tag-avatar">{{ initials(profile.name) }}</div>
+          <div
+            class="account-tag-avatar"
+            [class.avatar-has-photo]="profile.profile_picture_url && !avatarBroken"
+          >
+            @if (profile.profile_picture_url && !avatarBroken) {
+              <img
+                [src]="profile.profile_picture_url"
+                [alt]="profile.name"
+                class="avatar-img"
+                (error)="avatarBroken = true"
+              />
+            } @else {
+              {{ initials(profile.name) }}
+            }
+          </div>
           <div>
             <div class="account-tag-title">{{ profile.name }}</div>
             <div class="account-tag-code">{{ profile.emp_id }} &bull; {{ profile.designation || 'Staff Member' }}</div>
@@ -63,15 +77,68 @@
           <div class="dossier-header-cover"></div>
           
           <div class="dossier-avatar-wrap">
-            <div class="executive-avatar-bubble">
-              {{ initials(profile.name) }}
+            <div
+              class="executive-avatar-bubble"
+              [class.avatar-has-photo]="profile.profile_picture_url && !avatarBroken"
+            >
+              @if (profile.profile_picture_url && !avatarBroken) {
+                <img
+                  [src]="profile.profile_picture_url"
+                  [alt]="profile.name"
+                  class="avatar-img"
+                  (error)="avatarBroken = true"
+                />
+              } @else {
+                {{ initials(profile.name) }}
+              }
             </div>
+            <label
+              class="avatar-camera-btn"
+              [class.disabled]="uploadingPhoto"
+              title="Upload profile picture"
+            >
+              @if (uploadingPhoto) {
+                <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+              } @else {
+                <i class="bi bi-camera-fill"></i>
+              }
+              <input
+                type="file"
+                accept="image/*"
+                class="d-none"
+                [disabled]="uploadingPhoto"
+                (change)="onPhotoSelected($event)"
+              />
+            </label>
             <span
               class="avatar-status-dot"
               [class.status-online]="profile.is_active !== false"
               [class.status-offline]="profile.is_active === false"
               title="Account Status"
             ></span>
+          </div>
+
+          <div class="d-flex justify-content-center gap-2 mb-2">
+            <label class="photo-action-link mb-0" [class.disabled]="uploadingPhoto">
+              <i class="bi bi-upload me-1"></i>{{ profile.profile_picture_url ? 'Change Photo' : 'Add Photo' }}
+              <input
+                type="file"
+                accept="image/*"
+                class="d-none"
+                [disabled]="uploadingPhoto"
+                (change)="onPhotoSelected($event)"
+              />
+            </label>
+            @if (profile.profile_picture_url && !avatarBroken) {
+              <button
+                type="button"
+                class="photo-action-link photo-remove-link"
+                [disabled]="uploadingPhoto"
+                (click)="removePhoto()"
+              >
+                <i class="bi bi-trash3 me-1"></i>Remove
+              </button>
+            }
           </div>
 
           <h4 class="personnel-full-name mb-0">{{ profile.name }}</h4>

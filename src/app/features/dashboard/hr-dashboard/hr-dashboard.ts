@@ -6,6 +6,7 @@ import { forkJoin } from 'rxjs';
 import { HrDashboardService } from '../../../services/dashboard.service';
 import { HrAttendanceService } from '../../../services/attendance.service';
 import { HrBreakService, BreakSummaryResponse } from '../../../services/break.service';
+import { AuthService } from '../../../services/auth.service';
 
 @Component({
   selector: 'app-hr-dashboard',
@@ -31,6 +32,7 @@ export class HrDashboardComponent implements OnInit, OnDestroy {
 
   dashboard: any = null;
   breakSummary: BreakSummaryResponse | null = null;
+  avatarBroken = false;
 
   private refreshTimer: any = null;
 
@@ -38,6 +40,7 @@ export class HrDashboardComponent implements OnInit, OnDestroy {
     private dashboardService: HrDashboardService,
     private attendanceService: HrAttendanceService,
     private breakService: HrBreakService,
+    private authService: AuthService,
     private router: Router,
     private cdr: ChangeDetectorRef
   ) {}
@@ -68,6 +71,10 @@ export class HrDashboardComponent implements OnInit, OnDestroy {
       next: ({ dashboard, breaks }) => {
         this.dashboard = dashboard;
         this.breakSummary = breaks;
+        this.avatarBroken = false;
+        if (dashboard && 'profile_picture_url' in dashboard) {
+          this.authService.setProfilePictureUrl(dashboard.profile_picture_url || null);
+        }
         this.loading = false;
         this.refreshing = false;
         this.cdr.markForCheck();
