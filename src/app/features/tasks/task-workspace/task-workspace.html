@@ -877,21 +877,25 @@
                     </div>
                     <span class="badge-pill mt-1" [ngClass]="statusBadgeClass(inst.status)">{{ inst.status }}</span>
                   </td>
-                  <td>
+                  <td style="min-width: 260px;">
                     @for (a of inst.assignments; track a.id) {
                       <div class="assignment-row">
-                        <span class="small fw-semibold">{{ a.employee_detail?.name }}</span>
-                        @if (a.target_units) {
-                          <small class="text-muted">({{ a.completed_units }}/{{ a.target_units }})</small>
-                        }
-                        <span class="badge-pill" [ngClass]="statusBadgeClass(a.status)">{{ a.status }}</span>
-                        <button type="button" class="btn btn-xs btn-outline-primary" (click)="openAssignmentModal(a)">
-                          Work / Update
-                        </button>
-                        @if (canManage && a.status === 'SUBMITTED_FOR_REVIEW') {
-                          <button type="button" class="btn btn-xs btn-success" (click)="reviewAssignment(a, 'APPROVED')">Approve</button>
-                          <button type="button" class="btn btn-xs btn-danger" (click)="reviewAssignment(a, 'REJECTED')">Reject</button>
-                        }
+                        <div class="assignment-info">
+                          <span class="small fw-semibold">{{ a.employee_detail?.name }}</span>
+                          @if (a.target_units) {
+                            <small class="text-muted">({{ a.completed_units }}/{{ a.target_units }})</small>
+                          }
+                          <span class="badge-pill" [ngClass]="statusBadgeClass(a.status)">{{ a.status }}</span>
+                        </div>
+                        <div class="assignment-actions">
+                          <button type="button" class="btn btn-xs btn-outline-primary text-nowrap" (click)="openAssignmentModal(a)">
+                            Work / Update
+                          </button>
+                          @if (canManage && a.status === 'SUBMITTED_FOR_REVIEW') {
+                            <button type="button" class="btn btn-xs btn-success text-nowrap" (click)="reviewAssignment(a, 'APPROVED')">Approve</button>
+                            <button type="button" class="btn btn-xs btn-danger text-nowrap" (click)="reviewAssignment(a, 'REJECTED')">Reject</button>
+                          }
+                        </div>
                       </div>
                     } @empty {
                       <div class="d-flex flex-wrap align-items-center gap-1">

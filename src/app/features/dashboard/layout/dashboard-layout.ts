@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NavigationEnd, Router, RouterModule, RouterOutlet } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -94,6 +94,25 @@ export class DashboardLayoutComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.subs.unsubscribe();
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (!this.userMenuOpen) return;
+    const target = event.target as HTMLElement | null;
+    if (target && !target.closest('.user-menu-wrap')) {
+      this.userMenuOpen = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    if (this.userMenuOpen || this.sidebarOpen) {
+      this.userMenuOpen = false;
+      this.sidebarOpen = false;
+      this.cdr.markForCheck();
+    }
   }
 
   get userInitials(): string {
