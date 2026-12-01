@@ -22,9 +22,10 @@ export class AuthInterceptor implements HttpInterceptor {
 
   intercept(request: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
     const token = localStorage.getItem('token');
+    const isLoginRequest = request.url.includes('/accounts/login/');
 
-    // Attach token to request if it exists
-    if (token) {
+    // Attach token to authenticated API requests when present
+    if (token && !isLoginRequest) {
       request = request.clone({
         setHeaders: {
           Authorization: `Token ${token}`

@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { EndPoints } from '../Http/endpoints';
 
@@ -13,29 +13,14 @@ export class LeadsService {
     return this.endpoints.serverUrl + 'leads/';
   }
 
-  private getAuthHeaders(isJson = true): HttpHeaders {
-    const token = localStorage.getItem('token') || '';
-    const headers: Record<string, string> = {
-      Authorization: `Token ${token}`,
-    };
-    if (isJson) {
-      headers['Content-Type'] = 'application/json';
-    }
-    return new HttpHeaders(headers);
-  }
-
   // ── Sources ───────────────────────────────────────────────────────
   getSources(): Observable<any[]> {
-    return this.http.get<any[]>(`${this.baseUrl}sources/`, {
-      headers: this.getAuthHeaders(),
-    });
+    return this.http.get<any[]>(`${this.baseUrl}sources/`);
   }
 
   // ── Upload ────────────────────────────────────────────────────────
   uploadLead(payload: any): Observable<any> {
-    return this.http.post(`${this.baseUrl}upload/`, payload, {
-      headers: this.getAuthHeaders(),
-    });
+    return this.http.post(`${this.baseUrl}upload/`, payload);
   }
 
   bulkUploadLeads(file: File, preview = false): Observable<any> {
@@ -44,14 +29,11 @@ export class LeadsService {
     if (preview) {
       formData.append('preview', 'true');
     }
-    return this.http.post(`${this.baseUrl}upload/bulk/`, formData, {
-      headers: this.getAuthHeaders(false),
-    });
+    return this.http.post(`${this.baseUrl}upload/bulk/`, formData);
   }
 
   downloadTemplate(format: 'xlsx' | 'csv' = 'xlsx'): Observable<Blob> {
     return this.http.get(`${this.baseUrl}upload/template/?file_type=${format}`, {
-      headers: this.getAuthHeaders(false),
       responseType: 'blob',
     });
   }
@@ -64,22 +46,15 @@ export class LeadsService {
         params = params.set(k, String(paramsObj[k]));
       }
     });
-    return this.http.get(this.baseUrl, {
-      headers: this.getAuthHeaders(),
-      params,
-    });
+    return this.http.get(this.baseUrl, { params });
   }
 
   updateLead(id: number, payload: any): Observable<any> {
-    return this.http.patch(`${this.baseUrl}${id}/`, payload, {
-      headers: this.getAuthHeaders(),
-    });
+    return this.http.patch(`${this.baseUrl}${id}/`, payload);
   }
 
   assignLeads(payload: any): Observable<any> {
-    return this.http.post(`${this.baseUrl}assign/`, payload, {
-      headers: this.getAuthHeaders(),
-    });
+    return this.http.post(`${this.baseUrl}assign/`, payload);
   }
 
   exportLeads(paramsObj: any = {}, format: 'xlsx' | 'csv' = 'xlsx'): Observable<Blob> {
@@ -90,7 +65,6 @@ export class LeadsService {
       }
     });
     return this.http.get(`${this.baseUrl}export/`, {
-      headers: this.getAuthHeaders(false),
       params,
       responseType: 'blob',
     });
@@ -104,10 +78,7 @@ export class LeadsService {
         params = params.set(k, String(paramsObj[k]));
       }
     });
-    return this.http.get(`${this.baseUrl}history/`, {
-      headers: this.getAuthHeaders(),
-      params,
-    });
+    return this.http.get(`${this.baseUrl}history/`, { params });
   }
 
   getCallHistory(paramsObj: any = {}): Observable<any> {
@@ -117,16 +88,11 @@ export class LeadsService {
         params = params.set(k, String(paramsObj[k]));
       }
     });
-    return this.http.get(`${this.baseUrl}calls/`, {
-      headers: this.getAuthHeaders(),
-      params,
-    });
+    return this.http.get(`${this.baseUrl}calls/`, { params });
   }
 
   addCallRecord(payload: any): Observable<any> {
-    return this.http.post(`${this.baseUrl}calls/`, payload, {
-      headers: this.getAuthHeaders(),
-    });
+    return this.http.post(`${this.baseUrl}calls/`, payload);
   }
 
   getLeadDashboard(paramsObj: any = {}): Observable<any> {
@@ -136,33 +102,21 @@ export class LeadsService {
         params = params.set(k, String(paramsObj[k]));
       }
     });
-    return this.http.get(`${this.baseUrl}dashboard/`, {
-      headers: this.getAuthHeaders(),
-      params,
-    });
+    return this.http.get(`${this.baseUrl}dashboard/`, { params });
   }
 
   // ── Telecaller Lead Requests ──────────────────────────────────────
   getLeadRequests(statusFilter = ''): Observable<any[]> {
     let params = new HttpParams();
     if (statusFilter) params = params.set('status', statusFilter);
-    return this.http.get<any[]>(`${this.baseUrl}request-leads/`, {
-      headers: this.getAuthHeaders(),
-      params,
-    });
+    return this.http.get<any[]>(`${this.baseUrl}request-leads/`, { params });
   }
 
   requestNewLeads(payload: { requested_count: number; notes?: string }): Observable<any> {
-    return this.http.post(`${this.baseUrl}request-leads/`, payload, {
-      headers: this.getAuthHeaders(),
-    });
+    return this.http.post(`${this.baseUrl}request-leads/`, payload);
   }
 
   processLeadRequest(id: number, action: 'fulfill' | 'reject'): Observable<any> {
-    return this.http.post(
-      `${this.baseUrl}request-leads/${id}/action/`,
-      { action },
-      { headers: this.getAuthHeaders() }
-    );
+    return this.http.post(`${this.baseUrl}request-leads/${id}/action/`, { action });
   }
 }

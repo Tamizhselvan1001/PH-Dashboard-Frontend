@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { EndPoints } from '../Http/endpoints';
 
@@ -11,17 +11,6 @@ export class EmployeeHrService {
     return `${this.endPoints.serverUrl}hr/`;
   }
 
-  private getHeaders(isFormData = false): HttpHeaders {
-    const token = localStorage.getItem('token') || '';
-    if (isFormData) {
-      return new HttpHeaders({ Authorization: `Token ${token}` });
-    }
-    return new HttpHeaders({
-      Authorization: `Token ${token}`,
-      'Content-Type': 'application/json',
-    });
-  }
-
   getEmployees(filters: Record<string, string> = {}): Observable<any> {
     let params = new HttpParams();
     Object.entries(filters).forEach(([k, v]) => {
@@ -29,42 +18,42 @@ export class EmployeeHrService {
         params = params.set(k, v);
       }
     });
-    return this.http.get<any>(`${this.hrUrl}employee/`, { headers: this.getHeaders(), params });
+    return this.http.get<any>(`${this.hrUrl}employee/`, { params });
   }
 
   createEmployee(payload: FormData): Observable<any> {
-    return this.http.post<any>(`${this.hrUrl}employee/`, payload, { headers: this.getHeaders(true) });
+    return this.http.post<any>(`${this.hrUrl}employee/`, payload);
   }
 
   updateEmployee(id: number, payload: FormData): Observable<any> {
-    return this.http.patch<any>(`${this.hrUrl}employee/${id}/`, payload, { headers: this.getHeaders(true) });
+    return this.http.patch<any>(`${this.hrUrl}employee/${id}/`, payload);
   }
 
   deleteEmployeeDocument(docId: number): Observable<any> {
-    return this.http.delete<any>(`${this.hrUrl}employee/documents/${docId}/`, { headers: this.getHeaders() });
+    return this.http.delete<any>(`${this.hrUrl}employee/documents/${docId}/`);
   }
 
   getOfficeLocations(): Observable<any> {
-    return this.http.get<any>(`${this.hrUrl}office-locations/`, { headers: this.getHeaders() });
+    return this.http.get<any>(`${this.hrUrl}office-locations/`);
   }
 
   createOfficeLocation(payload: any): Observable<any> {
-    return this.http.post<any>(`${this.hrUrl}office-locations/`, payload, { headers: this.getHeaders() });
+    return this.http.post<any>(`${this.hrUrl}office-locations/`, payload);
   }
 
   getRoles(): Observable<any> {
-    return this.http.get<any>(`${this.hrUrl}roles/`, { headers: this.getHeaders() });
+    return this.http.get<any>(`${this.hrUrl}roles/`);
   }
 
   getDepartments(): Observable<any> {
-    return this.http.get<any>(`${this.hrUrl}departments/`, { headers: this.getHeaders() });
+    return this.http.get<any>(`${this.hrUrl}departments/`);
   }
 
   getMyProfile(): Observable<any> {
-    return this.http.get<any>(`${this.hrUrl}profile/`, { headers: this.getHeaders() });
+    return this.http.get<any>(`${this.hrUrl}profile/`);
   }
 
   updateMyProfile(payload: any): Observable<any> {
-    return this.http.patch<any>(`${this.hrUrl}profile/`, payload, { headers: this.getHeaders() });
+    return this.http.patch<any>(`${this.hrUrl}profile/`, payload);
   }
 }

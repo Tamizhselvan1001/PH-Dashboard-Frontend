@@ -1,7 +1,7 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { HrAdminService } from '../../../services/admin.service';
 import { EndPoints } from '../../../Http/endpoints';
 
@@ -70,9 +70,6 @@ export class HrMonitoringComponent implements OnInit {
     this.errorMsg = '';
     this.cdr.markForCheck();
 
-    const token = localStorage.getItem('token') || '';
-    const headers = new HttpHeaders({ Authorization: `Token ${token}` });
-
     let httpParams = new HttpParams()
       .set('date', this.selectedDate)
       .set('csv', 'true');
@@ -83,7 +80,6 @@ export class HrMonitoringComponent implements OnInit {
 
     this.http
       .get(this.endpoints.hrMonitoring, {
-        headers,
         params: httpParams,
         responseType: 'blob',
       })

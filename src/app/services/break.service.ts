@@ -1,8 +1,7 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { EndPoints } from '../Http/endpoints';
-// import { EndPoints } from 'src/app/Http/endpoints';
 
 export interface BreakSummaryResponse {
   employee_id: number;
@@ -37,28 +36,12 @@ export interface BreakSummaryResponse {
 export class HrBreakService {
   constructor(private http: HttpClient, private endpoints: EndPoints) {}
 
-  private getAuthHeaders(): HttpHeaders {
-    const token = localStorage.getItem('token') || '';
-    return new HttpHeaders({
-      Authorization: `Token ${token}`,
-      'Content-Type': 'application/json',
-    });
-  }
-
   startBreak(breakType: string, notes: string = ''): Observable<any> {
-    return this.http.post(
-      this.endpoints.breakStart,
-      { break_type: breakType, notes },
-      { headers: this.getAuthHeaders() }
-    );
+    return this.http.post(this.endpoints.breakStart, { break_type: breakType, notes });
   }
 
   endBreak(notes: string = ''): Observable<any> {
-    return this.http.post(
-      this.endpoints.breakEnd,
-      { notes },
-      { headers: this.getAuthHeaders() }
-    );
+    return this.http.post(this.endpoints.breakEnd, { notes });
   }
 
   getTodayBreaks(targetDate?: string): Observable<BreakSummaryResponse> {
@@ -66,10 +49,7 @@ export class HrBreakService {
     if (targetDate) {
       params = params.set('date', targetDate);
     }
-    return this.http.get<BreakSummaryResponse>(this.endpoints.breakToday, {
-      headers: this.getAuthHeaders(),
-      params,
-    });
+    return this.http.get<BreakSummaryResponse>(this.endpoints.breakToday, { params });
   }
 
   getAdminBreakMonitoring(filters: {
@@ -84,9 +64,6 @@ export class HrBreakService {
     if (filters.search) params = params.set('search', filters.search);
     if (filters.status_filter) params = params.set('status_filter', filters.status_filter);
 
-    return this.http.get(this.endpoints.adminBreakMonitoring, {
-      headers: this.getAuthHeaders(),
-      params,
-    });
+    return this.http.get(this.endpoints.adminBreakMonitoring, { params });
   }
 }

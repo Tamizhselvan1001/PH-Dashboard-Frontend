@@ -1,7 +1,7 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { forkJoin } from 'rxjs';
 import { HrAttendanceService } from '../../../services/attendance.service';
 import { EndPoints } from '../../../Http/endpoints';
@@ -68,16 +68,13 @@ export class HrAttendanceComponent implements OnInit {
     this.errorMsg = '';
     this.cdr.markForCheck();
 
-    const token = localStorage.getItem('token') || '';
-    const headers = new HttpHeaders({ Authorization: `Token ${token}` });
-
     forkJoin({
       matrix: this.attendanceService.getMonthlyMatrix(
         this.selectedYear,
         this.selectedMonth,
         this.selectedDepartment
       ),
-      departments: this.http.get<any[]>(this.endpoints.getDepartments, { headers }),
+      departments: this.http.get<any[]>(this.endpoints.getDepartments),
     }).subscribe({
       next: ({ matrix, departments }) => {
         this.applyMatrixResponse(matrix);

@@ -1,9 +1,8 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { EndPoints } from '../Http/endpoints';
-// import { EndPoints } from 'src/app/Http/endpoints';
 
 export interface RoleData {
   id: number;
@@ -69,33 +68,16 @@ export interface OfficeLocationData {
 export class EmployeeService {
   constructor(private http: HttpClient, private endpoints: EndPoints) {}
 
-  private getAuthHeaders(isFormData: boolean = false): HttpHeaders {
-    const token = localStorage.getItem('token') || '';
-    if (isFormData) {
-      return new HttpHeaders({
-        Authorization: `Token ${token}`,
-      });
-    }
-    return new HttpHeaders({
-      Authorization: `Token ${token}`,
-      'Content-Type': 'application/json',
-    });
-  }
-
   getServerBaseUrl(): string {
     return (this.endpoints.serverUrl || '').replace(/\/+$/, '');
   }
 
-  /**
-   * Fetch list of employees from backend GET /employee/
-   * Supports search, is_active, department, role, and page_size query params
-   */
   getEmployees(params?: {
     search?: string;
     is_active?: boolean | string;
     department?: string;
-    role?: number | string;   // filter by role ID
-    page_size?: number;       // bypass pagination
+    role?: number | string;
+    page_size?: number;
   }): Observable<any> {
     let httpParams = new HttpParams();
 
@@ -117,52 +99,27 @@ export class EmployeeService {
       }
     }
 
-    return this.http.get(this.endpoints.employeeListCreate, {
-      headers: this.getAuthHeaders(),
-      params: httpParams,
-    });
+    return this.http.get(this.endpoints.employeeListCreate, { params: httpParams });
   }
 
-  /**
-   * Create new employee profile via POST /employee/ (Supports JSON or multipart/form-data for documents)
-   */
   createEmployee(data: EmployeeData | FormData): Observable<any> {
-    const isFormData = data instanceof FormData;
-    return this.http.post(this.endpoints.employeeListCreate, data, {
-      headers: this.getAuthHeaders(isFormData),
-    });
+    return this.http.post(this.endpoints.employeeListCreate, data);
   }
 
-  /**
-   * Upload documents to an existing employee profile
-   */
   uploadEmployeeDocuments(employeeId: number, files: File[]): Observable<any> {
     const formData = new FormData();
     files.forEach((file) => {
       formData.append('documents', file, file.name);
     });
-    return this.http.patch(`${this.endpoints.employeeListCreate}${employeeId}/`, formData, {
-      headers: this.getAuthHeaders(true),
-    });
+    return this.http.patch(`${this.endpoints.employeeListCreate}${employeeId}/`, formData);
   }
 
-  /**
-   * Soft-delete an employee document by its ID (marks is_active = False on backend)
-   * DELETE /hr/employee/documents/<doc_id>/
-   */
   deleteEmployeeDocument(docId: number): Observable<any> {
-    return this.http.delete(`${this.endpoints.employeeDocumentDelete}${docId}/`, {
-      headers: this.getAuthHeaders(),
-    });
+    return this.http.delete(`${this.endpoints.employeeDocumentDelete}${docId}/`);
   }
 
-  /**
-   * Fetch office locations for employee assignment
-   */
   getOfficeLocations(): Observable<any> {
-    return this.http.get(this.endpoints.officeLocations, {
-      headers: this.getAuthHeaders(),
-    }).pipe(
+    return this.http.get(this.endpoints.officeLocations).pipe(
       catchError((err) => {
         console.warn('Could not fetch office locations endpoint, returning empty list fallback', err);
         return of({ status: true, data: [] });
@@ -170,22 +127,12 @@ export class EmployeeService {
     );
   }
 
-  /**
-   * Create a new Office Location profile via POST /hr/offices/
-   */
   createOfficeLocation(data: Partial<OfficeLocationData>): Observable<any> {
-    return this.http.post(this.endpoints.officeLocations, data, {
-      headers: this.getAuthHeaders(),
-    });
+    return this.http.post(this.endpoints.officeLocations, data);
   }
 
-  /**
-   * Fetch active roles list for employee user role assignment
-   */
   getRoles(): Observable<any> {
-    return this.http.get(this.endpoints.rolesList, {
-      headers: this.getAuthHeaders(),
-    }).pipe(
+    return this.http.get(this.endpoints.rolesList).pipe(
       catchError((err) => {
         console.warn('Could not fetch roles from API, returning default role list fallback', err);
         return of({ status: true, data: [] });

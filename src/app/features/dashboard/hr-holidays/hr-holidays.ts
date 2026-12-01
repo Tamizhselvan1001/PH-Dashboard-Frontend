@@ -1,7 +1,7 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { catchError } from 'rxjs/operators';
 import { of } from 'rxjs';
 import { HrHolidaysService } from '../../../services/holidays.service';
@@ -77,10 +77,8 @@ export class HrHolidaysComponent implements OnInit {
   }
 
   private loadOfficeLocations(): void {
-    const token = localStorage.getItem('token') || '';
-    const headers = new HttpHeaders({ Authorization: `Token ${token}` });
     this.http
-      .get<any>(this.endpoints.officeLocations, { headers })
+      .get<any>(this.endpoints.officeLocations)
       .pipe(catchError(() => of([])))
       .subscribe((res) => {
         this.officeLocations = Array.isArray(res) ? res : res?.results || res?.data || [];

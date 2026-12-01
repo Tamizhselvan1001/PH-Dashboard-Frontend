@@ -1,5 +1,6 @@
 import { HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
+import { environment } from '../../environments/environment';
 
 @Injectable({
   providedIn: 'root',
@@ -15,9 +16,10 @@ export class EndPoints {
   userProfile(userProfile: any, arg1: { headers: HttpHeaders }) {
     throw new Error('Method not implemented.');
   }
-  // Base API URL for PH-Dashboard
-  // serverUrl = 'http://127.0.0.1:8000/';
-  serverUrl = 'https://ph-dashboard-production.up.railway.app/';
+  // Base API URL resolved from Angular environment configuration
+  serverUrl = environment.apiBaseUrl.endsWith('/')
+    ? environment.apiBaseUrl
+    : `${environment.apiBaseUrl}/`;
 
 /** Login endpoint */
   get login() {
@@ -51,12 +53,12 @@ export class EndPoints {
 
   /** Change password endpoint (requires current password) */
   get changePassword() {
-    return this.serverUrl + 'specialday/change-password/';
+    return this.serverUrl + 'accounts/me/change-password/';
   }
 
   /** Reset password endpoint (admin reset, no current password needed) */
   get resetPassword() {
-    return this.serverUrl + 'specialday/new-password/';
+    return this.serverUrl + 'accounts/reset-password/';
   }
 
   // Dashboard
