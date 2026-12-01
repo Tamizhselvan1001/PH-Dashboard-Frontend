@@ -66,6 +66,7 @@ export class LeadShowComponent implements OnInit {
     'Paid',
     'Not Interested',
     'Lost',
+    'Closed',
   ];
 
   // View / Edit Modals
@@ -503,7 +504,7 @@ export class LeadShowComponent implements OnInit {
   getConvBadgeClass(status: string): string {
     if (status === 'Converted' || status === 'Paid') return 'badge-green';
     if (status === 'Follow-up' || status === 'In Progress') return 'badge-amber';
-    if (status === 'Not Interested' || status === 'Lost') return 'badge-red';
+    if (status === 'Not Interested' || status === 'Lost' || status === 'Closed') return 'badge-red';
     return 'badge-purple';
   }
 

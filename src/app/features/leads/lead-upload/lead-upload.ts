@@ -27,6 +27,7 @@ export class LeadUploadComponent implements OnInit {
 
   sourcesCatalog: { id: number; name: string; sub_source: string }[] = [];
   uniqueSourceNames: string[] = [];
+  uniqueCampaigns: string[] = [];
   filteredSubSources: string[] = [];
 
   // Manual Form Fields
@@ -62,6 +63,7 @@ export class LeadUploadComponent implements OnInit {
     'Paid',
     'Not Interested',
     'Lost',
+    'Closed',
   ];
 
   // Bulk Upload
@@ -83,6 +85,7 @@ export class LeadUploadComponent implements OnInit {
   singleAssignEmpId = '';
   batchCount = 50;
   batchEmpIds = new Set<string>();
+  selectedAssignCampaign = '';
   assignNotes = '';
 
   constructor(
@@ -120,11 +123,18 @@ export class LeadUploadComponent implements OnInit {
     this.loadingUnassigned = true;
     this.cdr.markForCheck();
 
+    const leadParams: any = { employee: 'unassigned', page_size: 50 };
+    if (this.selectedAssignCampaign) {
+      leadParams.sub_source = this.selectedAssignCampaign;
+    }
+
     forkJoin({
       unassigned: this.leadsService
-        .getLeads({ employee: 'unassigned', page_size: 50 })
+        .getLeads(leadParams)
         .pipe(catchError(() => of({ count: 0, results: [] }))),
-      employees: this.adminService.getEmployees().pipe(catchError(() => of([]))),
+      employees: this.employees.length
+        ? of(this.employees)
+        : this.adminService.getEmployees().pipe(catchError(() => of([]))),
       requests: this.leadsService.getLeadRequests('pending').pipe(catchError(() => of([]))),
     }).subscribe({
       next: ({ unassigned, employees, requests }) => {
@@ -193,6 +203,11 @@ export class LeadUploadComponent implements OnInit {
     else this.batchEmpIds.add(empId);
   }
 
+  onAssignCampaignChange(): void {
+    this.selectedLeadIds.clear();
+    this.loadAssignData();
+  }
+
   submitAssign(): void {
     this.errorMsg = '';
     this.successMsg = '';
@@ -207,6 +222,7 @@ export class LeadUploadComponent implements OnInit {
         : {
             batch_count: this.batchCount,
             emp_ids: Array.from(this.batchEmpIds),
+            sub_source: this.selectedAssignCampaign,
             notes: this.assignNotes.trim(),
           };
 
@@ -235,6 +251,9 @@ export class LeadUploadComponent implements OnInit {
       next: (res) => {
         this.sourcesCatalog = Array.isArray(res) ? res : [];
         this.uniqueSourceNames = Array.from(new Set(this.sourcesCatalog.map((s) => s.name)));
+        this.uniqueCampaigns = Array.from(
+          new Set(this.sourcesCatalog.map((s) => String(s.sub_source || '').trim()).filter(Boolean))
+        ).sort();
         if (this.uniqueSourceNames.length && !this.selectedSourceName) {
           this.selectedSourceName = this.uniqueSourceNames[0];
           this.onSourceChange();
@@ -332,9 +351,9 @@ export class LeadUploadComponent implements OnInit {
     this.selectedFile = input.files?.[0] || null;
     this.bulkPreview = null;
     this.bulkReport = null;
-    if (this.selectedFile) {
-      this.previewBulkFile();
-    }
+    this.errorMsg = '';
+    this.successMsg = '';
+    this.cdr.markForCheck();
   }
 
   previewBulkFile(): void {

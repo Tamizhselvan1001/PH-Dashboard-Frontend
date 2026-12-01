@@ -227,11 +227,14 @@
     <div class="row g-3">
       <div class="col-lg-6">
         <div class="dash-card h-100">
-          <div class="eyebrow-label mb-1">EXCEL / CSV IMPORT</div>
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+            <div class="eyebrow-label mb-0">EXCEL / CSV IMPORT</div>
+            <span class="badge bg-light text-ph-primary border small">Meta CSV &amp; Excel Ready</span>
+          </div>
           <h5 class="card-heading mb-2">Bulk Lead Upload</h5>
           <p class="small text-muted mb-3">
-            Download the Excel template, fill in your leads, and upload it here. Duplicate mobile
-            numbers are automatically detected and skipped.
+            Upload your Meta Lead Ads CSV or Excel template directly. Duplicate leads are skipped
+            automatically. Previewing rows is optional.
           </p>
 
           <div class="mb-3 d-flex gap-2 flex-wrap">
@@ -256,11 +259,19 @@
           </div>
 
           <div class="upload-dropzone mb-3">
-            <i class="bi bi-file-earmark-arrow-up fs-2 text-ph-primary"></i>
-            <div class="fw-semibold mt-2">Choose .xlsx or .csv file</div>
+            <i class="bi bi-cloud-arrow-up fs-2 text-ph-primary"></i>
+            <div class="fw-semibold mt-2">
+              {{ selectedFile ? selectedFile.name : 'Choose .xlsx, .csv, or .tsv file' }}
+            </div>
+            @if (selectedFile) {
+              <div class="small text-success mt-1">
+                <i class="bi bi-check-circle-fill me-1"></i>
+                Ready ({{ (selectedFile.size / 1024).toFixed(1) }} KB)
+              </div>
+            }
             <input
               type="file"
-              accept=".xlsx,.xls,.csv"
+              accept=".xlsx,.xls,.csv,.tsv"
               class="form-control form-control-sm mt-2"
               (change)="onFileSelected($event)"
             />
@@ -274,7 +285,7 @@
               [disabled]="previewingBulk || uploadingBulk || !selectedFile"
             >
               <i class="bi bi-eye me-1"></i>
-              {{ previewingBulk ? 'Previewing...' : 'Preview Rows' }}
+              {{ previewingBulk ? 'Previewing...' : 'Preview (Optional)' }}
             </button>
 
             <button
@@ -344,7 +355,7 @@
                   </tr>
                 </thead>
                 <tbody>
-                  @for (pr of bulkPreview.preview_rows; track pr.row) {
+                  @for (pr of bulkPreview.preview_rows.slice(0, 50); track pr.row) {
                     <tr>
                       <td class="small">{{ pr.row }}</td>
                       <td class="small">
@@ -502,6 +513,19 @@
     <div class="row g-3">
       <!-- Left: Assignment Controls -->
       <div class="col-lg-5">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Filter by Campaign</label>
+          <select
+            class="form-select form-select-sm"
+            [(ngModel)]="selectedAssignCampaign"
+            (change)="onAssignCampaignChange()"
+          >
+            <option value="">All Campaigns</option>
+            @for (c of uniqueCampaigns; track c) {
+              <option [value]="c">{{ c }}</option>
+            }
+          </select>
+        </div>
         @if (assignMode === 'batch') {
           <div class="mb-3">
             <label class="form-label small fw-semibold">Leads per Telecaller (e.g. 50)</label>
