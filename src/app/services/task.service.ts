@@ -53,12 +53,12 @@ export class TaskService {
     return this.http.post<any>(`${this.baseUrl}generate-recurring/`, { frequency });
   }
 
-  getInstances(filters: Record<string, string> = {}): Observable<any[]> {
+  getInstances(filters: Record<string, string | number | boolean | null | undefined> = {}): Observable<any> {
     let params = new HttpParams();
     Object.entries(filters).forEach(([k, v]) => {
-      if (v) params = params.set(k, v);
+      if (v !== undefined && v !== null && v !== '') params = params.set(k, String(v));
     });
-    return this.http.get<any[]>(`${this.baseUrl}instances/`, { params });
+    return this.http.get<any>(`${this.baseUrl}instances/`, { params });
   }
 
   skipInstance(instanceId: number, reason: string): Observable<any> {

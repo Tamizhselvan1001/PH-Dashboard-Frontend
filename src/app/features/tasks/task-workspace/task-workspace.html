@@ -130,48 +130,81 @@
     </div>
 
     <div class="kpi-grid mb-3">
-      <div class="kpi-card">
-        <div class="kpi-top"><span class="kpi-label">Total Tasks</span><i class="bi bi-layers kpi-icon"></i></div>
+      <div class="kpi-card kpi-primary">
+        <div class="kpi-top">
+          <span class="kpi-label">Total Tasks</span>
+          <span class="kpi-icon-pill pill-purple"><i class="bi bi-layers"></i></span>
+        </div>
         <strong class="kpi-val">{{ reportData.kpis?.total_tasks || 0 }}</strong>
       </div>
       <div class="kpi-card">
-        <div class="kpi-top"><span class="kpi-label">Today's Tasks</span><i class="bi bi-calendar-check kpi-icon"></i></div>
+        <div class="kpi-top">
+          <span class="kpi-label">Today's Tasks</span>
+          <span class="kpi-icon-pill pill-indigo"><i class="bi bi-calendar-check"></i></span>
+        </div>
         <strong class="kpi-val">{{ reportData.kpis?.todays_tasks || 0 }}</strong>
       </div>
       <div class="kpi-card">
-        <div class="kpi-top"><span class="kpi-label">Daily Tasks</span><i class="bi bi-sun kpi-icon"></i></div>
+        <div class="kpi-top">
+          <span class="kpi-label">Daily Tasks</span>
+          <span class="kpi-icon-pill pill-amber"><i class="bi bi-sun"></i></span>
+        </div>
         <strong class="kpi-val">{{ reportData.kpis?.daily_tasks || 0 }}</strong>
       </div>
       <div class="kpi-card">
-        <div class="kpi-top"><span class="kpi-label">Weekly Tasks</span><i class="bi bi-calendar-week kpi-icon"></i></div>
+        <div class="kpi-top">
+          <span class="kpi-label">Weekly Tasks</span>
+          <span class="kpi-icon-pill pill-cyan"><i class="bi bi-calendar-week"></i></span>
+        </div>
         <strong class="kpi-val">{{ reportData.kpis?.weekly_tasks || 0 }}</strong>
       </div>
       <div class="kpi-card">
-        <div class="kpi-top"><span class="kpi-label">Monthly Tasks</span><i class="bi bi-calendar-month kpi-icon"></i></div>
+        <div class="kpi-top">
+          <span class="kpi-label">Monthly Tasks</span>
+          <span class="kpi-icon-pill pill-purple"><i class="bi bi-calendar-month"></i></span>
+        </div>
         <strong class="kpi-val">{{ reportData.kpis?.monthly_tasks || 0 }}</strong>
       </div>
       <div class="kpi-card">
-        <div class="kpi-top"><span class="kpi-label">Individual</span><i class="bi bi-person kpi-icon"></i></div>
+        <div class="kpi-top">
+          <span class="kpi-label">Individual</span>
+          <span class="kpi-icon-pill pill-slate"><i class="bi bi-person"></i></span>
+        </div>
         <strong class="kpi-val">{{ reportData.kpis?.individual_tasks || 0 }}</strong>
       </div>
       <div class="kpi-card">
-        <div class="kpi-top"><span class="kpi-label">Team Tasks</span><i class="bi bi-people kpi-icon"></i></div>
+        <div class="kpi-top">
+          <span class="kpi-label">Team Tasks</span>
+          <span class="kpi-icon-pill pill-indigo"><i class="bi bi-people"></i></span>
+        </div>
         <strong class="kpi-val">{{ reportData.kpis?.team_tasks || 0 }}</strong>
       </div>
       <div class="kpi-card">
-        <div class="kpi-top"><span class="kpi-label">Pending</span><i class="bi bi-hourglass kpi-icon text-secondary"></i></div>
+        <div class="kpi-top">
+          <span class="kpi-label">Pending</span>
+          <span class="kpi-icon-pill pill-slate"><i class="bi bi-hourglass-split"></i></span>
+        </div>
         <strong class="kpi-val text-secondary">{{ reportData.kpis?.pending_tasks || 0 }}</strong>
       </div>
-      <div class="kpi-card">
-        <div class="kpi-top"><span class="kpi-label">In Progress</span><i class="bi bi-lightning-charge kpi-icon text-primary"></i></div>
+      <div class="kpi-card kpi-info">
+        <div class="kpi-top">
+          <span class="kpi-label">In Progress</span>
+          <span class="kpi-icon-pill pill-blue"><i class="bi bi-lightning-charge"></i></span>
+        </div>
         <strong class="kpi-val text-primary">{{ reportData.kpis?.in_progress_tasks || 0 }}</strong>
       </div>
       <div class="kpi-card kpi-success">
-        <div class="kpi-top"><span class="kpi-label">Completed</span><i class="bi bi-check2-circle kpi-icon text-success"></i></div>
+        <div class="kpi-top">
+          <span class="kpi-label">Completed</span>
+          <span class="kpi-icon-pill pill-green"><i class="bi bi-check2-circle"></i></span>
+        </div>
         <strong class="kpi-val text-success">{{ reportData.kpis?.completed_tasks || 0 }}</strong>
       </div>
       <div class="kpi-card kpi-danger">
-        <div class="kpi-top"><span class="kpi-label">Overdue</span><i class="bi bi-exclamation-octagon kpi-icon text-danger"></i></div>
+        <div class="kpi-top">
+          <span class="kpi-label">Overdue</span>
+          <span class="kpi-icon-pill pill-red"><i class="bi bi-exclamation-octagon"></i></span>
+        </div>
         <strong class="kpi-val text-danger">{{ reportData.kpis?.overdue_tasks || 0 }}</strong>
       </div>
     </div>
@@ -214,8 +247,13 @@
 
       <div class="col-12">
         <div class="card-panel">
-          <div class="d-flex justify-content-between align-items-center mb-2">
-            <h6 class="fw-bold mb-0">Active Tasks Overview ({{ instances.length }})</h6>
+          <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+            <h6 class="fw-bold mb-0">
+              Active Tasks Overview ({{ totalCount }})
+              @if (totalPages > 1) {
+                <span class="small fw-normal text-muted ms-1">&bull; Page {{ page }} of {{ totalPages }}</span>
+              }
+            </h6>
             <button type="button" class="btn btn-outline-primary btn-xs" (click)="switchTab(canManage ? 'all' : 'my')">
               Open Full View
             </button>
@@ -234,7 +272,7 @@
                 </tr>
               </thead>
               <tbody>
-                @for (inst of instances.slice(0, 8); track inst.id) {
+                @for (inst of instances; track inst.id) {
                   <tr style="cursor: pointer;" (click)="inst.assignments?.length ? openAssignmentModal(inst.assignments[0]) : null">
                     <td class="text-nowrap small fw-semibold text-primary">{{ inst.instance_code }}</td>
                     <td style="max-width: 260px;">
@@ -245,7 +283,22 @@
                     <td class="small text-nowrap">{{ inst.reporter_name || 'System' }}</td>
                     <td class="small text-nowrap">{{ inst.due_date }}</td>
                     <td><span class="badge-pill" [ngClass]="statusBadgeClass(inst.status)">{{ inst.status }}</span></td>
-                    <td class="small">{{ inst.assignments?.length ? inst.assignments[0].employee_detail?.name : 'Unassigned' }}</td>
+                    <td class="small">
+                      @if (inst.assignments?.length) {
+                        <span>{{ inst.assignments[0].employee_detail?.name }}</span>
+                        @if (inst.assignments.length > 1) {
+                          <small class="text-muted ms-1">+{{ inst.assignments.length - 1 }}</small>
+                        }
+                      } @else {
+                        <button
+                          type="button"
+                          class="btn btn-xs btn-primary"
+                          (click)="assignInstanceToSelf(inst); $event.stopPropagation()"
+                        >
+                          Assign to Me
+                        </button>
+                      }
+                    </td>
                   </tr>
                 } @empty {
                   <tr><td colspan="7" class="text-center text-muted py-2">No active tasks yet.</td></tr>
@@ -253,6 +306,47 @@
               </tbody>
             </table>
           </div>
+
+          @if (totalCount > 0) {
+            <div class="task-pagination-footer">
+              <div class="d-flex align-items-center gap-2">
+                <span class="small text-muted">Per page:</span>
+                <select
+                  class="form-select form-select-sm"
+                  style="width: auto;"
+                  [(ngModel)]="pageSize"
+                  (change)="onPageSizeChange()"
+                >
+                  <option [ngValue]="10">10</option>
+                  <option [ngValue]="20">20</option>
+                  <option [ngValue]="50">50</option>
+                  <option [ngValue]="100">100</option>
+                </select>
+                <span class="small text-muted ms-1">
+                  Showing {{ (page - 1) * pageSize + 1 }}–{{ page * pageSize > totalCount ? totalCount : page * pageSize }} of {{ totalCount }}
+                </span>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-light border"
+                  (click)="changePage(page - 1)"
+                  [disabled]="page <= 1"
+                >
+                  <i class="bi bi-chevron-left"></i>
+                </button>
+                <span class="small fw-semibold">{{ page }} / {{ totalPages }}</span>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-light border"
+                  (click)="changePage(page + 1)"
+                  [disabled]="page >= totalPages"
+                >
+                  <i class="bi bi-chevron-right"></i>
+                </button>
+              </div>
+            </div>
+          }
         </div>
       </div>
     </div>
@@ -260,16 +354,22 @@
 
   <!-- ═══ TAB 2: CREATE TASK ═══ -->
   @if (activeTab === 'create' && canManage) {
-    <div class="card-panel">
-      <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-        <div>
-          <h5 class="fw-bold mb-0">Create New Task / Recurring Schedule</h5>
-          <small class="text-muted">Configure task details, schedule, team split, and supporting documents</small>
+    <div class="card-panel create-task-shell p-0 overflow-hidden">
+      <div class="create-hero-banner">
+        <div class="d-flex align-items-center gap-3">
+          <div class="create-hero-icon">
+            <i class="bi bi-plus-circle-dotted"></i>
+          </div>
+          <div>
+            <h5 class="fw-bold mb-0 text-white">Create New Task / Recurring Schedule</h5>
+            <small class="text-white-50">Configure task details, schedule (auto-skips weekends &amp; holidays), team split, and documents</small>
+          </div>
         </div>
-        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="switchTab('all')">
+        <button type="button" class="btn btn-light btn-sm fw-semibold" (click)="switchTab('all')">
           <i class="bi bi-arrow-left me-1"></i>Back to Tasks
         </button>
       </div>
+      <div class="p-3">
 
       <div class="row g-3">
         <!-- Left Column: Core Details + Schedule & Recurrence -->
@@ -553,6 +653,7 @@
           </div>
         </div>
       </div>
+      </div>
     </div>
   }
 
@@ -615,7 +716,12 @@
     <!-- Task Instances Table / Cards / Calendar -->
     <div class="card-panel mb-3">
       <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
-        <h6 class="fw-bold mb-0">Task Instances ({{ instances.length }})</h6>
+        <h6 class="fw-bold mb-0">
+          Task Instances ({{ totalCount }})
+          @if (totalPages > 1) {
+            <span class="small fw-normal text-muted ms-1">&bull; Page {{ page }} of {{ totalPages }}</span>
+          }
+        </h6>
         <div class="d-flex align-items-center gap-2">
           <div class="btn-group btn-group-sm" role="group">
             <button type="button" class="btn" [class.btn-primary]="viewMode === 'table'" [class.btn-outline-secondary]="viewMode !== 'table'" (click)="setViewMode('table')">
@@ -878,6 +984,47 @@
               }
             </div>
           }
+        </div>
+      }
+
+      @if (viewMode !== 'calendar' && totalCount > 0) {
+        <div class="task-pagination-footer">
+          <div class="d-flex align-items-center gap-2">
+            <span class="small text-muted">Per page:</span>
+            <select
+              class="form-select form-select-sm"
+              style="width: auto;"
+              [(ngModel)]="pageSize"
+              (change)="onPageSizeChange()"
+            >
+              <option [ngValue]="10">10</option>
+              <option [ngValue]="20">20</option>
+              <option [ngValue]="50">50</option>
+              <option [ngValue]="100">100</option>
+            </select>
+            <span class="small text-muted ms-1">
+              Showing {{ (page - 1) * pageSize + 1 }}–{{ page * pageSize > totalCount ? totalCount : page * pageSize }} of {{ totalCount }}
+            </span>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <button
+              type="button"
+              class="btn btn-sm btn-light border"
+              (click)="changePage(page - 1)"
+              [disabled]="page <= 1"
+            >
+              <i class="bi bi-chevron-left"></i>
+            </button>
+            <span class="small fw-semibold">{{ page }} / {{ totalPages }}</span>
+            <button
+              type="button"
+              class="btn btn-sm btn-light border"
+              (click)="changePage(page + 1)"
+              [disabled]="page >= totalPages"
+            >
+              <i class="bi bi-chevron-right"></i>
+            </button>
+          </div>
         </div>
       }
     </div>

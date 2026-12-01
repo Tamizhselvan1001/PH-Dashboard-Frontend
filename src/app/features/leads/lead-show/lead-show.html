@@ -97,11 +97,21 @@
       </div>
 
       <div class="col-6 col-md-2">
+        <label class="form-label filter-label">CAMPAIGN</label>
+        <select class="form-select form-select-sm" [(ngModel)]="selectedSubSource">
+          <option value="">All Campaigns</option>
+          @for (c of uniqueCampaigns; track c) {
+            <option [value]="c">{{ c }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="col-6 col-md-2">
         <label class="form-label filter-label">LEAD DATE</label>
         <input type="date" class="form-control form-control-sm" [(ngModel)]="leadDate" />
       </div>
 
-      <div class="col-md-5 d-flex gap-2">
+      <div class="col-md-3 d-flex gap-2">
         <select class="form-select form-select-sm" [(ngModel)]="selectedCallStatus" aria-label="Call status">
           <option value="">All Call Status</option>
           @for (cs of callStatusOptions; track cs) {
@@ -115,6 +125,18 @@
           }
         </select>
       </div>
+
+      @if (canAssign) {
+        <div class="col-6 col-md-3">
+          <label class="form-label filter-label">TELECALLER</label>
+          <select class="form-select form-select-sm" [(ngModel)]="selectedEmployee">
+            <option value="">All Telecallers</option>
+            @for (emp of telecallerEmployees; track emp.emp_id) {
+              <option [value]="emp.emp_id">{{ emp.emp_id }} - {{ emp.name }}</option>
+            }
+          </select>
+        </div>
+      }
 
       <div class="col-12 d-flex justify-content-end gap-2 mt-2">
         <button type="button" class="btn-ph-solid btn-sm" (click)="applyFilters()" [disabled]="loading">
@@ -130,7 +152,18 @@
   <!-- Table Card -->
   <div class="dash-card p-0 overflow-hidden">
     <div class="records-header">
-      <span class="fw-semibold small">Total Leads: <strong>{{ totalCount }}</strong></span>
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <span class="fw-semibold small">Total Leads: <strong>{{ totalCount }}</strong></span>
+        @if (selectedLeadIds.size > 0) {
+          <button
+            type="button"
+            class="btn-ph-solid btn-sm"
+            (click)="openAssignSelected()"
+          >
+            <i class="bi bi-arrow-left-right me-1"></i>Transfer Selected ({{ selectedLeadIds.size }})
+          </button>
+        }
+      </div>
       <span class="small text-muted">Page {{ page }} of {{ totalPages }}</span>
     </div>
 
@@ -151,6 +184,15 @@
         <table class="table table-hover align-middle mb-0 leads-table">
           <thead>
             <tr>
+              <th style="width: 36px;">
+                <input
+                  type="checkbox"
+                  class="form-check-input"
+                  [checked]="allVisibleSelected"
+                  (change)="toggleSelectAll($event)"
+                  aria-label="Select all leads"
+                />
+              </th>
               <th class="sortable" (click)="toggleSort('lead_id')">Lead ID</th>
               <th class="sortable" (click)="toggleSort('customer_name')">Customer</th>
               <th>Mobile</th>
@@ -166,7 +208,21 @@
           <tbody>
             @for (lead of leads; track lead.id) {
               <tr>
-                <td class="fw-semibold text-ph-primary small">{{ lead.lead_id }}</td>
+                <td>
+                  <input
+                    type="checkbox"
+                    class="form-check-input"
+                    [checked]="selectedLeadIds.has(lead.id)"
+                    (change)="toggleSelectOne(lead.id)"
+                    aria-label="Select lead"
+                  />
+                </td>
+                <td class="fw-semibold text-ph-primary small">
+                  <div>{{ lead.lead_id }}</div>
+                  @if (lead.assigned_to_name) {
+                    <small class="text-muted fw-normal">{{ lead.assigned_to_name }}</small>
+                  }
+                </td>
                 <td>
                   <div class="fw-semibold">{{ lead.customer_name }}</div>
                   @if (lead.email) {
@@ -212,11 +268,19 @@
                   </button>
                   <button
                     type="button"
-                    class="btn btn-sm btn-outline-primary"
+                    class="btn btn-sm btn-outline-primary me-1"
                     (click)="openEdit(lead)"
                     title="Edit lead"
                   >
                     <i class="bi bi-pencil"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-dark"
+                    (click)="openAssignSelected(lead.id)"
+                    title="Transfer to another telecaller"
+                  >
+                    <i class="bi bi-arrow-left-right"></i>
                   </button>
                 </td>
               </tr>
@@ -485,20 +549,20 @@
       <div class="modal-dialog-custom" (click)="$event.stopPropagation()">
         <div class="modal-header-custom">
           <h6 class="mb-0 fw-bold">
-            {{ assignMode === 'selected' ? 'Assign Selected Leads' : 'Batch Assign Unassigned Leads' }}
+            {{ assignMode === 'selected' ? 'Transfer / Assign Selected Leads' : 'Batch Assign Unassigned Leads' }}
           </h6>
           <button type="button" class="btn-close" (click)="showAssignModal = false" aria-label="Close"></button>
         </div>
         <div class="modal-body-custom">
           @if (assignMode === 'selected') {
             <p class="small text-muted mb-2">
-              Assigning <strong>{{ selectedLeadIds.size }}</strong> selected lead(s).
+              Transferring <strong>{{ selectedLeadIds.size }}</strong> selected lead(s) to another telecaller.
             </p>
             <div class="mb-3">
-              <label class="form-label small fw-semibold">Telecaller / Employee *</label>
+              <label class="form-label small fw-semibold">Target Telecaller *</label>
               <select class="form-select form-select-sm" [(ngModel)]="assignEmpId">
-                <option value="">Select Employee...</option>
-                @for (emp of employees; track emp.emp_id) {
+                <option value="">Select Telecaller...</option>
+                @for (emp of telecallerEmployees; track emp.emp_id) {
                   <option [value]="emp.emp_id">{{ emp.emp_id }} - {{ emp.name }}</option>
                 }
               </select>

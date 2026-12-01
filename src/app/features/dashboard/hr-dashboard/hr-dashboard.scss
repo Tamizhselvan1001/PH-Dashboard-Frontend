@@ -841,3 +841,61 @@
   border-top: 1px solid #f1f5f9;
 }
 
+@media (max-width: 768px) {
+  .hero-command-card {
+    padding: 1.25rem 1rem;
+  }
+
+  .hero-content {
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .hero-identity {
+    gap: 0.9rem;
+  }
+
+  .hero-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+
+    .avatar-letter {
+      font-size: 1.55rem;
+    }
+  }
+
+  .hero-title {
+    font-size: 1.35rem;
+  }
+
+  .hero-meta-strip {
+    gap: 0.4rem 0.65rem;
+    font-size: 0.78rem;
+  }
+
+  .hero-biometric-console {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.85rem;
+    padding: 0.85rem 1rem;
+  }
+
+  .console-timer-display {
+    text-align: left;
+
+    .timer-value {
+      font-size: 1.45rem;
+    }
+  }
+
+  .console-actions {
+    flex-wrap: wrap;
+  }
+
+  .btn-hero-action {
+    padding: 0.6rem 1.1rem;
+    font-size: 0.84rem;
+  }
+}
+

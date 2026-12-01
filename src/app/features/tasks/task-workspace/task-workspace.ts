@@ -33,6 +33,11 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
   currentEmpId = '';
   currentEmployeeDepartment = '';
   loading = false;
+  page = 1;
+  pageSize = 20;
+  totalCount = 0;
+  totalPages = 1;
+  private currentInstancesScope = 'all';
   bannerMessage = '';
   bannerError = '';
 
@@ -432,6 +437,7 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
     this.tasksDropdownOpen = false;
     this.clearMessages();
     this.selectedAssignment = null;
+    this.page = 1;
 
     if (tab === 'dashboard' || tab === 'reports') {
       this.loadDashboardReport();
@@ -501,12 +507,15 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
   }
 
   loadInstances(scope: string): void {
+    this.currentInstancesScope = scope;
     this.activeInstancesSub?.unsubscribe();
     this.loading = true;
     this.cdr.markForCheck();
     this.activeInstancesSub = this.taskService
       .getInstances({
         scope,
+        page: this.page,
+        page_size: this.viewMode === 'calendar' ? 100 : this.pageSize,
         search: this.filterSearch,
         status: this.filterStatus,
         priority: this.filterPriority,
@@ -518,7 +527,17 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
       })
       .subscribe({
         next: (res) => {
-          this.instances = res || [];
+          if (Array.isArray(res)) {
+            this.instances = res;
+            this.totalCount = res.length;
+            this.totalPages = 1;
+            this.page = 1;
+          } else {
+            this.instances = res?.results || [];
+            this.totalCount = res?.count ?? this.instances.length;
+            this.totalPages = res?.total_pages ?? 1;
+            this.page = res?.page ?? 1;
+          }
           if (this.viewMode === 'calendar') {
             this.buildCalendarGrid();
           }
@@ -532,7 +551,19 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
       });
   }
 
+  changePage(nextPage: number): void {
+    if (nextPage < 1 || nextPage > this.totalPages || nextPage === this.page) return;
+    this.page = nextPage;
+    this.loadInstances(this.currentInstancesScope);
+  }
+
+  onPageSizeChange(): void {
+    this.page = 1;
+    this.loadInstances(this.currentInstancesScope);
+  }
+
   applyCurrentFilters(): void {
+    this.page = 1;
     if (this.activeTab === 'dashboard' || this.activeTab === 'reports') {
       this.loadDashboardReport();
     } else if (this.activeTab === 'requests') {

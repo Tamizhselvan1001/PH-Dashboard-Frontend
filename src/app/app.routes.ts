@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { AuthGuard } from './services/auth.guard';
+import { DesktopOnlyGuard } from './services/desktop-only.guard';
 
 export const routes: Routes = [
   // Default → redirect to login
@@ -7,6 +8,12 @@ export const routes: Routes = [
     path: '',
     redirectTo: 'login',
     pathMatch: 'full',
+  },
+  // Desktop-only warning page
+  {
+    path: 'desktop-only',
+    loadComponent: () =>
+      import('./features/desktop-only/desktop-only').then((m) => m.DesktopOnlyComponent),
   },
   // Login (public)
   {
@@ -31,6 +38,7 @@ export const routes: Routes = [
       },
       {
         path: 'hr-dashboard',
+        canActivate: [DesktopOnlyGuard],
         loadComponent: () =>
           import('./features/dashboard/hr-dashboard/hr-dashboard').then(
             (m) => m.HrDashboardComponent
@@ -45,6 +53,7 @@ export const routes: Routes = [
       },
       {
         path: 'hr-checkinout',
+        canActivate: [DesktopOnlyGuard],
         loadComponent: () =>
           import('./features/dashboard/hr-checkinout/hr-checkinout').then(
             (m) => m.HrCheckinoutComponent

@@ -41,7 +41,9 @@ export class LeadShowComponent implements OnInit {
 
   leads: any[] = [];
   employees: any[] = [];
+  telecallerEmployees: any[] = [];
   uniqueSources: string[] = [];
+  uniqueCampaigns: string[] = [];
 
   selectedLeadIds = new Set<number>();
 
@@ -117,12 +119,12 @@ export class LeadShowComponent implements OnInit {
 
   private buildFilterParams(): any {
     const p: any = {
-      my_leads: 'true',
       tab: this.activeTab,
       page: this.page,
       page_size: this.pageSize,
       sort_by: this.sortBy,
     };
+    if (!this.canAssign) p.my_leads = 'true';
     if (this.search.trim()) p.search = this.search.trim();
     if (this.selectedSource) p.source = this.selectedSource;
     if (this.selectedSubSource.trim()) p.sub_source = this.selectedSubSource.trim();
@@ -146,10 +148,27 @@ export class LeadShowComponent implements OnInit {
     }).subscribe({
       next: ({ leads, sources, employees, requests }) => {
         this.applyLeadsRes(leads);
-        this.uniqueSources = Array.from(new Set((sources || []).map((s: any) => s.name)));
+        const srcList = Array.isArray(sources) ? sources : [];
+        this.uniqueSources = Array.from(new Set(srcList.map((s: any) => s.name).filter(Boolean)));
+        this.uniqueCampaigns = Array.from(
+          new Set(srcList.map((s: any) => String(s.sub_source || '').trim()).filter(Boolean))
+        ).sort();
         this.employees = Array.isArray(employees)
           ? employees
           : employees?.results || employees?.data || [];
+        const telecallers = this.employees.filter((emp: any) => {
+          const roles: string[] = Array.isArray(emp?.roles)
+            ? emp.roles.map((r: any) => String(r?.name || r || '').trim().toLowerCase())
+            : [];
+          const dept = String(emp?.department || '').trim().toLowerCase();
+          const desig = String(emp?.designation || '').trim().toLowerCase();
+          return (
+            roles.some((r) => r.includes('telecall')) ||
+            dept.includes('telecall') ||
+            desig.includes('telecall')
+          );
+        });
+        this.telecallerEmployees = telecallers.length ? telecallers : this.employees;
         this.myRequests = Array.isArray(requests) ? requests : [];
         this.loading = false;
         this.cdr.markForCheck();

@@ -264,11 +264,24 @@
   margin: 0 auto;
 }
 
+@media (max-width: 768px) {
+  .breadcrumb-category,
+  .breadcrumb-sep {
+    display: none;
+  }
+  .header-breadcrumbs {
+    padding: 0.25rem 0.65rem;
+  }
+}
+
 @media (max-width: 576px) {
+  .topbar {
+    padding: 0 0.6rem;
+  }
   .topbar-title {
-    font-size: 0.95rem;
+    font-size: 0.85rem;
   }
   .shell-content {
-    padding: 1rem 0.75rem 1.5rem;
+    padding: 0.85rem 0.65rem 1.5rem;
   }
 }

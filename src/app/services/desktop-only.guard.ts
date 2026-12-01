@@ -24,14 +24,22 @@ export class DesktopOnlyGuard implements CanActivate {
   }
 
   private isDesktop(): boolean {
-    return window.innerWidth >= this.MIN_DESKTOP_WIDTH;
+    const isMobileUa = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+      navigator.userAgent || ''
+    );
+    return !isMobileUa && window.innerWidth >= this.MIN_DESKTOP_WIDTH;
+  }
+
+  private isGuardedAttendanceRoute(): boolean {
+    const url = this.router.url || '';
+    return url.includes('/dashboard/hr-dashboard') || url.includes('/dashboard/hr-checkinout');
   }
 
   /** ✅ Auto re-check on resize & orientation */
   private listenResize() {
     this.ngZone.runOutsideAngular(() => {
       window.addEventListener('resize', () => {
-        if (!this.isDesktop()) {
+        if (!this.isDesktop() && this.isGuardedAttendanceRoute()) {
           this.ngZone.run(() => {
             this.router.navigate(['/desktop-only']);
           });
@@ -39,7 +47,7 @@ export class DesktopOnlyGuard implements CanActivate {
       });
 
       window.addEventListener('orientationchange', () => {
-        if (!this.isDesktop()) {
+        if (!this.isDesktop() && this.isGuardedAttendanceRoute()) {
           this.ngZone.run(() => {
             this.router.navigate(['/desktop-only']);
           });
