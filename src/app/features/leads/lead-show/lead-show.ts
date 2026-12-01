@@ -73,6 +73,7 @@ export class LeadShowComponent implements OnInit {
 
   // Assign / Batch Assign Modal
   showAssignModal = false;
+  canAssign = false;
   assignMode: 'selected' | 'batch' = 'selected';
   assignEmpId = '';
   assignNotes = '';
@@ -96,7 +97,19 @@ export class LeadShowComponent implements OnInit {
     private leadsService: LeadsService,
     private adminService: HrAdminService,
     private cdr: ChangeDetectorRef
-  ) {}
+  ) {
+    try {
+      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      const roles: string[] = (user?.roles || []).map((r: any) =>
+        String(r?.name || r?.code || r || '').trim().toLowerCase()
+      );
+      this.canAssign =
+        !!user?.is_staff ||
+        roles.some((r) => ['management', 'admin', 'team lead', 'team_lead'].includes(r));
+    } catch {
+      this.canAssign = false;
+    }
+  }
 
   ngOnInit(): void {
     this.loadInitial();
@@ -241,11 +254,17 @@ export class LeadShowComponent implements OnInit {
   openEdit(lead: any): void {
     this.editLead = lead;
     this.editForm = {
-      customer_name: lead.customer_name,
+      customer_name: lead.customer_name || '',
+      mobile_number: lead.mobile_number || '',
       email: lead.email || '',
+      source_name: lead.source_name || '',
+      sub_source: lead.sub_source || '',
+      lead_date: lead.lead_date || '',
+      special_date: lead.special_date || '',
       call_status: lead.call_status,
       conversion_status: lead.conversion_status,
       follow_up_date: lead.follow_up_date || '',
+      assigned_to: lead.assigned_to || '',
       comments: lead.comments || '',
     };
     this.cdr.markForCheck();
@@ -258,11 +277,24 @@ export class LeadShowComponent implements OnInit {
     this.successMsg = '';
     this.cdr.markForCheck();
 
-    const payload = {
-      ...this.editForm,
+    const sourceName = String(this.editForm.source_name || '').trim();
+    const payload: any = {
+      customer_name: String(this.editForm.customer_name || '').trim(),
+      mobile_number: String(this.editForm.mobile_number || '').trim(),
       email: this.editForm.email?.trim() || null,
+      source_name: sourceName,
+      source_input: sourceName,
+      sub_source: String(this.editForm.sub_source || '').trim(),
+      lead_date: this.editForm.lead_date || this.editLead.lead_date,
+      special_date: this.editForm.special_date || null,
+      call_status: this.editForm.call_status,
+      conversion_status: this.editForm.conversion_status,
       follow_up_date: this.editForm.follow_up_date || null,
+      comments: this.editForm.comments || '',
     };
+    if (this.canAssign) {
+      payload.assigned_to = this.editForm.assigned_to ? Number(this.editForm.assigned_to) : null;
+    }
 
     this.leadsService.updateLead(this.editLead.id, payload).subscribe({
       next: (res) => {
@@ -274,7 +306,16 @@ export class LeadShowComponent implements OnInit {
       },
       error: (err) => {
         this.saving = false;
-        this.errorMsg = err?.error?.detail || 'Failed to update lead.';
+        const body = err?.error;
+        if (body?.detail) {
+          this.errorMsg = body.detail;
+        } else if (body && typeof body === 'object') {
+          const firstKey = Object.keys(body)[0];
+          const firstVal = body[firstKey];
+          this.errorMsg = Array.isArray(firstVal) ? String(firstVal[0]) : String(firstVal);
+        } else {
+          this.errorMsg = 'Failed to update lead.';
+        }
         this.cdr.markForCheck();
       },
     });

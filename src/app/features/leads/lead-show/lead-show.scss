@@ -210,3 +210,72 @@
   background: #f8f9fc;
   border-top: 1px solid var(--ph-border-color);
 }
+
+.lead-view-dialog {
+  max-width: 640px;
+}
+
+.lead-view-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.15rem 1.25rem;
+  background: linear-gradient(135deg, #4b0d52 0%, #7a1c85 100%);
+  color: #fff;
+}
+
+.lead-avatar-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.lead-id-badge {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+
+.lead-info-tile {
+  background: #f8f9fc;
+  border: 1px solid var(--ph-border-color);
+  border-radius: var(--ph-radius-sm, 8px);
+  padding: 0.65rem 0.8rem;
+  height: 100%;
+}
+
+.lead-tile-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-bottom: 0.2rem;
+}
+
+.lead-tile-value {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.lead-comments-box {
+  background: #fdfaff;
+  border: 1px dashed #d8b4fe;
+  border-radius: var(--ph-radius-sm, 8px);
+  padding: 0.75rem 0.9rem;
+}

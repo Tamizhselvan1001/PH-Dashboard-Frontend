@@ -130,9 +130,21 @@ export class LeadUploadComponent implements OnInit {
       next: ({ unassigned, employees, requests }) => {
         this.unassignedLeads = unassigned?.results || [];
         this.unassignedTotal = unassigned?.count ?? this.unassignedLeads.length;
-        this.employees = Array.isArray(employees)
+        const allEmployees: any[] = Array.isArray(employees)
           ? employees
           : employees?.results || employees?.data || [];
+        this.employees = allEmployees.filter((emp: any) => {
+          const roles: string[] = Array.isArray(emp?.roles)
+            ? emp.roles.map((r: any) => String(r?.name || r || '').trim().toLowerCase())
+            : [];
+          const dept = String(emp?.department || '').trim().toLowerCase();
+          const desig = String(emp?.designation || '').trim().toLowerCase();
+          return (
+            roles.some((r) => r.includes('telecall')) ||
+            dept.includes('telecall') ||
+            desig.includes('telecall')
+          );
+        });
         this.pendingRequests = Array.isArray(requests) ? requests : [];
         this.loadingUnassigned = false;
         this.cdr.markForCheck();

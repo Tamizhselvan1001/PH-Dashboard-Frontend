@@ -520,6 +520,8 @@
                   />
                   <span class="form-check-label">{{ emp.emp_id }} - {{ emp.name }}</span>
                 </label>
+              } @empty {
+                <p class="small text-muted mb-0">No telecaller employees found.</p>
               }
             </div>
           </div>
