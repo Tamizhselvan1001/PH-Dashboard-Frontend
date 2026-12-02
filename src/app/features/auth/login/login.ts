@@ -38,7 +38,7 @@ export class LoginComponent {
     }
 
     this.loading = true;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     this.auth.login(this.empId.trim(), this.password).subscribe({
       next: (res: any) => {
@@ -48,8 +48,9 @@ export class LoginComponent {
         localStorage.setItem('user', JSON.stringify(res));
         localStorage.setItem('emp_id', res.emp_id ?? this.empId);
         localStorage.setItem('roles', JSON.stringify(res.roles ?? []));
+        this.auth.setSessionExpiry();
         this.auth.setProfilePictureUrl(res.profile_picture_url || null);
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
         this.router.navigate(['/dashboard']);
       },
       error: (err: any) => {
@@ -58,7 +59,7 @@ export class LoginComponent {
           ?? err?.error?.detail
           ?? 'Invalid Employee ID or Password. Please try again.';
         this.errorMsg = detail;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }

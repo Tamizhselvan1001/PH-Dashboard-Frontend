@@ -44,7 +44,7 @@ export class HrMonitoringComponent implements OnInit {
   loadMonitoring(): void {
     this.loading = true;
     this.errorMsg = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     const params: any = { date: this.selectedDate };
     if (this.loginStatus) params.login_status = this.loginStatus;
@@ -55,12 +55,12 @@ export class HrMonitoringComponent implements OnInit {
         this.monitoringData = res;
         this.employeesList = res?.data || [];
         this.loading = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.loading = false;
         this.errorMsg = err?.error?.detail || 'Failed to load daily monitoring data.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -68,7 +68,7 @@ export class HrMonitoringComponent implements OnInit {
   exportCsv(): void {
     this.exporting = true;
     this.errorMsg = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     let httpParams = new HttpParams()
       .set('date', this.selectedDate)
@@ -92,12 +92,12 @@ export class HrMonitoringComponent implements OnInit {
           a.download = `hr_daily_monitor_${this.selectedDate}.csv`;
           a.click();
           URL.revokeObjectURL(url);
-          this.cdr.markForCheck();
+          this.cdr.detectChanges();
         },
         error: () => {
           this.exporting = false;
           this.errorMsg = 'Failed to export observation log.';
-          this.cdr.markForCheck();
+          this.cdr.detectChanges();
         },
       });
   }
@@ -114,7 +114,7 @@ export class HrMonitoringComponent implements OnInit {
 
   markAvatarBroken(key: string): void {
     this.brokenAvatars.add(key);
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 
   getInitial(name: string): string {

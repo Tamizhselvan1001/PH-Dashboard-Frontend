@@ -31,15 +31,6 @@
   </header>
 
   <!-- Alerts -->
-  @if (bannerMessage) {
-    <div class="alert alert-success alert-dismissible fade show d-flex align-items-center mb-4 shadow-sm" role="alert">
-      <i class="bi bi-check-circle-fill fs-5 me-2 flex-shrink-0 text-success"></i>
-      <div class="flex-grow-1">
-        <span class="fw-semibold">Success:</span> {{ bannerMessage }}
-      </div>
-      <button type="button" class="btn-close ms-auto" (click)="bannerMessage = ''" aria-label="Close"></button>
-    </div>
-  }
   @if (bannerError && !showModal) {
     <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center mb-4 shadow-sm" role="alert">
       <i class="bi bi-exclamation-triangle-fill fs-5 me-2 flex-shrink-0"></i>
@@ -259,8 +250,7 @@
               <th scope="col" class="th-office">OFFICE BASE</th>
               <th scope="col" class="th-managers">REPORTING MANAGERS</th>
               <th scope="col" class="th-wfh text-center">WFH ACCESS</th>
-              <th scope="col" class="th-state text-center">ACCOUNT STATUS</th>
-              <th scope="col" class="th-docs text-center">VAULT</th>
+              <th scope="col" class="th-state text-center">STATUS</th>
               <th scope="col" class="th-action text-end">ACTIONS</th>
             </tr>
           </thead>
@@ -357,25 +347,29 @@
                   </span>
                 </td>
 
-                <!-- Document Vault -->
-                <td class="td-docs text-center">
-                  <span class="capsule-pill pill-vault" title="Total verified documents">
-                    <i class="bi bi-folder2-open me-1"></i>
-                    <span>{{ e.documents?.length || 0 }}</span>
-                  </span>
-                </td>
-
                 <!-- Action -->
                 <td class="td-action text-end">
-                  <button
-                    type="button"
-                    class="btn-edit-action"
-                    (click)="openEditModal(e)"
-                    title="Inspect & Edit Dossier"
-                  >
-                    <i class="bi bi-pencil-square me-1"></i>
-                    <span>Edit</span>
-                  </button>
+                  <div class="d-inline-flex align-items-center gap-2">
+                    <button
+                      type="button"
+                      class="btn-view-action"
+                      (click)="openViewModal(e)"
+                      title="View Full Profile"
+                      aria-label="View employee profile"
+                    >
+                      <i class="bi bi-eye"></i>
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-edit-action"
+                      style="padding: 0.35rem 0.65rem; font-size: 0.85rem;"
+                      (click)="openEditModal(e)"
+                      title="Inspect & Edit Dossier"
+                      aria-label="Edit employee profile"
+                    >
+                      <i class="bi bi-pencil-square"></i>
+                    </button>
+                  </div>
                 </td>
               </tr>
             }
@@ -746,6 +740,269 @@
                 <span>{{ editingEmployeeId ? 'Update Employee' : 'Create Employee Profile' }}</span>
               }
             </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- View Employee Full Dossier Modal -->
+  @if (showViewModal && viewingEmployee) {
+    <div class="modal-backdrop-custom animate-fade-in" (click)="closeViewModal()">
+      <div class="modal-card-custom modal-view-wide" (click)="$event.stopPropagation()">
+        <!-- Modal Top Bar -->
+        <div class="modal-top-bar">
+          <div class="d-flex align-items-center gap-3">
+            <div class="view-avatar-wrap">
+              @if (viewingEmployee.profile_picture_url && !brokenAvatars.has(viewingEmployee.emp_id)) {
+                <img
+                  [src]="viewingEmployee.profile_picture_url"
+                  [alt]="viewingEmployee.name"
+                  class="view-avatar-img"
+                  (error)="brokenAvatars.add(viewingEmployee.emp_id)"
+                />
+              } @else {
+                <span>{{ initials(viewingEmployee.name) }}</span>
+              }
+            </div>
+            <div>
+              <h5 class="fw-bold mb-0 d-flex align-items-center gap-2 flex-wrap text-white">
+                <span class="text-white">{{ viewingEmployee.name }}</span>
+                <span class="capsule-pill" style="background:#f3e8ff;color:#6b21a8;">{{ viewingEmployee.emp_id }}</span>
+                @if (viewingEmployee.department) {
+                  <span class="capsule-pill" style="background:#e0f2fe;color:#0369a1;">{{ viewingEmployee.department }}</span>
+                }
+                <span
+                  class="status-dot-capsule"
+                  [class.status-active]="viewingEmployee.is_active"
+                  [class.status-inactive]="!viewingEmployee.is_active"
+                >
+                  <span class="dot-indicator"></span>
+                  <span>{{ viewingEmployee.is_active ? 'Active' : 'Inactive' }}</span>
+                </span>
+              </h5>
+              <div class="modal-sub-meta">
+                <span>{{ viewingEmployee.designation || 'Staff Member' }}</span>
+              </div>
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <button
+              type="button"
+              class="btn-edit-action"
+              (click)="switchToEditFromView()"
+              title="Edit Employee"
+            >
+              <i class="bi bi-pencil-square me-1"></i>
+              <span>Edit</span>
+            </button>
+            <button type="button" class="btn-close-modal" (click)="closeViewModal()" aria-label="Close dialog">
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Modal Body -->
+        <div class="modal-body-pad d-flex flex-column gap-3">
+          <!-- Corporate & Assignment Summary -->
+          <div class="view-section-card">
+            <div class="view-section-title">
+              <i class="bi bi-building me-2 text-primary"></i>Corporate &amp; Access Overview
+            </div>
+            <div class="row g-3">
+              <div class="col-md-4">
+                <div class="view-field-label">Base Office</div>
+                <div class="view-field-value">{{ viewingEmployee.office_name || '—' }}</div>
+              </div>
+              <div class="col-md-4">
+                <div class="view-field-label">Onboarding Date</div>
+                <div class="view-field-value">{{ viewingEmployee.join_date || '—' }}</div>
+              </div>
+              <div class="col-md-4">
+                <div class="view-field-label">Hybrid WFH Access</div>
+                <div class="view-field-value">
+                  <span
+                    class="capsule-pill"
+                    [class.pill-eligible]="viewingEmployee.wfh_eligible"
+                    [class.pill-ineligible]="!viewingEmployee.wfh_eligible"
+                  >
+                    {{ viewingEmployee.wfh_eligible ? 'Authorized' : 'On-Site Only' }}
+                  </span>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="view-field-label">Assigned Security Roles</div>
+                <div class="view-field-value d-flex flex-wrap gap-1 mt-1">
+                  @if (viewingEmployee.roles?.length) {
+                    @for (r of viewingEmployee.roles; track r.id) {
+                      <span class="capsule-pill" style="background:#f3e8ff;color:#6b21a8;">{{ r.name }}</span>
+                    }
+                  } @else {
+                    <span>—</span>
+                  }
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="view-field-label">Reporting Chain</div>
+                <div class="view-field-value d-flex flex-wrap gap-1 mt-1">
+                  @if (viewingEmployee.manager_names?.length) {
+                    @for (m of viewingEmployee.manager_names; track m.id) {
+                      <span class="capsule-pill pill-manager">
+                        <i class="bi bi-person-check me-1"></i>{{ m.name }}
+                      </span>
+                    }
+                  } @else {
+                    <span>Independent / Direct</span>
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Official Contact & Account Telemetry -->
+          <div class="view-section-card">
+            <div class="view-section-title">
+              <i class="bi bi-person-lines-fill me-2 text-info"></i>Official Contact &amp; Account Telemetry
+            </div>
+            <div class="row g-3">
+              <div class="col-md-4">
+                <div class="view-field-label">Full Display Name</div>
+                <div class="view-field-value">{{ viewingEmployee.name || '—' }}</div>
+              </div>
+              <div class="col-md-4">
+                <div class="view-field-label">Contact Mobile Phone</div>
+                <div class="view-field-value">{{ viewingEmployee.phone || viewingEmployee.user_phone || '—' }}</div>
+              </div>
+              <div class="col-md-4">
+                <div class="view-field-label">Corporate Email Address</div>
+                <div class="view-field-value">{{ viewingEmployee.user_email || '—' }}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Personal Information -->
+          <div class="view-section-card">
+            <div class="view-section-title">
+              <i class="bi bi-person-vcard me-2 text-primary"></i>Personal Information
+            </div>
+            <div class="row g-3">
+              <div class="col-md-4">
+                <div class="view-field-label">Date of Birth</div>
+                <div class="view-field-value">{{ viewingEmployee.date_of_birth || '—' }}</div>
+              </div>
+              <div class="col-md-4">
+                <div class="view-field-label">Gender</div>
+                <div class="view-field-value">{{ viewingEmployee.gender || '—' }}</div>
+              </div>
+              <div class="col-md-4">
+                <div class="view-field-label">Blood Group</div>
+                <div class="view-field-value">{{ viewingEmployee.blood_group || '—' }}</div>
+              </div>
+              <div class="col-md-4">
+                <div class="view-field-label">Marital Status</div>
+                <div class="view-field-value">{{ viewingEmployee.marital_status || '—' }}</div>
+              </div>
+              <div class="col-md-4">
+                <div class="view-field-label">Personal Email</div>
+                <div class="view-field-value">{{ viewingEmployee.personal_email || '—' }}</div>
+              </div>
+              <div class="col-md-4">
+                <div class="view-field-label">Personal Mobile Number</div>
+                <div class="view-field-value">{{ viewingEmployee.personal_mobile_number || '—' }}</div>
+              </div>
+              <div class="col-md-6">
+                <div class="view-field-label">Current Address</div>
+                <div class="view-field-value">{{ viewingEmployee.current_address || '—' }}</div>
+              </div>
+              <div class="col-md-6">
+                <div class="view-field-label">Permanent Address</div>
+                <div class="view-field-value">{{ viewingEmployee.permanent_address || '—' }}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Emergency Contact -->
+          <div class="view-section-card">
+            <div class="view-section-title">
+              <i class="bi bi-heart-pulse-fill me-2 text-danger"></i>Emergency Contact
+            </div>
+            <div class="row g-3">
+              <div class="col-md-4">
+                <div class="view-field-label">Emergency Contact Name</div>
+                <div class="view-field-value">{{ viewingEmployee.emergency_contact_name || '—' }}</div>
+              </div>
+              <div class="col-md-4">
+                <div class="view-field-label">Relationship</div>
+                <div class="view-field-value">{{ viewingEmployee.emergency_contact_relationship || '—' }}</div>
+              </div>
+              <div class="col-md-4">
+                <div class="view-field-label">Emergency Contact Number</div>
+                <div class="view-field-value">{{ viewingEmployee.emergency_contact_number || '—' }}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Verified Document Vault -->
+          <div class="view-section-card">
+            <div class="view-section-title d-flex justify-content-between align-items-center">
+              <span><i class="bi bi-folder2-open me-2 text-primary"></i>Verified Document Vault</span>
+              <span class="capsule-pill pill-vault">{{ viewingEmployee.documents?.length || 0 }} Verified Documents</span>
+            </div>
+            @if (viewingEmployee.documents?.length) {
+              <div class="d-flex flex-column gap-2">
+                @for (doc of viewingEmployee.documents; track doc.id) {
+                  <a
+                    [href]="doc.file_url || doc.file"
+                    target="_blank"
+                    rel="noopener"
+                    class="view-doc-link"
+                  >
+                    <div class="d-flex align-items-center gap-2 min-w-0">
+                      <i class="bi bi-file-earmark-pdf-fill text-danger fs-5"></i>
+                      <div class="min-w-0">
+                        <div class="fw-semibold text-truncate">{{ doc.file_name || 'Document Record' }}</div>
+                        <div class="x-small text-muted">Verified Electronic Copy</div>
+                      </div>
+                    </div>
+                    <i class="bi bi-box-arrow-up-right text-muted"></i>
+                  </a>
+                }
+              </div>
+            } @else {
+              <div class="text-muted small">No uploaded compliance documents in vault.</div>
+            }
+          </div>
+
+          <!-- Statutory Leave Capital -->
+          <div class="view-section-card">
+            <div class="view-section-title d-flex justify-content-between align-items-center flex-wrap gap-2">
+              <span><i class="bi bi-calendar2-check me-2 text-success"></i>Statutory Leave Capital</span>
+              <span class="x-small text-muted fw-normal">
+                Total Earned: <strong>{{ viewingEmployee.leave_summary?.total?.earned ?? viewingEmployee.total_leaves ?? 12 }}</strong>
+                &bull;
+                Total Used: <strong>{{ viewingEmployee.leave_summary?.total?.used ?? ((viewingEmployee.cl_used ?? 0) + (viewingEmployee.sl_used ?? 0)) }}</strong>
+              </span>
+            </div>
+            <div class="row g-2 text-center">
+              <div class="col-4">
+                <div class="view-leave-box">
+                  <div class="view-leave-num text-success">{{ viewingEmployee.leave_summary?.total?.available ?? viewingEmployee.total_leaves ?? 0 }}</div>
+                  <div class="view-leave-label">AVAILABLE</div>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="view-leave-box">
+                  <div class="view-leave-num text-purple">{{ viewingEmployee.leave_summary?.casual_leave?.available ?? 0 }}</div>
+                  <div class="view-leave-label">CL AVAIL (USED {{ viewingEmployee.leave_summary?.casual_leave?.used ?? viewingEmployee.cl_used ?? 0 }})</div>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="view-leave-box">
+                  <div class="view-leave-num text-warning">{{ viewingEmployee.leave_summary?.sick_leave?.available ?? 0 }}</div>
+                  <div class="view-leave-label">SL AVAIL (USED {{ viewingEmployee.leave_summary?.sick_leave?.used ?? viewingEmployee.sl_used ?? 0 }})</div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>

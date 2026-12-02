@@ -4,6 +4,7 @@ import { NavigationEnd, Router, RouterModule, RouterOutlet } from '@angular/rout
 import { Subscription } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../../../services/auth.service';
+import { ToastService } from '../../../services/toast.service';
 
 @Component({
   selector: 'app-dashboard-layout',
@@ -24,6 +25,8 @@ export class DashboardLayoutComponent implements OnInit, OnDestroy {
   private userRoles: string[] = [];
   private isPrivilegedUser = false;
   private subs = new Subscription();
+  private dailyLogoutTimer: any = null;
+  private scheduledLogoutAt = 0;
 
   private routeMetaMap: Record<string, { title: string; category: string }> = {
     'hr-dashboard': { title: 'Excellence Center', category: 'Dashboard' },
@@ -48,7 +51,8 @@ export class DashboardLayoutComponent implements OnInit, OnDestroy {
   constructor(
     private auth: AuthService,
     private router: Router,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    public toastService: ToastService
   ) {
     try {
       const user = JSON.parse(localStorage.getItem('user') || '{}');
@@ -87,13 +91,51 @@ export class DashboardLayoutComponent implements OnInit, OnDestroy {
       this.auth.profilePictureUrl$.subscribe((url) => {
         this.profilePictureUrl = url;
         this.avatarBroken = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       })
     );
+    this.scheduleDailyLogout();
   }
 
   ngOnDestroy(): void {
     this.subs.unsubscribe();
+    if (this.dailyLogoutTimer) {
+      clearTimeout(this.dailyLogoutTimer);
+      this.dailyLogoutTimer = null;
+    }
+  }
+
+  @HostListener('window:focus')
+  onWindowFocus(): void {
+    if (this.scheduledLogoutAt && Date.now() >= this.scheduledLogoutAt) {
+      this.forceDailyLogout();
+    }
+  }
+
+  private scheduleDailyLogout(): void {
+    if (this.dailyLogoutTimer) {
+      clearTimeout(this.dailyLogoutTimer);
+    }
+    const now = new Date();
+    const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 58, 0, 0);
+    if (now.getTime() >= target.getTime()) {
+      target.setDate(target.getDate() + 1);
+    }
+    this.scheduledLogoutAt = target.getTime();
+    const delayMs = Math.max(1000, this.scheduledLogoutAt - now.getTime());
+    this.dailyLogoutTimer = setTimeout(() => this.forceDailyLogout(), delayMs);
+  }
+
+  private forceDailyLogout(): void {
+    if (this.dailyLogoutTimer) {
+      clearTimeout(this.dailyLogoutTimer);
+      this.dailyLogoutTimer = null;
+    }
+    this.scheduledLogoutAt = 0;
+    this.toastService.error('Daily session ended at 11:58 PM. Please log in again.');
+    this.auth.logout().subscribe({ next: () => {}, error: () => {} });
+    this.auth.clearLocalSession();
+    this.router.navigate(['/login']);
   }
 
   @HostListener('document:click', ['$event'])
@@ -102,7 +144,7 @@ export class DashboardLayoutComponent implements OnInit, OnDestroy {
     const target = event.target as HTMLElement | null;
     if (target && !target.closest('.user-menu-wrap')) {
       this.userMenuOpen = false;
-      this.cdr.markForCheck();
+      this.cdr.detectChanges();
     }
   }
 
@@ -111,7 +153,7 @@ export class DashboardLayoutComponent implements OnInit, OnDestroy {
     if (this.userMenuOpen || this.sidebarOpen) {
       this.userMenuOpen = false;
       this.sidebarOpen = false;
-      this.cdr.markForCheck();
+      this.cdr.detectChanges();
     }
   }
 

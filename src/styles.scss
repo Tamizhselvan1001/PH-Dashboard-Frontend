@@ -78,6 +78,8 @@ html,
 body {
   height: 100%;
   margin: 0;
+  max-width: 100%;
+  overflow-x: hidden;
   background-color: var(--ph-bg-body);
   color: var(--ph-text-primary);
   font-family: var(--ph-font-body);
@@ -288,5 +290,30 @@ a {
     &:hover {
       background: #fee2e2;
     }
+  }
+}
+
+// ── Global Mobile Responsiveness Across All Pages ──
+.table-responsive {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 767.98px) {
+  .dash-card,
+  .profile-surface,
+  .card {
+    max-width: 100%;
+  }
+
+  .modal-backdrop-custom {
+    padding: 0.65rem;
+  }
+
+  .modal-card-custom {
+    max-width: 100% !important;
+    max-height: 92vh;
+    border-radius: 12px;
   }
 }

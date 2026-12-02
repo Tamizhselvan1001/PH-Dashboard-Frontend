@@ -91,7 +91,7 @@ export class CallHistoryComponent implements OnInit {
   loadInitial(): void {
     this.loading = true;
     this.errorMsg = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     forkJoin({
       calls: this.leadsService.getCallHistory(this.buildParams()),
@@ -105,12 +105,12 @@ export class CallHistoryComponent implements OnInit {
           ? employees
           : employees?.results || employees?.data || [];
         this.loading = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.loading = false;
         this.errorMsg = err?.error?.detail || 'Failed to load call history.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -118,18 +118,18 @@ export class CallHistoryComponent implements OnInit {
   loadCalls(): void {
     this.loading = true;
     this.errorMsg = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     this.leadsService.getCallHistory(this.buildParams()).subscribe({
       next: (res) => {
         this.applyCallsRes(res);
         this.loading = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.loading = false;
         this.errorMsg = err?.error?.detail || 'Failed to load call history.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -171,13 +171,13 @@ export class CallHistoryComponent implements OnInit {
     this.newFollowUpDate = '';
     this.newCallComments = '';
     this.showAddModal = true;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 
   submitCall(): void {
     if (!this.newCallLeadId || !this.newCallStatus) {
       this.errorMsg = 'Please select a Lead and Call Status.';
-      this.cdr.markForCheck();
+      this.cdr.detectChanges();
       return;
     }
 
@@ -191,21 +191,21 @@ export class CallHistoryComponent implements OnInit {
     this.saving = true;
     this.errorMsg = '';
     this.successMsg = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     this.leadsService.addCallRecord(payload).subscribe({
       next: (res) => {
         this.saving = false;
         this.showAddModal = false;
         this.successMsg = res?.detail || 'Call recorded successfully!';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
         this.loadCalls();
       },
       error: (err) => {
         this.saving = false;
         this.showAddModal = false;
         this.errorMsg = err?.error?.detail || 'Failed to save call record.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -215,17 +215,17 @@ export class CallHistoryComponent implements OnInit {
     this.showTimelineModal = true;
     this.loadingTimeline = true;
     this.timelineCalls = [];
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     this.leadsService.getCallHistory({ lead: leadId, page_size: 100 }).subscribe({
       next: (res) => {
         this.timelineCalls = res?.results || [];
         this.loadingTimeline = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: () => {
         this.loadingTimeline = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }

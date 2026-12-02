@@ -18,12 +18,6 @@
   </div>
 
   <!-- Alerts -->
-  @if (bannerMessage) {
-    <div class="alert alert-success alert-dismissible fade show py-2" role="alert">
-      <i class="bi bi-check-circle me-2"></i>{{ bannerMessage }}
-      <button type="button" class="btn-close" (click)="bannerMessage = ''"></button>
-    </div>
-  }
   @if (bannerError) {
     <div class="alert alert-danger alert-dismissible fade show py-2" role="alert">
       <i class="bi bi-exclamation-triangle me-2"></i>{{ bannerError }}

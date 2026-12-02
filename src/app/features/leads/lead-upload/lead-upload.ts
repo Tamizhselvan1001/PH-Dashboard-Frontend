@@ -123,7 +123,7 @@ export class LeadUploadComponent implements OnInit {
 
   loadAssignData(): void {
     this.loadingUnassigned = true;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     const leadParams: any = { employee: 'unassigned', page_size: 50 };
     if (this.selectedAssignCampaign) {
@@ -159,11 +159,11 @@ export class LeadUploadComponent implements OnInit {
         });
         this.pendingRequests = Array.isArray(requests) ? requests : [];
         this.loadingUnassigned = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: () => {
         this.loadingUnassigned = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -172,19 +172,19 @@ export class LeadUploadComponent implements OnInit {
     this.processingReqId = reqId;
     this.errorMsg = '';
     this.successMsg = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     this.leadsService.processLeadRequest(reqId, action).subscribe({
       next: (res) => {
         this.processingReqId = null;
         this.successMsg = res?.detail || 'Request processed.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
         this.loadAssignData();
       },
       error: (err) => {
         this.processingReqId = null;
         this.errorMsg = this.extractError(err, 'Failed to process request.');
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -229,20 +229,20 @@ export class LeadUploadComponent implements OnInit {
           };
 
     this.assigning = true;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     this.leadsService.assignLeads(payload).subscribe({
       next: (res) => {
         this.assigning = false;
         this.selectedLeadIds.clear();
         this.successMsg = res?.detail || 'Leads assigned successfully!';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
         this.loadAssignData();
       },
       error: (err) => {
         this.assigning = false;
         this.errorMsg = this.extractError(err, 'Failed to assign leads.');
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -261,11 +261,11 @@ export class LeadUploadComponent implements OnInit {
           this.onSourceChange();
         }
         this.loadingSources = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: () => {
         this.loadingSources = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -284,17 +284,17 @@ export class LeadUploadComponent implements OnInit {
     const digits = this.mobileNumber.replace(/\D/g, '');
     if (!this.customerName.trim()) {
       this.errorMsg = 'Customer Name is required.';
-      this.cdr.markForCheck();
+      this.cdr.detectChanges();
       return;
     }
     if (digits.length < 10 || digits.length > 15) {
       this.errorMsg = 'Please enter a valid 10 to 15 digit Mobile Number.';
-      this.cdr.markForCheck();
+      this.cdr.detectChanges();
       return;
     }
     if (this.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email.trim())) {
       this.errorMsg = 'Please enter a valid Email Address.';
-      this.cdr.markForCheck();
+      this.cdr.detectChanges();
       return;
     }
 
@@ -319,20 +319,20 @@ export class LeadUploadComponent implements OnInit {
     };
 
     this.submitting = true;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     this.leadsService.uploadLead(payload).subscribe({
       next: (res) => {
         this.submitting = false;
         this.successMsg = `Lead ${res?.lead?.lead_id || ''} uploaded successfully!`;
         this.resetManualForm();
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
         this.loadAssignData();
       },
       error: (err) => {
         this.submitting = false;
         this.errorMsg = this.extractError(err, 'Failed to upload lead.');
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -355,13 +355,13 @@ export class LeadUploadComponent implements OnInit {
     this.bulkReport = null;
     this.errorMsg = '';
     this.successMsg = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 
   previewBulkFile(): void {
     if (!this.selectedFile) {
       this.errorMsg = 'Please choose an Excel (.xlsx) or CSV file.';
-      this.cdr.markForCheck();
+      this.cdr.detectChanges();
       return;
     }
 
@@ -370,25 +370,25 @@ export class LeadUploadComponent implements OnInit {
     this.successMsg = '';
     this.bulkPreview = null;
     this.bulkReport = null;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     this.leadsService.bulkUploadLeads(this.selectedFile, true).subscribe({
       next: (res) => {
         this.previewingBulk = false;
         this.bulkPreview = res;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.previewingBulk = false;
         this.errorMsg = this.extractError(err, 'Failed to preview file.');
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
 
   downloadTemplate(format: 'xlsx' | 'csv' = 'xlsx'): void {
     this.downloadingTemplate = true;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
     this.leadsService.downloadTemplate(format).subscribe({
       next: (blob) => {
         this.downloadingTemplate = false;
@@ -398,12 +398,12 @@ export class LeadUploadComponent implements OnInit {
         a.download = `lead_upload_template.${format}`;
         a.click();
         URL.revokeObjectURL(url);
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: () => {
         this.downloadingTemplate = false;
         this.errorMsg = 'Failed to download template.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -411,7 +411,7 @@ export class LeadUploadComponent implements OnInit {
   uploadBulkFile(): void {
     if (!this.selectedFile) {
       this.errorMsg = 'Please choose an Excel (.xlsx) or CSV file.';
-      this.cdr.markForCheck();
+      this.cdr.detectChanges();
       return;
     }
 
@@ -419,7 +419,7 @@ export class LeadUploadComponent implements OnInit {
     this.errorMsg = '';
     this.successMsg = '';
     this.bulkReport = null;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     this.leadsService.bulkUploadLeads(this.selectedFile, false).subscribe({
       next: (res) => {
@@ -427,13 +427,13 @@ export class LeadUploadComponent implements OnInit {
         this.bulkPreview = null;
         this.bulkReport = res;
         this.successMsg = res?.detail || 'Bulk upload completed.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
         this.loadAssignData();
       },
       error: (err) => {
         this.uploadingBulk = false;
         this.errorMsg = this.extractError(err, 'Bulk upload failed.');
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }

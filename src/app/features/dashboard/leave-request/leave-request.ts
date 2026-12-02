@@ -42,7 +42,7 @@ export class LeaveRequestComponent implements OnInit {
   loadData(): void {
     this.loading = true;
     this.errorMsg = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     const empId = localStorage.getItem('emp_id') || '';
 
@@ -57,12 +57,12 @@ export class LeaveRequestComponent implements OnInit {
           this.selectedLeaveType = this.leaveTypes[0].id;
         }
         this.loading = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.loading = false;
         this.errorMsg = err?.error?.detail || 'Failed to load leave requests.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -91,13 +91,13 @@ export class LeaveRequestComponent implements OnInit {
 
     if (!this.selectedLeaveType || !this.startDate || !this.endDate || !this.reason.trim()) {
       this.errorMsg = 'Please fill in Leave Type, Start Date, End Date, and Reason.';
-      this.cdr.markForCheck();
+      this.cdr.detectChanges();
       return;
     }
 
     if (new Date(this.endDate) < new Date(this.startDate)) {
       this.errorMsg = 'End Date cannot be earlier than Start Date.';
-      this.cdr.markForCheck();
+      this.cdr.detectChanges();
       return;
     }
 
@@ -112,7 +112,7 @@ export class LeaveRequestComponent implements OnInit {
     }
 
     this.submitting = true;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     this.leaveService.createLeave(formData).subscribe({
       next: () => {
@@ -123,13 +123,13 @@ export class LeaveRequestComponent implements OnInit {
         this.days = 1;
         this.reason = '';
         this.selectedFile = null;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
         this.loadData();
       },
       error: (err) => {
         this.submitting = false;
         this.errorMsg = this.extractError(err, 'Failed to submit leave request.');
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -138,19 +138,19 @@ export class LeaveRequestComponent implements OnInit {
     this.deletingId = id;
     this.errorMsg = '';
     this.successMsg = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     this.leaveService.deleteLeave(id).subscribe({
       next: () => {
         this.deletingId = null;
         this.successMsg = 'Leave request cancelled.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
         this.loadData();
       },
       error: (err) => {
         this.deletingId = null;
         this.errorMsg = this.extractError(err, 'Unable to cancel leave request.');
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }

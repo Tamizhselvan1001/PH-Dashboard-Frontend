@@ -79,7 +79,7 @@ export class HrCheckinoutComponent implements OnInit {
   loadInitial(): void {
     this.loading = true;
     this.errorMsg = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     forkJoin({
       employees: this.adminService.getEmployees().pipe(catchError(() => of([]))),
@@ -91,12 +91,12 @@ export class HrCheckinoutComponent implements OnInit {
           : employees?.results || employees?.data || [];
         this.applyRecordsResponse(checkinout);
         this.loading = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.loading = false;
         this.errorMsg = err?.error?.detail || 'Failed to load check in/out logs.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -105,18 +105,18 @@ export class HrCheckinoutComponent implements OnInit {
     this.loading = true;
     this.errorMsg = '';
     this.currentPage = 1;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     this.attendanceService.getCheckinoutList(this.buildFilters()).subscribe({
       next: (res) => {
         this.applyRecordsResponse(res);
         this.loading = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.loading = false;
         this.errorMsg = err?.error?.detail || 'Failed to load check in/out logs.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -138,20 +138,20 @@ export class HrCheckinoutComponent implements OnInit {
 
   onPageSizeChange(): void {
     this.currentPage = 1;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 
   prevPage(): void {
     if (this.currentPage > 1) {
       this.currentPage--;
-      this.cdr.markForCheck();
+      this.cdr.detectChanges();
     }
   }
 
   nextPage(): void {
     if (this.currentPage < this.totalPages) {
       this.currentPage++;
-      this.cdr.markForCheck();
+      this.cdr.detectChanges();
     }
   }
 
@@ -177,7 +177,7 @@ export class HrCheckinoutComponent implements OnInit {
 
   markAvatarBroken(key: string): void {
     this.brokenAvatars.add(key);
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 
   getInitials(employeeLabel: string): string {
@@ -189,18 +189,18 @@ export class HrCheckinoutComponent implements OnInit {
   exportExcel(): void {
     this.exportingExcel = true;
     this.errorMsg = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     this.attendanceService.exportCheckinoutExcel(this.buildFilters()).subscribe({
       next: (blob) => {
         this.exportingExcel = false;
         this.triggerDownload(blob, 'checkin_out_logs.xlsx');
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: () => {
         this.exportingExcel = false;
         this.errorMsg = 'Failed to export Excel file.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -208,18 +208,18 @@ export class HrCheckinoutComponent implements OnInit {
   exportCSV(): void {
     this.exportingCsv = true;
     this.errorMsg = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     this.attendanceService.exportCheckinoutCSV(this.buildFilters()).subscribe({
       next: (blob) => {
         this.exportingCsv = false;
         this.triggerDownload(blob, 'checkin_out_logs.csv');
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: () => {
         this.exportingCsv = false;
         this.errorMsg = 'Failed to export CSV file.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }

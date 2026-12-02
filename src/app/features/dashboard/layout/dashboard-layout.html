@@ -325,4 +325,34 @@
   <main class="shell-content">
     <router-outlet />
   </main>
+
+  <!-- Global Top-Right Toast Notifications -->
+  @if (toastService.toasts().length) {
+    <div class="global-toast-stack" aria-live="polite">
+      @for (t of toastService.toasts(); track t.id) {
+        <div class="global-toast-card" [class.toast-error]="t.type === 'error'">
+          <div class="toast-accent"></div>
+          <div class="toast-icon-box">
+            <i
+              class="bi"
+              [class.bi-check-circle-fill]="t.type === 'success'"
+              [class.bi-exclamation-triangle-fill]="t.type === 'error'"
+            ></i>
+          </div>
+          <div class="toast-content">
+            <div class="toast-title">{{ t.type === 'success' ? 'Success' : 'Error' }}</div>
+            <div class="toast-msg">{{ t.message }}</div>
+          </div>
+          <button
+            type="button"
+            class="toast-close-btn"
+            (click)="toastService.dismiss(t.id)"
+            aria-label="Close"
+          >
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+      }
+    </div>
+  }
 </div>

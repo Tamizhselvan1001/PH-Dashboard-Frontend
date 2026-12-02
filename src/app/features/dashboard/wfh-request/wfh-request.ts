@@ -44,18 +44,18 @@ export class WfhRequestComponent implements OnInit {
   loadRequests(): void {
     this.loading = true;
     this.errorMsg = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     this.wfhService.getWFHRequests().subscribe({
       next: (res) => {
         this.wfhRequests = Array.isArray(res) ? res : res?.results || [];
         this.loading = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.loading = false;
         this.errorMsg = err?.error?.detail || 'Failed to load WFH requests.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -66,7 +66,7 @@ export class WfhRequestComponent implements OnInit {
 
     if (!this.wfhDate || !this.reason.trim()) {
       this.errorMsg = 'Please select a Date and enter a Reason.';
-      this.cdr.markForCheck();
+      this.cdr.detectChanges();
       return;
     }
 
@@ -77,7 +77,7 @@ export class WfhRequestComponent implements OnInit {
     };
 
     this.submitting = true;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     this.wfhService.createWFHRequest(payload).subscribe({
       next: () => {
@@ -85,13 +85,13 @@ export class WfhRequestComponent implements OnInit {
         this.successMsg = 'Work From Home request submitted successfully!';
         this.wfhDate = '';
         this.reason = '';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
         this.loadRequests();
       },
       error: (err) => {
         this.submitting = false;
         this.errorMsg = this.extractError(err, 'Failed to submit WFH request.');
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }

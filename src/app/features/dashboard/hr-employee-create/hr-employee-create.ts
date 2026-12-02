@@ -1,6 +1,7 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { finalize, timeout } from 'rxjs';
 import { EmployeeHrService } from '../../../services/employee-hr.service';
 import { AuthService } from '../../../services/auth.service';
 
@@ -30,6 +31,8 @@ export class HrEmployeeCreateComponent implements OnInit {
 
   // Modal state
   showModal = false;
+  showViewModal = false;
+  viewingEmployee: any = null;
   editingEmployeeId: number | null = null;
   form: any = this.emptyForm();
   selectedRoleIds: number[] = [];
@@ -79,26 +82,26 @@ export class HrEmployeeCreateComponent implements OnInit {
     this.hrService.getOfficeLocations().subscribe({
       next: (res) => {
         this.offices = res?.data || res || [];
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
     this.hrService.getRoles().subscribe({
       next: (res) => {
         this.roles = res?.data || res || [];
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
     this.hrService.getDepartments().subscribe({
       next: (res) => {
         this.departments = res?.data || res || [];
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
 
   loadEmployees(): void {
     this.loading = true;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     const params: Record<string, string> = {};
     if (this.filterSearch.trim()) params['search'] = this.filterSearch.trim();
@@ -113,11 +116,11 @@ export class HrEmployeeCreateComponent implements OnInit {
           this.allEmployeesForManagers = rows;
         }
         this.loading = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: () => {
         this.loading = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -188,6 +191,28 @@ export class HrEmployeeCreateComponent implements OnInit {
     this.showModal = true;
   }
 
+  openViewModal(emp: any): void {
+    this.viewingEmployee = emp;
+    this.showViewModal = true;
+    this.cdr.detectChanges();
+  }
+
+  closeViewModal(): void {
+    this.showViewModal = false;
+    this.viewingEmployee = null;
+    this.cdr.detectChanges();
+  }
+
+  switchToEditFromView(): void {
+    const emp = this.viewingEmployee;
+    this.showViewModal = false;
+    this.viewingEmployee = null;
+    if (emp) {
+      this.openEditModal(emp);
+    }
+    this.cdr.detectChanges();
+  }
+
   onProfilePhotoSelected(event: any): void {
     const file: File | undefined = event?.target?.files?.[0];
     if (!file) return;
@@ -205,7 +230,7 @@ export class HrEmployeeCreateComponent implements OnInit {
     const reader = new FileReader();
     reader.onload = () => {
       this.profilePhotoPreview = reader.result as string;
-      this.cdr.markForCheck();
+      this.cdr.detectChanges();
     };
     reader.readAsDataURL(file);
   }
@@ -218,7 +243,7 @@ export class HrEmployeeCreateComponent implements OnInit {
 
   markAvatarBroken(key: string): void {
     this.brokenAvatars.add(key);
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 
   toggleRole(roleId: number): void {
@@ -247,11 +272,11 @@ export class HrEmployeeCreateComponent implements OnInit {
         this.form.office = created.id;
         this.showAddOffice = false;
         this.officeForm = { name: '', address: '', latitude: 13.0827, longitude: 80.2707, radius_m: 200 };
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.bannerError = err?.error?.detail || 'Failed to add office location.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -297,34 +322,41 @@ export class HrEmployeeCreateComponent implements OnInit {
     }
 
     this.saving = true;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
     const req$ = this.editingEmployeeId
       ? this.hrService.updateEmployee(this.editingEmployeeId, fd)
       : this.hrService.createEmployee(fd);
 
-    req$.subscribe({
-      next: (res) => {
-        this.saving = false;
-        this.showModal = false;
-        this.brokenAvatars.clear();
-        const saved = res?.data;
-        const loggedInEmpId = localStorage.getItem('emp_id');
-        if (saved && loggedInEmpId && saved.emp_id === loggedInEmpId) {
-          this.authService.setProfilePictureUrl(saved.profile_picture_url || null);
-        }
-        this.bannerMessage = res?.message || 'Employee saved successfully.';
-        this.loadMeta();
-        this.loadEmployees();
-      },
-      error: (err) => {
-        this.saving = false;
-        const errs = err?.error?.errors;
-        this.bannerError =
-          err?.error?.message ||
-          (errs ? JSON.stringify(errs) : 'Failed to save employee.');
-        this.cdr.markForCheck();
-      },
-    });
+    req$
+      .pipe(
+        timeout(20000),
+        finalize(() => {
+          this.saving = false;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: (res) => {
+          this.showModal = false;
+          this.brokenAvatars.clear();
+          const saved = res?.data;
+          const loggedInEmpId = localStorage.getItem('emp_id');
+          if (saved && loggedInEmpId && saved.emp_id === loggedInEmpId) {
+            this.authService.setProfilePictureUrl(saved.profile_picture_url || null);
+          }
+          this.bannerMessage = res?.message || 'Employee saved successfully.';
+          this.cdr.detectChanges();
+          this.loadMeta();
+          this.loadEmployees();
+        },
+        error: (err) => {
+          const errs = err?.error?.errors;
+          this.bannerError =
+            err?.error?.message ||
+            (errs ? JSON.stringify(errs) : 'Failed to save employee.');
+          this.cdr.detectChanges();
+        },
+      });
   }
 
   initials(name: string): string {

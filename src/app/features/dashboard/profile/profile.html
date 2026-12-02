@@ -42,26 +42,6 @@
     </div>
   </header>
 
-  <!-- Alerts -->
-  @if (bannerMessage) {
-    <div class="alert alert-success alert-dismissible fade show d-flex align-items-center mb-4 shadow-sm" role="alert">
-      <i class="bi bi-check-circle-fill fs-5 me-2 flex-shrink-0 text-success"></i>
-      <div class="flex-grow-1">
-        <span class="fw-semibold">Success:</span> {{ bannerMessage }}
-      </div>
-      <button type="button" class="btn-close ms-auto" (click)="bannerMessage = ''" aria-label="Close"></button>
-    </div>
-  }
-  @if (bannerError) {
-    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center mb-4 shadow-sm" role="alert">
-      <i class="bi bi-exclamation-triangle-fill fs-5 me-2 flex-shrink-0"></i>
-      <div class="flex-grow-1">
-        <span class="fw-semibold">Notice:</span> {{ bannerError }}
-      </div>
-      <button type="button" class="btn-close ms-auto" (click)="bannerError = ''" aria-label="Close"></button>
-    </div>
-  }
-
   @if (loading) {
     <div class="loading-state-container py-5 text-center profile-surface">
       <div class="spinner-grow text-ph-primary mb-3" role="status" style="width: 2.5rem; height: 2.5rem;"></div>
@@ -69,9 +49,41 @@
       <p class="text-muted small mb-0">Retrieving encrypted account credentials and entitlement telemetry</p>
     </div>
   } @else if (profile) {
-    <div class="row g-4">
-      <!-- Left Column: Identity Card & Leave Entitlement -->
-      <div class="col-lg-4 d-flex flex-column gap-4">
+    <!-- Single Global Edit / Save Control -->
+    <div class="d-flex justify-content-end align-items-center gap-2 mb-3">
+      @if (!isEditing) {
+        <button type="button" class="btn-telemetry-primary" (click)="startEditing()">
+          <i class="bi bi-pencil-square me-1"></i>Edit Profile
+        </button>
+      } @else {
+        <button
+          type="button"
+          class="btn btn-light btn-sm border fw-semibold px-3"
+          [disabled]="savingProfile"
+          (click)="cancelEditing()"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="btn-telemetry-primary"
+          [disabled]="savingProfile"
+          (click)="saveAllProfileDetails()"
+        >
+          @if (savingProfile) {
+            <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+            <span>Saving All...</span>
+          } @else {
+            <i class="bi bi-check-lg me-1"></i>
+            <span>Save All Changes</span>
+          }
+        </button>
+      }
+    </div>
+
+    <div class="row g-4 align-items-start">
+      <!-- Left Column: Identity Card, Leave Entitlement, Emergency Contact & Password -->
+      <div class="col-lg-5 d-flex flex-column gap-4">
         <!-- Identity Dossier Card -->
         <div class="profile-surface identity-dossier-card text-center">
           <div class="dossier-header-cover"></div>
@@ -224,31 +236,97 @@
             </div>
           </div>
 
-          <div class="row g-2 text-center">
+          <div class="row g-2 text-center mb-2">
             <div class="col-4">
               <div class="leave-metric-box metric-total">
-                <div class="metric-num">{{ profile.total_leaves ?? 0 }}</div>
-                <div class="metric-label">TOTAL ALLOTTED</div>
+                <div class="metric-num text-success">{{ profile.leave_summary?.total?.available ?? profile.total_leaves ?? 0 }}</div>
+                <div class="metric-label">AVAILABLE</div>
               </div>
             </div>
             <div class="col-4">
               <div class="leave-metric-box metric-cl">
-                <div class="metric-num text-purple">{{ profile.cl_used ?? 0 }}</div>
-                <div class="metric-label">CL CONSUMED</div>
+                <div class="metric-num text-purple">{{ profile.leave_summary?.casual_leave?.available ?? 0 }}</div>
+                <div class="metric-label">CL AVAIL (USED {{ profile.leave_summary?.casual_leave?.used ?? profile.cl_used ?? 0 }})</div>
               </div>
             </div>
             <div class="col-4">
               <div class="leave-metric-box metric-sl">
-                <div class="metric-num text-amber">{{ profile.sl_used ?? 0 }}</div>
-                <div class="metric-label">SL CONSUMED</div>
+                <div class="metric-num text-amber">{{ profile.leave_summary?.sick_leave?.available ?? 0 }}</div>
+                <div class="metric-label">SL AVAIL (USED {{ profile.leave_summary?.sick_leave?.used ?? profile.sl_used ?? 0 }})</div>
+              </div>
+            </div>
+          </div>
+          <div class="d-flex justify-content-between x-small text-muted px-1">
+            <span>Total Earned: <strong>{{ profile.leave_summary?.total?.earned ?? profile.total_leaves ?? 12 }}</strong></span>
+            <span>Total Used: <strong>{{ profile.leave_summary?.total?.used ?? ((profile.cl_used ?? 0) + (profile.sl_used ?? 0)) }}</strong></span>
+          </div>
+        </div>
+
+        <!-- Emergency Contact Form -->
+        <div class="profile-surface studio-form-surface">
+          <div class="surface-header">
+            <div class="d-flex align-items-center gap-2">
+              <div class="mini-icon-bubble bubble-red">
+                <i class="bi bi-heart-pulse-fill"></i>
+              </div>
+              <div>
+                <h5 class="fw-bold mb-0">Emergency Contact</h5>
+                <span class="x-small text-muted">Primary family or emergency point of contact</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="surface-body">
+            <div class="row g-3">
+              <div class="col-12">
+                <label class="form-label-studio">Emergency Contact Name</label>
+                <div class="input-with-icon">
+                  <i class="bi bi-person-heart input-icon"></i>
+                  <input
+                    type="text"
+                    class="form-control studio-input"
+                    [(ngModel)]="editForm.emergency_contact_name"
+                    [disabled]="!isEditing"
+                    placeholder="Contact person name"
+                  />
+                </div>
+              </div>
+
+              <div class="col-sm-6">
+                <label class="form-label-studio">Relationship</label>
+                <select
+                  class="form-select studio-input"
+                  style="padding-left: 0.85rem;"
+                  [(ngModel)]="editForm.emergency_contact_relationship"
+                  [disabled]="!isEditing"
+                >
+                  <option value="">-- Select Relationship --</option>
+                  @for (rel of relationshipOptions; track rel) {
+                    <option [value]="rel">{{ rel }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="col-sm-6">
+                <label class="form-label-studio">Emergency Contact Number</label>
+                <div class="input-with-icon">
+                  <i class="bi bi-telephone-plus input-icon"></i>
+                  <input
+                    type="text"
+                    class="form-control studio-input"
+                    [(ngModel)]="editForm.emergency_contact_number"
+                    [disabled]="!isEditing"
+                    placeholder="Emergency phone number"
+                  />
+                </div>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Right Column: Security, Contact Details & Document Vault -->
-      <div class="col-lg-8 d-flex flex-column gap-4">
+      <!-- Right Column: Contact Details, Personal Info, Document Vault & Key Vault -->
+      <div class="col-lg-7 d-flex flex-column gap-4">
         <!-- Contact & Telemetry Studio Form -->
         <div class="profile-surface studio-form-surface">
           <div class="surface-header">
@@ -257,7 +335,7 @@
                 <i class="bi bi-person-lines-fill"></i>
               </div>
               <div>
-                <h5 class="fw-bold mb-0">Personnel Contact & Account Telemetry</h5>
+                <h5 class="fw-bold mb-0">Official Contact & Account Telemetry</h5>
                 <span class="x-small text-muted">Verified contact channels for notifications and authentication</span>
               </div>
             </div>
@@ -273,6 +351,7 @@
                     type="text"
                     class="form-control studio-input"
                     [(ngModel)]="editForm.name"
+                    [disabled]="!isEditing"
                     placeholder="Full name"
                   />
                 </div>
@@ -286,6 +365,7 @@
                     type="text"
                     class="form-control studio-input"
                     [(ngModel)]="editForm.phone"
+                    [disabled]="!isEditing"
                     placeholder="Phone number"
                   />
                 </div>
@@ -299,41 +379,25 @@
                     type="email"
                     class="form-control studio-input"
                     [(ngModel)]="editForm.email"
+                    [disabled]="!isEditing"
                     placeholder="Email address"
                   />
                 </div>
-              </div>
-
-              <div class="col-12 text-end pt-2">
-                <button
-                  type="button"
-                  class="btn-telemetry-primary"
-                  [disabled]="saving"
-                  (click)="saveProfileDetails()"
-                >
-                  @if (saving) {
-                    <span class="spinner-border spinner-border-sm me-1" role="status"></span>
-                    <span>Saving Changes...</span>
-                  } @else {
-                    <i class="bi bi-check-lg me-1"></i>
-                    <span>Save Contact Details</span>
-                  }
-                </button>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Security & Credential Key Vault Form -->
+        <!-- Personal Information Form -->
         <div class="profile-surface studio-form-surface">
           <div class="surface-header">
             <div class="d-flex align-items-center gap-2">
-              <div class="mini-icon-bubble bubble-amber">
-                <i class="bi bi-key-fill"></i>
+              <div class="mini-icon-bubble bubble-purple">
+                <i class="bi bi-person-vcard-fill"></i>
               </div>
               <div>
-                <h5 class="fw-bold mb-0">Credential & Key Vault Management</h5>
-                <span class="x-small text-muted">Update access credentials and session passwords</span>
+                <h5 class="fw-bold mb-0">Personal Information</h5>
+                <span class="x-small text-muted">Demographics, personal contact details &amp; residential addresses</span>
               </div>
             </div>
           </div>
@@ -341,59 +405,111 @@
           <div class="surface-body">
             <div class="row g-3">
               <div class="col-md-4">
-                <label class="form-label-studio">Current Account Password</label>
-                <div class="input-with-icon">
-                  <i class="bi bi-lock input-icon"></i>
-                  <input
-                    type="password"
-                    class="form-control studio-input"
-                    [(ngModel)]="passwordForm.current_password"
-                    placeholder="Current password"
-                  />
-                </div>
+                <label class="form-label-studio">Date of Birth</label>
+                <input
+                  type="date"
+                  class="form-control studio-input"
+                  style="padding-left: 0.85rem;"
+                  [(ngModel)]="editForm.date_of_birth"
+                  [disabled]="!isEditing"
+                />
               </div>
 
               <div class="col-md-4">
-                <label class="form-label-studio">New Key Password</label>
-                <div class="input-with-icon">
-                  <i class="bi bi-shield-lock input-icon"></i>
-                  <input
-                    type="password"
-                    class="form-control studio-input"
-                    [(ngModel)]="passwordForm.new_password"
-                    placeholder="New password"
-                  />
-                </div>
-              </div>
-
-              <div class="col-md-4">
-                <label class="form-label-studio">Confirm New Key Password</label>
-                <div class="input-with-icon">
-                  <i class="bi bi-shield-check input-icon"></i>
-                  <input
-                    type="password"
-                    class="form-control studio-input"
-                    [(ngModel)]="passwordForm.confirm_password"
-                    placeholder="Confirm new password"
-                  />
-                </div>
-              </div>
-
-              <div class="col-12 text-end pt-2">
-                <button
-                  type="button"
-                  class="btn-key-update"
-                  [disabled]="saving"
-                  (click)="changePassword()"
+                <label class="form-label-studio">Gender</label>
+                <select
+                  class="form-select studio-input"
+                  style="padding-left: 0.85rem;"
+                  [(ngModel)]="editForm.gender"
+                  [disabled]="!isEditing"
                 >
-                  @if (saving) {
-                    <span class="spinner-border spinner-border-sm me-1" role="status"></span>
-                    <span>Updating Key...</span>
-                  } @else {
-                    <i class="bi bi-shield-check me-1"></i>
-                    <span>Update Key Password</span>
+                  <option value="">-- Select Gender --</option>
+                  @for (g of genderOptions; track g) {
+                    <option [value]="g">{{ g }}</option>
                   }
-                </button>
+                </select>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label-studio">Blood Group</label>
+                <select
+                  class="form-select studio-input"
+                  style="padding-left: 0.85rem;"
+                  [(ngModel)]="editForm.blood_group"
+                  [disabled]="!isEditing"
+                >
+                  <option value="">-- Select Blood Group --</option>
+                  @for (bg of bloodGroupOptions; track bg) {
+                    <option [value]="bg">{{ bg }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label-studio">Marital Status</label>
+                <select
+                  class="form-select studio-input"
+                  style="padding-left: 0.85rem;"
+                  [(ngModel)]="editForm.marital_status"
+                  [disabled]="!isEditing"
+                >
+                  <option value="">-- Select Status --</option>
+                  @for (ms of maritalStatusOptions; track ms) {
+                    <option [value]="ms">{{ ms }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label-studio">Personal Email</label>
+                <div class="input-with-icon">
+                  <i class="bi bi-envelope-at input-icon"></i>
+                  <input
+                    type="email"
+                    class="form-control studio-input"
+                    [(ngModel)]="editForm.personal_email"
+                    [disabled]="!isEditing"
+                    placeholder="personal@example.com"
+                  />
+                </div>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label-studio">Personal Mobile Number</label>
+                <div class="input-with-icon">
+                  <i class="bi bi-phone input-icon"></i>
+                  <input
+                    type="text"
+                    class="form-control studio-input"
+                    [(ngModel)]="editForm.personal_mobile_number"
+                    [disabled]="!isEditing"
+                    placeholder="Personal mobile"
+                  />
+                </div>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label-studio">Current Address</label>
+                <textarea
+                  class="form-control studio-input"
+                  style="padding-left: 0.85rem;"
+                  rows="2"
+                  [(ngModel)]="editForm.current_address"
+                  [disabled]="!isEditing"
+                  placeholder="Current residential address"
+                ></textarea>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label-studio">Permanent Address</label>
+                <textarea
+                  class="form-control studio-input"
+                  style="padding-left: 0.85rem;"
+                  rows="2"
+                  [(ngModel)]="editForm.permanent_address"
+                  [disabled]="!isEditing"
+                  placeholder="Permanent residential address"
+                ></textarea>
               </div>
             </div>
           </div>
@@ -423,36 +539,194 @@
             @if (profile.documents?.length) {
               <div class="row g-2">
                 @for (doc of profile.documents; track doc.id) {
-                  <div class="col-md-6">
-                    <a
-                      [href]="doc.file_url || doc.file"
-                      target="_blank"
-                      rel="noopener"
-                      class="document-vault-item"
-                    >
-                      <div class="doc-icon-box">
-                        <i class="bi bi-file-earmark-pdf-fill"></i>
-                      </div>
-                      <div class="doc-meta-text min-w-0">
-                        <span class="doc-name text-truncate">{{ doc.file_name || 'Document Record' }}</span>
-                        <span class="doc-hint">Verified Electronic Copy</span>
-                      </div>
-                      <i class="bi bi-box-arrow-up-right doc-open-arrow"></i>
-                    </a>
+                  <div class="col-12">
+                    <div class="document-vault-item-wrap">
+                      <a
+                        [href]="doc.file_url || doc.file"
+                        target="_blank"
+                        rel="noopener"
+                        class="document-vault-item flex-grow-1"
+                      >
+                        <div class="doc-icon-box">
+                          <i class="bi bi-file-earmark-pdf-fill"></i>
+                        </div>
+                        <div class="doc-meta-text min-w-0">
+                          <span class="doc-name text-truncate">{{ doc.file_name || 'Document Record' }}</span>
+                          <span class="doc-hint">Verified Electronic Copy</span>
+                        </div>
+                        <i class="bi bi-box-arrow-up-right doc-open-arrow"></i>
+                      </a>
+                      <label
+                        class="btn btn-sm btn-outline-primary vault-change-btn mb-0"
+                        [class.disabled]="uploadingDoc"
+                        title="Change PDF (choose another file)"
+                      >
+                        @if (uploadingDoc) {
+                          <span class="spinner-border spinner-border-sm" role="status"></span>
+                        } @else {
+                          <i class="bi bi-folder2-open me-1"></i>Change
+                        }
+                        <input
+                          type="file"
+                          accept="application/pdf,.pdf"
+                          class="d-none"
+                          [disabled]="uploadingDoc"
+                          (change)="onDocumentSelected($event, doc.id)"
+                        />
+                      </label>
+                    </div>
                   </div>
                 }
               </div>
             } @else {
+              <!-- Single PDF Requirement Guide & Upload (hidden once uploaded) -->
+              <div class="vault-guide-box mb-3">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                  <div>
+                    <div class="fw-bold small text-purple">
+                      <i class="bi bi-file-earmark-pdf-fill me-1"></i>Single Combined PDF Upload
+                    </div>
+                    <div class="x-small text-muted">
+                      Merge all required documents into <strong>one PDF</strong> named like
+                      <code class="vault-filename-chip">{{ samplePdfFileName }}</code>
+                      (e.g. <code>PH005_Sivasankar.pdf</code>).
+                    </div>
+                  </div>
+                  <label class="btn-telemetry-primary btn-sm mb-0" [class.disabled]="uploadingDoc">
+                    @if (uploadingDoc) {
+                      <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                      <span>Uploading...</span>
+                    } @else {
+                      <i class="bi bi-cloud-arrow-up-fill me-1"></i>
+                      <span>Upload Single PDF</span>
+                    }
+                    <input
+                      type="file"
+                      accept="application/pdf,.pdf"
+                      class="d-none"
+                      [disabled]="uploadingDoc"
+                      (change)="onDocumentSelected($event)"
+                    />
+                  </label>
+                </div>
+                <div class="vault-checklist">
+                  @for (item of requiredDocChecklist; track item) {
+                    <span class="vault-check-pill">
+                      <i class="bi bi-check2-circle me-1"></i>{{ item }}
+                    </span>
+                  }
+                </div>
+              </div>
+
               <div class="empty-state-box my-2 py-4">
                 <div class="empty-state-icon">
                   <i class="bi bi-folder-x"></i>
                 </div>
                 <h6 class="empty-state-title">No Uploaded Records In Vault</h6>
                 <p class="empty-state-desc mb-0">
-                  There are no verified compliance documents uploaded to your employee repository yet. Contact HR Operations to deposit credentials.
+                  Combine the checklist items above into a single PDF (e.g., <strong>{{ samplePdfFileName }}</strong>) and click <strong>Upload Single PDF</strong>.
                 </p>
               </div>
             }
+          </div>
+        </div>
+
+        <!-- Security & Credential Key Vault Form -->
+        <div class="profile-surface studio-form-surface">
+          <div class="surface-header">
+            <div class="d-flex align-items-center gap-2">
+              <div class="mini-icon-bubble bubble-amber">
+                <i class="bi bi-key-fill"></i>
+              </div>
+              <div>
+                <h5 class="fw-bold mb-0">Credential &amp; Key Vault Management</h5>
+                <span class="x-small text-muted">Update access credentials and session passwords</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="surface-body">
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label-studio">Current Account Password</label>
+                <div class="input-with-icon has-eye">
+                  <i class="bi bi-lock input-icon"></i>
+                  <input
+                    [type]="showCurrentPassword ? 'text' : 'password'"
+                    class="form-control studio-input"
+                    [(ngModel)]="passwordForm.current_password"
+                    placeholder="Current password"
+                  />
+                  <button
+                    type="button"
+                    class="input-eye-btn"
+                    (click)="showCurrentPassword = !showCurrentPassword"
+                    [attr.aria-label]="showCurrentPassword ? 'Hide password' : 'Show password'"
+                  >
+                    <i class="bi" [class.bi-eye]="!showCurrentPassword" [class.bi-eye-slash]="showCurrentPassword"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label-studio">New Key Password</label>
+                <div class="input-with-icon has-eye">
+                  <i class="bi bi-shield-lock input-icon"></i>
+                  <input
+                    [type]="showNewPassword ? 'text' : 'password'"
+                    class="form-control studio-input"
+                    [(ngModel)]="passwordForm.new_password"
+                    placeholder="New password"
+                  />
+                  <button
+                    type="button"
+                    class="input-eye-btn"
+                    (click)="showNewPassword = !showNewPassword"
+                    [attr.aria-label]="showNewPassword ? 'Hide password' : 'Show password'"
+                  >
+                    <i class="bi" [class.bi-eye]="!showNewPassword" [class.bi-eye-slash]="showNewPassword"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label-studio">Confirm New Key Password</label>
+                <div class="input-with-icon has-eye">
+                  <i class="bi bi-shield-check input-icon"></i>
+                  <input
+                    [type]="showConfirmPassword ? 'text' : 'password'"
+                    class="form-control studio-input"
+                    [(ngModel)]="passwordForm.confirm_password"
+                    placeholder="Confirm new password"
+                  />
+                  <button
+                    type="button"
+                    class="input-eye-btn"
+                    (click)="showConfirmPassword = !showConfirmPassword"
+                    [attr.aria-label]="showConfirmPassword ? 'Hide password' : 'Show password'"
+                  >
+                    <i class="bi" [class.bi-eye]="!showConfirmPassword" [class.bi-eye-slash]="showConfirmPassword"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div class="col-12 text-end pt-1">
+                <button
+                  type="button"
+                  class="btn-key-update"
+                  [disabled]="savingPassword"
+                  (click)="changePassword()"
+                >
+                  @if (savingPassword) {
+                    <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                    <span>Updating Key...</span>
+                  } @else {
+                    <i class="bi bi-shield-check me-1"></i>
+                    <span>Update Key Password</span>
+                  }
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>

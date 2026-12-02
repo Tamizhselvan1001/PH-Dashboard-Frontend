@@ -17,7 +17,7 @@ export class DesktopOnlyGuard implements CanActivate {
 
   canActivate(): boolean {
     if (!this.isDesktop()) {
-      this.router.navigate(['/desktop-only']);
+      this.router.navigate(['/dashboard/desktop-only']);
       return false;
     }
     return true;
@@ -32,7 +32,7 @@ export class DesktopOnlyGuard implements CanActivate {
 
   private isGuardedAttendanceRoute(): boolean {
     const url = this.router.url || '';
-    return url.includes('/dashboard/hr-dashboard') || url.includes('/dashboard/hr-checkinout');
+    return url.includes('/dashboard/hr-dashboard');
   }
 
   /** ✅ Auto re-check on resize & orientation */
@@ -41,7 +41,7 @@ export class DesktopOnlyGuard implements CanActivate {
       window.addEventListener('resize', () => {
         if (!this.isDesktop() && this.isGuardedAttendanceRoute()) {
           this.ngZone.run(() => {
-            this.router.navigate(['/desktop-only']);
+            this.router.navigate(['/dashboard/desktop-only']);
           });
         }
       });
@@ -49,7 +49,7 @@ export class DesktopOnlyGuard implements CanActivate {
       window.addEventListener('orientationchange', () => {
         if (!this.isDesktop() && this.isGuardedAttendanceRoute()) {
           this.ngZone.run(() => {
-            this.router.navigate(['/desktop-only']);
+            this.router.navigate(['/dashboard/desktop-only']);
           });
         }
       });

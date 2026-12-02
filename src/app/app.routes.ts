@@ -9,11 +9,11 @@ export const routes: Routes = [
     redirectTo: 'login',
     pathMatch: 'full',
   },
-  // Desktop-only warning page
+  // Desktop-only warning page (redirect inside dashboard shell so side menu remains accessible)
   {
     path: 'desktop-only',
-    loadComponent: () =>
-      import('./features/desktop-only/desktop-only').then((m) => m.DesktopOnlyComponent),
+    redirectTo: 'dashboard/desktop-only',
+    pathMatch: 'full',
   },
   // Login (public)
   {
@@ -37,6 +37,11 @@ export const routes: Routes = [
         pathMatch: 'full',
       },
       {
+        path: 'desktop-only',
+        loadComponent: () =>
+          import('./features/desktop-only/desktop-only').then((m) => m.DesktopOnlyComponent),
+      },
+      {
         path: 'hr-dashboard',
         canActivate: [DesktopOnlyGuard],
         loadComponent: () =>
@@ -53,7 +58,6 @@ export const routes: Routes = [
       },
       {
         path: 'hr-checkinout',
-        canActivate: [DesktopOnlyGuard],
         loadComponent: () =>
           import('./features/dashboard/hr-checkinout/hr-checkinout').then(
             (m) => m.HrCheckinoutComponent

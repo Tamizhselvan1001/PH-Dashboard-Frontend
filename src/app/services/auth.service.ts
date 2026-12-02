@@ -75,8 +75,33 @@ export class AuthService {
     );
   }
 
+  getNextDailyLogoutTimestamp(): number {
+    const now = new Date();
+    const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 58, 0, 0);
+    if (now.getTime() >= target.getTime()) {
+      target.setDate(target.getDate() + 1);
+    }
+    return target.getTime();
+  }
+
+  setSessionExpiry(): void {
+    localStorage.setItem('session_expires_at', String(this.getNextDailyLogoutTimestamp()));
+  }
+
+  isSessionExpired(): boolean {
+    const token = localStorage.getItem('token');
+    const exp = Number(localStorage.getItem('session_expires_at') || 0);
+    return !token || !exp || Date.now() >= exp;
+  }
+
   isLoggedIn(): boolean {
-    return !!localStorage.getItem('token');
+    if (this.isSessionExpired()) {
+      if (localStorage.getItem('token')) {
+        this.clearLocalSession();
+      }
+      return false;
+    }
+    return true;
   }
 
   getUserPermissions(): string[] {
@@ -148,6 +173,7 @@ export class AuthService {
     localStorage.removeItem('employee_id');
     localStorage.removeItem('user_profile');
     localStorage.removeItem('emp_id');
+    localStorage.removeItem('session_expires_at');
     this.profilePictureSubject.next(null);
   }
 }

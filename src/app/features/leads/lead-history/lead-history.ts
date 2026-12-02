@@ -77,7 +77,7 @@ export class LeadHistoryComponent implements OnInit {
   loadInitial(): void {
     this.loading = true;
     this.errorMsg = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     forkJoin({
       history: this.leadsService.getLeadHistory(this.buildParams()),
@@ -89,12 +89,12 @@ export class LeadHistoryComponent implements OnInit {
           ? employees
           : employees?.results || employees?.data || [];
         this.loading = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.loading = false;
         this.errorMsg = err?.error?.detail || 'Failed to load lead history.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -102,18 +102,18 @@ export class LeadHistoryComponent implements OnInit {
   loadHistory(): void {
     this.loading = true;
     this.errorMsg = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     this.leadsService.getLeadHistory(this.buildParams()).subscribe({
       next: (res) => {
         this.applyHistoryRes(res);
         this.loading = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.loading = false;
         this.errorMsg = err?.error?.detail || 'Failed to load lead history.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -153,17 +153,17 @@ export class LeadHistoryComponent implements OnInit {
     this.showLeadModal = true;
     this.loadingTimeline = true;
     this.leadTimeline = [];
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     this.leadsService.getLeadHistory({ lead: leadId, page_size: 100 }).subscribe({
       next: (res) => {
         this.leadTimeline = res?.results || [];
         this.loadingTimeline = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: () => {
         this.loadingTimeline = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }

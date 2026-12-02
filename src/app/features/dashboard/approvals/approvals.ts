@@ -54,25 +54,25 @@ export class ApprovalsComponent implements OnInit {
     if (tab === 'history' && !this.historyItems.length) {
       this.loadHistory();
     }
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 
   loadPending(): void {
     this.loadingPending = true;
     this.errorMsg = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     this.approvalsService.getPendingApprovals().subscribe({
       next: (res) => {
         this.pendingLeaves = res?.leaves || [];
         this.pendingWfh = res?.wfh || [];
         this.loadingPending = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.loadingPending = false;
         this.errorMsg = err?.error?.detail || 'Failed to load pending approvals.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -80,7 +80,7 @@ export class ApprovalsComponent implements OnInit {
   loadHistory(): void {
     this.loadingHistory = true;
     this.errorMsg = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     const filters: any = {
       type: this.historyType,
@@ -94,12 +94,12 @@ export class ApprovalsComponent implements OnInit {
       next: (res) => {
         this.historyItems = res?.results || [];
         this.loadingHistory = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.loadingHistory = false;
         this.errorMsg = err?.error?.detail || 'Failed to load approval history.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -114,14 +114,14 @@ export class ApprovalsComponent implements OnInit {
     this.modalTarget = item;
     this.modalRemarks = '';
     this.showActionModal = true;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 
   closeActionModal(): void {
     this.showActionModal = false;
     this.modalTarget = null;
     this.modalRemarks = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 
   confirmAction(): void {
@@ -130,7 +130,7 @@ export class ApprovalsComponent implements OnInit {
     this.actionLoading = true;
     this.errorMsg = '';
     this.successMsg = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     const id = this.modalTarget.id;
     const remarks = this.modalRemarks.trim() || undefined;
@@ -147,14 +147,14 @@ export class ApprovalsComponent implements OnInit {
         this.successMsg =
           res?.detail ||
           `${this.modalCategory === 'leave' ? 'Leave' : 'WFH'} request ${this.modalAction}d successfully.`;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
         this.loadPending();
       },
       error: (err) => {
         this.actionLoading = false;
         this.showActionModal = false;
         this.errorMsg = err?.error?.detail || 'Action failed. Please try again.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }

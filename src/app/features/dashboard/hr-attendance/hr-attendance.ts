@@ -66,7 +66,7 @@ export class HrAttendanceComponent implements OnInit {
   loadInitial(): void {
     this.loading = true;
     this.errorMsg = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     forkJoin({
       matrix: this.attendanceService.getMonthlyMatrix(
@@ -80,12 +80,12 @@ export class HrAttendanceComponent implements OnInit {
         this.applyMatrixResponse(matrix);
         this.departments = Array.isArray(departments) ? departments : [];
         this.loading = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.loading = false;
         this.errorMsg = err?.error?.detail || 'Failed to load attendance matrix.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -93,7 +93,7 @@ export class HrAttendanceComponent implements OnInit {
   loadMatrix(): void {
     this.loading = true;
     this.errorMsg = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     this.attendanceService
       .getMonthlyMatrix(this.selectedYear, this.selectedMonth, this.selectedDepartment)
@@ -101,12 +101,12 @@ export class HrAttendanceComponent implements OnInit {
         next: (res) => {
           this.applyMatrixResponse(res);
           this.loading = false;
-          this.cdr.markForCheck();
+          this.cdr.detectChanges();
         },
         error: (err) => {
           this.loading = false;
           this.errorMsg = err?.error?.detail || 'Failed to load attendance matrix.';
-          this.cdr.markForCheck();
+          this.cdr.detectChanges();
         },
       });
   }
@@ -231,7 +231,7 @@ export class HrAttendanceComponent implements OnInit {
 
   markAvatarBroken(key: string): void {
     this.brokenAvatars.add(key);
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 
   printMatrix(): void {

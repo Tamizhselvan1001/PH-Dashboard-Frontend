@@ -77,14 +77,14 @@ export class HrDashboardComponent implements OnInit, OnDestroy {
         }
         this.loading = false;
         this.refreshing = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.loading = false;
         this.refreshing = false;
         this.errorMsg =
           err?.error?.detail || 'Failed to load dashboard data. Please try again.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -105,7 +105,7 @@ export class HrDashboardComponent implements OnInit, OnDestroy {
   async onMarkArrival(): Promise<void> {
     this.attendanceLoading = true;
     this.clearMessages();
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
     try {
       const coords = await this.attendanceService.getCurrentLocation();
       const payload = { ...coords, device_id: this.getDeviceId() };
@@ -113,26 +113,26 @@ export class HrDashboardComponent implements OnInit, OnDestroy {
         next: (res) => {
           this.attendanceLoading = false;
           this.successMsg = res?.detail || 'Arrival registered successfully!';
-          this.cdr.markForCheck();
+          this.cdr.detectChanges();
           this.loadAll(true);
         },
         error: (err) => {
           this.attendanceLoading = false;
           this.errorMsg = err?.error?.detail || 'Failed to register arrival.';
-          this.cdr.markForCheck();
+          this.cdr.detectChanges();
         },
       });
     } catch (err: any) {
       this.attendanceLoading = false;
       this.errorMsg = err?.message || 'Unable to access your location.';
-      this.cdr.markForCheck();
+      this.cdr.detectChanges();
     }
   }
 
   async onMarkExit(): Promise<void> {
     this.attendanceLoading = true;
     this.clearMessages();
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
     try {
       const coords = await this.attendanceService.getCurrentLocation();
       this.pendingExitCoords = coords;
@@ -146,7 +146,7 @@ export class HrDashboardComponent implements OnInit, OnDestroy {
           this.attendanceLoading = false;
           this.pendingExitCoords = null;
           this.successMsg = res?.detail || 'Exit marked successfully!';
-          this.cdr.markForCheck();
+          this.cdr.detectChanges();
           this.loadAll(true);
         },
         error: (err) => {
@@ -158,13 +158,13 @@ export class HrDashboardComponent implements OnInit, OnDestroy {
           } else {
             this.errorMsg = err?.error?.detail || 'Failed to mark exit.';
           }
-          this.cdr.markForCheck();
+          this.cdr.detectChanges();
         },
       });
     } catch (err: any) {
       this.attendanceLoading = false;
       this.errorMsg = err?.message || 'Unable to access your location.';
-      this.cdr.markForCheck();
+      this.cdr.detectChanges();
     }
   }
 
@@ -172,25 +172,25 @@ export class HrDashboardComponent implements OnInit, OnDestroy {
     this.earlyExitDetail = `You still have ${this.remainingTimeText}. Provide a reason if you need to mark an early exit.`;
     this.earlyExitReason = '';
     this.showEarlyExitModal = true;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 
   closeEarlyExitModal(): void {
     this.showEarlyExitModal = false;
     this.earlyExitReason = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 
   async submitForceExit(): Promise<void> {
     if (!this.earlyExitReason.trim()) {
       this.errorMsg = 'Please enter a reason for early exit.';
-      this.cdr.markForCheck();
+      this.cdr.detectChanges();
       return;
     }
 
     this.attendanceLoading = true;
     this.clearMessages();
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     try {
       const coords =
@@ -209,21 +209,21 @@ export class HrDashboardComponent implements OnInit, OnDestroy {
           this.showEarlyExitModal = false;
           this.pendingExitCoords = null;
           this.successMsg = res?.detail || 'Early exit marked successfully!';
-          this.cdr.markForCheck();
+          this.cdr.detectChanges();
           this.loadAll(true);
         },
         error: (err) => {
           this.attendanceLoading = false;
           this.showEarlyExitModal = false;
           this.errorMsg = err?.error?.detail || 'Failed to mark early exit.';
-          this.cdr.markForCheck();
+          this.cdr.detectChanges();
         },
       });
     } catch (err: any) {
       this.attendanceLoading = false;
       this.showEarlyExitModal = false;
       this.errorMsg = err?.message || 'Unable to access your location.';
-      this.cdr.markForCheck();
+      this.cdr.detectChanges();
     }
   }
 
@@ -231,18 +231,18 @@ export class HrDashboardComponent implements OnInit, OnDestroy {
   onStartBreak(type: 'mrg_tea' | 'lunch' | 'eve_tea'): void {
     this.breakLoading = true;
     this.clearMessages();
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
     this.breakService.startBreak(type).subscribe({
       next: (res) => {
         this.breakLoading = false;
         this.successMsg = res?.detail || 'Break started.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
         this.loadAll(true);
       },
       error: (err) => {
         this.breakLoading = false;
         this.errorMsg = err?.error?.detail || 'Unable to start break.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -250,18 +250,18 @@ export class HrDashboardComponent implements OnInit, OnDestroy {
   onEndBreak(): void {
     this.breakLoading = true;
     this.clearMessages();
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
     this.breakService.endBreak().subscribe({
       next: (res) => {
         this.breakLoading = false;
         this.successMsg = res?.detail || 'Break ended.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
         this.loadAll(true);
       },
       error: (err) => {
         this.breakLoading = false;
         this.errorMsg = err?.error?.detail || 'Unable to end break.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -353,39 +353,54 @@ export class HrDashboardComponent implements OnInit, OnDestroy {
   }
 
   get clRemaining(): number {
-    return this.dashboard?.leave_info?.cl_remaining ?? 0;
+    const info = this.dashboard?.leave_info;
+    return info?.casual_leave?.available ?? info?.cl_remaining ?? 0;
   }
 
   get clUsed(): number {
-    return this.dashboard?.leave_info?.cl_used ?? 0;
+    const info = this.dashboard?.leave_info;
+    return info?.casual_leave?.used ?? info?.cl_used ?? 0;
   }
 
   get clTotal(): number {
+    const info = this.dashboard?.leave_info;
+    if (info?.casual_leave) {
+      return (info.casual_leave.earned ?? 6) + (info.casual_leave.carry_forward ?? 0);
+    }
     return this.clRemaining + this.clUsed;
   }
 
   get slRemaining(): number {
-    return this.dashboard?.leave_info?.sl_remaining ?? 0;
+    const info = this.dashboard?.leave_info;
+    return info?.sick_leave?.available ?? info?.sl_remaining ?? 0;
   }
 
   get slUsed(): number {
-    return this.dashboard?.leave_info?.sl_used ?? 0;
+    const info = this.dashboard?.leave_info;
+    return info?.sick_leave?.used ?? info?.sl_used ?? 0;
   }
 
   get slTotal(): number {
+    const info = this.dashboard?.leave_info;
+    if (info?.sick_leave) {
+      return (info.sick_leave.earned ?? 6) + (info.sick_leave.carry_forward ?? 0);
+    }
     return this.slRemaining + this.slUsed;
   }
 
   get totalLeaveAvailable(): number {
-    return this.dashboard?.leave_info?.total_available ?? this.clRemaining + this.slRemaining;
+    const info = this.dashboard?.leave_info;
+    return info?.total?.available ?? info?.total_available ?? this.clRemaining + this.slRemaining;
   }
 
   get totalLeaveUsed(): number {
-    return this.clUsed + this.slUsed;
+    const info = this.dashboard?.leave_info;
+    return info?.total?.used ?? this.clUsed + this.slUsed;
   }
 
   get totalLeaveCap(): number {
-    return this.totalLeaveAvailable + this.totalLeaveUsed;
+    const info = this.dashboard?.leave_info;
+    return info?.total?.earned ?? this.totalLeaveAvailable + this.totalLeaveUsed;
   }
 
   get monthCumulativeHours(): string {

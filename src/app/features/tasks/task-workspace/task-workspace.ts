@@ -215,7 +215,7 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
     this.taskService.getApprovals({ status: 'PENDING', action_type: 'DEADLINE_EXTENSION' }).subscribe({
       next: (res) => {
         this.pendingApprovals = res || [];
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -266,7 +266,7 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
     this.draggedBoardItem = null;
     if (targetStatus === 'PENDING') {
       this.bannerError = 'Assigned tasks cannot be moved to Unassigned.';
-      this.cdr.markForCheck();
+      this.cdr.detectChanges();
       return;
     }
     if (!assignment) {
@@ -277,7 +277,7 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.bannerError = err?.error?.detail || 'Failed to assign task.';
-          this.cdr.markForCheck();
+          this.cdr.detectChanges();
         },
       });
       return;
@@ -287,7 +287,7 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
     const prevStatus = inst.status;
     inst.status = targetStatus;
     assignment.status = targetStatus;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     this.taskService.updateAssignment(assignment.id, { status: targetStatus }).subscribe({
       next: () => {
@@ -298,7 +298,7 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
         inst.status = prevStatus;
         assignment.status = prevStatus;
         this.bannerError = err?.error?.detail || 'Failed to move task.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -389,13 +389,13 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
     this.taskService.getDepartments().subscribe({
       next: (res) => {
         this.departments = res || [];
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
     this.taskService.getProjects().subscribe({
       next: (res) => {
         this.projects = res || [];
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
     this.taskService.getEmployees().subscribe({
@@ -427,7 +427,7 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
             }
           }
         }
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -471,7 +471,7 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
   loadDashboardReport(): void {
     this.activeReportSub?.unsubscribe();
     this.loading = true;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
     this.activeReportSub = this.taskService
       .getDashboardReport({
         department: this.filterDepartment,
@@ -482,11 +482,11 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
         next: (res) => {
           this.reportData = res || this.reportData;
           this.loading = false;
-          this.cdr.markForCheck();
+          this.cdr.detectChanges();
         },
         error: () => {
           this.loading = false;
-          this.cdr.markForCheck();
+          this.cdr.detectChanges();
         },
       });
   }
@@ -501,7 +501,7 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (res) => {
           this.templates = res || [];
-          this.cdr.markForCheck();
+          this.cdr.detectChanges();
         },
       });
   }
@@ -510,7 +510,7 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
     this.currentInstancesScope = scope;
     this.activeInstancesSub?.unsubscribe();
     this.loading = true;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
     this.activeInstancesSub = this.taskService
       .getInstances({
         scope,
@@ -542,11 +542,11 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
             this.buildCalendarGrid();
           }
           this.loading = false;
-          this.cdr.markForCheck();
+          this.cdr.detectChanges();
         },
         error: () => {
           this.loading = false;
-          this.cdr.markForCheck();
+          this.cdr.detectChanges();
         },
       });
   }
@@ -610,11 +610,11 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
           this.quickProjectCode = '';
           this.showQuickProject = false;
           this.bannerMessage = `Project "${created.name}" created & selected.`;
-          this.cdr.markForCheck();
+          this.cdr.detectChanges();
         },
         error: (err) => {
           this.bannerError = err?.error?.detail || 'Failed to create project (code/name may already exist).';
-          this.cdr.markForCheck();
+          this.cdr.detectChanges();
         },
       });
   }
@@ -740,12 +740,12 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
         this.switchTab('all');
         this.bannerMessage = `Task "${res.title}" (${res.task_code}) created successfully.`;
         this.loadDashboardReport();
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.loading = false;
         this.bannerError = err?.error?.detail || 'Failed to create task.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -755,7 +755,7 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
       next: (res) => {
         tmpl.is_active = res.is_active;
         this.bannerMessage = `Template ${tmpl.task_code} ${res.is_active ? 'activated' : 'paused'}.`;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -768,7 +768,7 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.bannerError = err?.error?.detail || 'Failed to assign task.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -783,7 +783,7 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.bannerError = err?.error?.detail || 'Failed to assign task.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -842,7 +842,7 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
     const hadFile = Boolean(this.submissionFile);
     const hadComment = Boolean(this.newCommentText.trim());
     this.loading = true;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
     forkJoin(ops).subscribe({
       next: (results) => {
         const updated = results[0];
@@ -871,12 +871,12 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
         this.bannerMessage = `Saved updates for ${updated.instance_code}.`;
         this.loadPendingApprovals();
         this.applyCurrentFilters();
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.loading = false;
         this.bannerError = err?.error?.detail || 'Failed to save task update.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -898,7 +898,7 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
       next: (c) => {
         this.selectedAssignment.comments = [c, ...(this.selectedAssignment.comments || [])];
         this.newCommentText = '';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -914,7 +914,7 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
         this.selectedAssignment.attachments = [att, ...(this.selectedAssignment.attachments || [])];
         this.submissionFile = null;
         this.bannerMessage = `Uploaded ${att.file_name}.`;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -928,7 +928,7 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
           this.bannerMessage = `Deadline extension requested until ${this.extensionDueDate}.`;
           this.extensionDueDate = '';
           this.extensionRemarks = '';
-          this.cdr.markForCheck();
+          this.cdr.detectChanges();
         },
       });
   }
@@ -940,11 +940,11 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
       next: (res) => {
         this.requests = res || [];
         this.loading = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: () => {
         this.loading = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -966,7 +966,7 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.bannerError = err?.error?.detail || 'Failed to submit request.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -982,7 +982,7 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.bannerError = err?.error?.detail || 'Failed to process request.';
-          this.cdr.markForCheck();
+          this.cdr.detectChanges();
         },
       });
   }
@@ -998,7 +998,7 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.bannerError = err?.error?.detail || 'Failed to create project.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }

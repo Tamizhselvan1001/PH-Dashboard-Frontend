@@ -141,7 +141,7 @@ export class LeadShowComponent implements OnInit {
   loadInitial(): void {
     this.loading = true;
     this.errorMsg = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     forkJoin({
       leads: this.leadsService.getLeads(this.buildFilterParams()),
@@ -174,12 +174,12 @@ export class LeadShowComponent implements OnInit {
         this.telecallerEmployees = telecallers.length ? telecallers : this.employees;
         this.myRequests = Array.isArray(requests) ? requests : [];
         this.loading = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.loading = false;
         this.errorMsg = err?.error?.detail || 'Failed to load leads.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -187,18 +187,18 @@ export class LeadShowComponent implements OnInit {
   loadLeads(): void {
     this.loading = true;
     this.errorMsg = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     this.leadsService.getLeads(this.buildFilterParams()).subscribe({
       next: (res) => {
         this.applyLeadsRes(res);
         this.loading = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.loading = false;
         this.errorMsg = err?.error?.detail || 'Failed to load leads.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -270,7 +270,7 @@ export class LeadShowComponent implements OnInit {
   // ── View & Edit Modals ──────────────────────────────────────────────
   openView(lead: any): void {
     this.viewLead = lead;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 
   openEdit(lead: any): void {
@@ -289,7 +289,7 @@ export class LeadShowComponent implements OnInit {
       assigned_to: lead.assigned_to || '',
       comments: lead.comments || '',
     };
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 
   saveEdit(): void {
@@ -297,7 +297,7 @@ export class LeadShowComponent implements OnInit {
     this.saving = true;
     this.errorMsg = '';
     this.successMsg = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     const sourceName = String(this.editForm.source_name || '').trim();
     const payload: any = {
@@ -323,7 +323,7 @@ export class LeadShowComponent implements OnInit {
         this.saving = false;
         this.editLead = null;
         this.successMsg = res?.detail || 'Lead updated.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
         this.loadLeads();
       },
       error: (err) => {
@@ -338,7 +338,7 @@ export class LeadShowComponent implements OnInit {
         } else {
           this.errorMsg = 'Failed to update lead.';
         }
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -353,7 +353,7 @@ export class LeadShowComponent implements OnInit {
     this.assignEmpId = '';
     this.assignNotes = '';
     this.showAssignModal = true;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 
   openBatchAssign(): void {
@@ -362,7 +362,7 @@ export class LeadShowComponent implements OnInit {
     this.batchEmpIds.clear();
     this.assignNotes = '';
     this.showAssignModal = true;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 
   toggleBatchEmployee(empId: string): void {
@@ -377,7 +377,7 @@ export class LeadShowComponent implements OnInit {
     this.saving = true;
     this.errorMsg = '';
     this.successMsg = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     const payload =
       this.assignMode === 'selected'
@@ -398,14 +398,14 @@ export class LeadShowComponent implements OnInit {
         this.showAssignModal = false;
         this.selectedLeadIds.clear();
         this.successMsg = res?.detail || 'Leads assigned successfully!';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
         this.loadLeads();
       },
       error: (err) => {
         this.saving = false;
         this.showAssignModal = false;
         this.errorMsg = err?.error?.detail || 'Assignment failed.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -416,19 +416,19 @@ export class LeadShowComponent implements OnInit {
     this.showExportPreview = true;
     this.loadingExportPreview = true;
     this.exportPreviewRows = [];
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     const previewParams = { ...this.buildFilterParams(), page: 1, page_size: 200 };
     this.leadsService.getLeads(previewParams).subscribe({
       next: (res) => {
         this.exportPreviewRows = res?.results || [];
         this.loadingExportPreview = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: () => {
         this.exportPreviewRows = this.leads;
         this.loadingExportPreview = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -440,7 +440,7 @@ export class LeadShowComponent implements OnInit {
   exportData(format: 'xlsx' | 'csv'): void {
     this.exporting = true;
     this.errorMsg = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
     this.leadsService.exportLeads(this.buildFilterParams(), format).subscribe({
       next: (blob) => {
         this.exporting = false;
@@ -451,13 +451,13 @@ export class LeadShowComponent implements OnInit {
         a.download = `leads_export.${format}`;
         a.click();
         URL.revokeObjectURL(url);
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: () => {
         this.exporting = false;
         this.showExportPreview = false;
         this.errorMsg = 'Export failed.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -470,14 +470,14 @@ export class LeadShowComponent implements OnInit {
     this.requestCount = 50;
     this.requestNotes = '';
     this.showRequestModal = true;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 
   submitLeadRequest(): void {
     this.requestingLeads = true;
     this.errorMsg = '';
     this.successMsg = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     this.leadsService
       .requestNewLeads({
@@ -492,13 +492,13 @@ export class LeadShowComponent implements OnInit {
           if (res?.request) {
             this.myRequests = [res.request, ...this.myRequests];
           }
-          this.cdr.markForCheck();
+          this.cdr.detectChanges();
         },
         error: (err) => {
           this.requestingLeads = false;
           this.showRequestModal = false;
           this.errorMsg = err?.error?.detail || 'Failed to submit lead request.';
-          this.cdr.markForCheck();
+          this.cdr.detectChanges();
         },
       });
   }

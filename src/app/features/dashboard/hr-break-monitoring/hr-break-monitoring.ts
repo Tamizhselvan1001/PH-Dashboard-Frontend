@@ -55,7 +55,7 @@ export class HrBreakMonitoringComponent implements OnInit, OnDestroy {
       this.loading = true;
     }
     this.errorMsg = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     const filters: any = { date: this.selectedDate };
     if (this.searchQuery.trim()) filters.search = this.searchQuery.trim();
@@ -66,12 +66,12 @@ export class HrBreakMonitoringComponent implements OnInit, OnDestroy {
         this.stats = res?.stats || null;
         this.employees = res?.employees || [];
         this.loading = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.loading = false;
         this.errorMsg = err?.error?.detail || 'Failed to load break monitoring data.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -80,7 +80,7 @@ export class HrBreakMonitoringComponent implements OnInit, OnDestroy {
 
   markAvatarBroken(key: string): void {
     this.brokenAvatars.add(key);
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 
   getInitial(name: string): string {
@@ -111,13 +111,13 @@ export class HrBreakMonitoringComponent implements OnInit, OnDestroy {
   openLogsModal(emp: any): void {
     this.selectedEmployee = emp;
     this.showLogsModal = true;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 
   closeLogsModal(): void {
     this.showLogsModal = false;
     this.selectedEmployee = null;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 
   formatBreakType(type: string): string {

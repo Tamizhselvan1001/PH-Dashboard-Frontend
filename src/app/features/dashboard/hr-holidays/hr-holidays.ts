@@ -60,18 +60,18 @@ export class HrHolidaysComponent implements OnInit {
   loadHolidays(): void {
     this.loading = true;
     this.errorMsg = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     this.holidaysService.getHolidays(this.selectedYear).subscribe({
       next: (res) => {
         this.holidays = Array.isArray(res) ? res : res?.results || res?.data || [];
         this.loading = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.loading = false;
         this.errorMsg = err?.error?.detail || 'Failed to load holidays.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -82,7 +82,7 @@ export class HrHolidaysComponent implements OnInit {
       .pipe(catchError(() => of([])))
       .subscribe((res) => {
         this.officeLocations = Array.isArray(res) ? res : res?.results || res?.data || [];
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       });
   }
 
@@ -137,12 +137,12 @@ export class HrHolidaysComponent implements OnInit {
     this.newOfficeLocation = null;
     this.newDescription = '';
     this.showCreateModal = true;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 
   closeCreateModal(): void {
     this.showCreateModal = false;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 
   submitCreateHoliday(): void {
@@ -151,7 +151,7 @@ export class HrHolidaysComponent implements OnInit {
 
     if (!this.newName.trim() || !this.newDate) {
       this.errorMsg = 'Holiday Name and Date are required.';
-      this.cdr.markForCheck();
+      this.cdr.detectChanges();
       return;
     }
 
@@ -164,14 +164,14 @@ export class HrHolidaysComponent implements OnInit {
     };
 
     this.submitting = true;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     this.holidaysService.createHoliday(payload).subscribe({
       next: (res) => {
         this.submitting = false;
         this.showCreateModal = false;
         this.successMsg = res?.message || 'Holiday created successfully!';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
         this.loadHolidays();
       },
       error: (err) => {
@@ -182,7 +182,7 @@ export class HrHolidaysComponent implements OnInit {
           e?.detail ||
           (Array.isArray(e?.non_field_errors) ? e.non_field_errors[0] : null) ||
           'Failed to create holiday (Manager/Admin role required).';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }

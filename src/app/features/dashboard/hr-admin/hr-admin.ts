@@ -94,7 +94,7 @@ export class HrAdminComponent implements OnInit {
   loadInitial(): void {
     this.loading = true;
     this.errorMsg = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     forkJoin({
       employees: this.adminService.getEmployees().pipe(catchError(() => of([]))),
@@ -106,12 +106,12 @@ export class HrAdminComponent implements OnInit {
           : employees?.results || employees?.data || [];
         this.records = Array.isArray(records) ? records : records?.results || [];
         this.loading = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.loading = false;
         this.errorMsg = err?.error?.detail || 'Failed to load attendance records.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -119,18 +119,18 @@ export class HrAdminComponent implements OnInit {
   loadRecords(): void {
     this.loading = true;
     this.errorMsg = '';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     this.adminService.getAttendanceList(this.buildParams()).subscribe({
       next: (res) => {
         this.records = Array.isArray(res) ? res : res?.results || [];
         this.loading = false;
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.loading = false;
         this.errorMsg = err?.error?.detail || 'Failed to load attendance records.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -159,7 +159,7 @@ export class HrAdminComponent implements OnInit {
     this.modalOutTime = ''; // Optional: leave blank by default
     this.modalNotes = '';
     this.showModal = true;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 
   openEditModal(rec: any): void {
@@ -171,12 +171,12 @@ export class HrAdminComponent implements OnInit {
     this.modalOutTime = rec.out_time ? String(rec.out_time).slice(0, 5) : '';
     this.modalNotes = rec.notes || '';
     this.showModal = true;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 
   closeModal(): void {
     this.showModal = false;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 
   submitAdjustment(): void {
@@ -185,7 +185,7 @@ export class HrAdminComponent implements OnInit {
 
     if (!this.modalEmpId || !this.modalDate || !this.modalInTime) {
       this.errorMsg = 'Employee, Date, and Check-In time are required.';
-      this.cdr.markForCheck();
+      this.cdr.detectChanges();
       return;
     }
 
@@ -203,21 +203,21 @@ export class HrAdminComponent implements OnInit {
     }
 
     this.submitting = true;
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
 
     this.adminService.editAttendance(payload).subscribe({
       next: (res) => {
         this.submitting = false;
         this.showModal = false;
         this.successMsg = res?.detail || 'Attendance saved successfully!';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
         this.loadRecords();
       },
       error: (err) => {
         this.submitting = false;
         this.showModal = false;
         this.errorMsg = err?.error?.detail || 'Failed to save attendance.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -241,7 +241,7 @@ export class HrAdminComponent implements OnInit {
 
   markAvatarBroken(key: string): void {
     this.brokenAvatars.add(key);
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 
   getInitial(name: string): string {

@@ -1,11 +1,12 @@
 import { Injectable } from '@angular/core';
 import { CanActivate, CanActivateChild, Router } from '@angular/router';
+import { AuthService } from './auth.service';
 
 @Injectable({
   providedIn: 'root',
 })
 export class AuthGuard implements CanActivate, CanActivateChild {
-  constructor(private router: Router) {}
+  constructor(private router: Router, private authService: AuthService) {}
 
   canActivate(): boolean {
     return this.checkLogin();
@@ -16,10 +17,10 @@ export class AuthGuard implements CanActivate, CanActivateChild {
   }
 
   private checkLogin(): boolean {
-    const token = localStorage.getItem('token'); // ✅ same key as login.component.ts
-    if (token) {
+    if (this.authService.isLoggedIn()) {
       return true;
     } else {
+      this.authService.clearLocalSession();
       this.router.navigate(['/login']);
       return false;
     }
