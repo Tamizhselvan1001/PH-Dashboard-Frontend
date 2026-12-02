@@ -52,6 +52,8 @@ export class LeadUploadComponent implements OnInit {
     'Busy',
     'Switched Off',
     'Follow-up Required',
+    'Call Back',
+    'Other Language',
     'Not Interested',
   ];
 

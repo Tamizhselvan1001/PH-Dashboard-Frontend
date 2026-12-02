@@ -294,6 +294,10 @@ export class HrDashboardComponent implements OnInit, OnDestroy {
   }
 
   get workingMinutesToday(): number {
+    if (this.breakSummary?.gross_working_minutes !== undefined && this.hasCheckedIn) {
+      const extraBreak = this.breakSummary.total_extra_break_minutes ?? 0;
+      return Math.max(0, this.breakSummary.gross_working_minutes - extraBreak);
+    }
     if (this.breakSummary?.net_working_minutes !== undefined && this.hasCheckedIn) {
       return this.breakSummary.net_working_minutes;
     }

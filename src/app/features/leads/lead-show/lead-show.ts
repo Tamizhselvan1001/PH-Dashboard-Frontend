@@ -55,6 +55,8 @@ export class LeadShowComponent implements OnInit {
     'Busy',
     'Switched Off',
     'Follow-up Required',
+    'Call Back',
+    'Other Language',
     'Not Interested',
   ];
 
@@ -510,8 +512,15 @@ export class LeadShowComponent implements OnInit {
 
   getCallBadgeClass(status: string): string {
     if (status === 'Connected' || status === 'Converted') return 'badge-green';
-    if (status === 'Follow-up Required' || status === 'RNR' || status === 'Busy') return 'badge-amber';
-    if (status === 'Not Interested' || status === 'Switched Off' || status === 'Not Connected') {
+    if (status === 'Follow-up Required' || status === 'Call Back' || status === 'RNR' || status === 'Busy') {
+      return 'badge-amber';
+    }
+    if (
+      status === 'Not Interested' ||
+      status === 'Switched Off' ||
+      status === 'Not Connected' ||
+      status === 'Other Language'
+    ) {
       return 'badge-red';
     }
     return 'badge-neutral';
