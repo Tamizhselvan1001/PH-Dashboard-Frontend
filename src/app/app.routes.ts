@@ -161,6 +161,84 @@ export const routes: Routes = [
             (m) => m.ProfileComponent
           ),
       },
+      // Asset Management
+      {
+        path: 'assets/dashboard',
+        loadComponent: () =>
+          import('./features/assets/asset-dashboard/asset-dashboard').then(
+            (m) => m.AssetDashboardComponent
+          ),
+      },
+      {
+        path: 'assets/inventory',
+        loadComponent: () =>
+          import('./features/assets/asset-inventory/asset-inventory').then(
+            (m) => m.AssetInventoryComponent
+          ),
+      },
+      {
+        path: 'assets/allocations',
+        loadComponent: () =>
+          import('./features/assets/asset-allocations/asset-allocations').then(
+            (m) => m.AssetAllocationsComponent
+          ),
+      },
+      {
+        path: 'assets/transfers',
+        loadComponent: () =>
+          import('./features/assets/asset-transfers/asset-transfers').then(
+            (m) => m.AssetTransfersComponent
+          ),
+      },
+      {
+        path: 'assets/returns',
+        loadComponent: () =>
+          import('./features/assets/asset-returns/asset-returns').then(
+            (m) => m.AssetReturnsComponent
+          ),
+      },
+      {
+        path: 'assets/maintenance',
+        loadComponent: () =>
+          import('./features/assets/asset-maintenance/asset-maintenance').then(
+            (m) => m.AssetMaintenanceComponent
+          ),
+      },
+      {
+        path: 'assets/audit',
+        loadComponent: () =>
+          import('./features/assets/asset-audit/asset-audit').then(
+            (m) => m.AssetAuditComponent
+          ),
+      },
+      {
+        path: 'assets/history',
+        loadComponent: () =>
+          import('./features/assets/asset-history/asset-history').then(
+            (m) => m.AssetHistoryComponent
+          ),
+      },
+      {
+        path: 'assets/reports',
+        loadComponent: () =>
+          import('./features/assets/asset-reports/asset-reports').then(
+            (m) => m.AssetReportsComponent
+          ),
+      },
+      {
+        path: 'assets/settings',
+        loadComponent: () =>
+          import('./features/assets/asset-settings/asset-settings').then(
+            (m) => m.AssetSettingsComponent
+          ),
+      },
+      {
+        path: 'assets/my-assets',
+        loadComponent: () =>
+          import('./features/assets/my-assets/my-assets').then(
+            (m) => m.MyAssetsComponent
+          ),
+      },
     ],
   },
   // Fallback

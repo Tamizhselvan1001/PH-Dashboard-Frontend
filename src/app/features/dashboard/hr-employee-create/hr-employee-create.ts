@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { finalize, timeout } from 'rxjs';
 import { EmployeeHrService } from '../../../services/employee-hr.service';
 import { AuthService } from '../../../services/auth.service';
+import { AssetService } from '../../../services/asset.service';
 
 @Component({
   selector: 'app-hr-employee-create',
@@ -50,9 +51,15 @@ export class HrEmployeeCreateComponent implements OnInit {
   showAddOffice = false;
   officeForm = { name: '', address: '', latitude: 13.0827, longitude: 80.2707, radius_m: 200 };
 
+  // Employee Assets Modal
+  showAssetsModal = false;
+  assetsModalEmp: any = null;
+  employeeAssets: any[] = [];
+
   constructor(
     private hrService: EmployeeHrService,
     private authService: AuthService,
+    private assetService: AssetService,
     private cdr: ChangeDetectorRef
   ) {}
 
@@ -244,6 +251,19 @@ export class HrEmployeeCreateComponent implements OnInit {
   markAvatarBroken(key: string): void {
     this.brokenAvatars.add(key);
     this.cdr.detectChanges();
+  }
+
+  openEmployeeAssets(emp: any): void {
+    this.assetsModalEmp = emp;
+    this.employeeAssets = [];
+    this.showAssetsModal = true;
+    this.cdr.detectChanges();
+    this.assetService.getEmployeeAssets(emp.emp_id).subscribe({
+      next: (res) => {
+        this.employeeAssets = res?.allocations || [];
+        this.cdr.detectChanges();
+      },
+    });
   }
 
   toggleRole(roleId: number): void {

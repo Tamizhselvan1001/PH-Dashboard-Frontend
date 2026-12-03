@@ -1,0 +1,48 @@
+<div class="asset-page animate-fade-in">
+  <header class="asset-command-header mb-4">
+    <div class="header-ambient-glow"></div>
+    <div class="header-content-wrap">
+      <div>
+        <div class="header-badge-pill">
+          <span class="pulse-indicator"></span>
+          <i class="bi bi-file-earmark-bar-graph-fill"></i>
+          <span>Analytics & Financial Exports</span>
+        </div>
+        <h1 class="header-title">Asset Reports</h1>
+        <p class="header-subtitle">Generate utilization, SLM/WDV depreciation, maintenance cost, and warranty expiry reports.</p>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn-header-ghost" (click)="export('csv')"><i class="bi bi-filetype-csv me-1"></i>Export CSV</button>
+        <button type="button" class="btn-header-primary" (click)="export('xlsx')"><i class="bi bi-file-earmark-excel me-1"></i>Export Excel</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="d-flex gap-2 flex-wrap mb-3">
+    <button type="button" class="btn btn-sm" [class.btn-dark]="reportType === 'utilization'" [class.btn-outline-secondary]="reportType !== 'utilization'" (click)="reportType = 'utilization'; load()">Utilization</button>
+    <button type="button" class="btn btn-sm" [class.btn-dark]="reportType === 'depreciation'" [class.btn-outline-secondary]="reportType !== 'depreciation'" (click)="reportType = 'depreciation'; load()">Depreciation</button>
+    <button type="button" class="btn btn-sm" [class.btn-dark]="reportType === 'maintenance_cost'" [class.btn-outline-secondary]="reportType !== 'maintenance_cost'" (click)="reportType = 'maintenance_cost'; load()">Maintenance Cost</button>
+    <button type="button" class="btn btn-sm" [class.btn-dark]="reportType === 'warranty'" [class.btn-outline-secondary]="reportType !== 'warranty'" (click)="reportType = 'warranty'; load()">Warranty Expiry</button>
+  </div>
+
+  <div class="dash-card p-0 overflow-hidden">
+    @if (loading) {
+      <div class="text-center py-5"><div class="spinner-border text-primary"></div></div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr>@for (h of headers; track $index) { <th>{{ h }}</th> }</tr>
+          </thead>
+          <tbody>
+            @for (r of rows; track $index) {
+              <tr>@for (cell of r; track $index) { <td>{{ cell }}</td> }</tr>
+            } @empty {
+              <tr><td [attr.colspan]="headers.length || 1" class="text-center py-4 text-muted">No report data available.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

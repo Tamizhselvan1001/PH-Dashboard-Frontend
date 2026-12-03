@@ -1,0 +1,149 @@
+<div class="asset-page animate-fade-in">
+  <header class="asset-command-header mb-4">
+    <div class="header-ambient-glow"></div>
+    <div class="header-content-wrap">
+      <div>
+        <div class="header-badge-pill">
+          <span class="pulse-indicator"></span>
+          <i class="bi bi-person-check-fill"></i>
+          <span>Allotment & Handover</span>
+        </div>
+        <h1 class="header-title">Asset Allocation</h1>
+        <p class="header-subtitle">Allocate company assets with condition, accessories, handover documents, and employee acknowledgement.</p>
+      </div>
+      <button type="button" class="btn-header-primary" (click)="openAllocate()">
+        <i class="bi bi-plus-lg me-1"></i>New Allocation
+      </button>
+    </div>
+  </header>
+
+  <div class="d-flex gap-2 mb-3">
+    <button type="button" class="btn btn-sm" [class.btn-dark]="activeTab === 'allocations'" [class.btn-outline-secondary]="activeTab !== 'allocations'" (click)="activeTab = 'allocations'">Allocations ({{ allocations.length }})</button>
+    <button type="button" class="btn btn-sm" [class.btn-dark]="activeTab === 'requests'" [class.btn-outline-secondary]="activeTab !== 'requests'" (click)="activeTab = 'requests'">Employee Requests ({{ requests.length }})</button>
+  </div>
+
+  @if (activeTab === 'allocations') {
+    <div class="dash-card p-0 overflow-hidden">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr>
+              <th>ASSET NO.</th>
+              <th>ASSET</th>
+              <th>EMPLOYEE</th>
+              <th>DATE</th>
+              <th>CONDITION</th>
+              <th>ACCESSORIES</th>
+              <th>ALLOCATED BY</th>
+              <th>ACKNOWLEDGED</th>
+              <th>EXPECTED RETURN</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (a of allocations; track a.id) {
+              <tr>
+                <td><span class="asset-tag-chip">{{ a.asset_tag }}</span></td>
+                <td>{{ a.asset_name }}</td>
+                <td class="fw-semibold">{{ a.employee_emp_id }} - {{ a.employee_name }}</td>
+                <td>{{ a.allocation_date }}</td>
+                <td>{{ a.condition_at_handover }}</td>
+                <td>{{ (a.accessories_issued || []).join(', ') || '—' }}</td>
+                <td>{{ a.allocated_by_name || '—' }}</td>
+                <td>
+                  <span class="badge" [class.bg-success]="a.employee_acknowledged" [class.bg-warning-subtle]="!a.employee_acknowledged" [class.text-dark]="!a.employee_acknowledged">
+                    {{ a.employee_acknowledged ? 'Acknowledged' : 'Pending' }}
+                  </span>
+                </td>
+                <td>{{ a.expected_return_date || 'Permanent' }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="9" class="text-center py-4 text-muted">No allocations recorded.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  } @else {
+    <div class="dash-card p-0 overflow-hidden">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr><th>CODE</th><th>EMPLOYEE</th><th>CATEGORY</th><th>SPECIFICATION</th><th>URGENCY</th><th>STATUS</th><th class="text-end">ACTION</th></tr>
+          </thead>
+          <tbody>
+            @for (r of requests; track r.id) {
+              <tr>
+                <td class="fw-bold">{{ r.request_code }}</td>
+                <td>{{ r.employee_emp_id }} - {{ r.employee_name }}</td>
+                <td>{{ r.category_name }}</td>
+                <td>{{ r.item_specification }}</td>
+                <td>{{ r.urgency }}</td>
+                <td><span class="badge bg-info-subtle text-dark">{{ r.status }}</span></td>
+                <td class="text-end">
+                  @if (r.status === 'APPROVED') {
+                    <button type="button" class="btn btn-xs btn-primary" (click)="openAllocate(r)">Allocate Asset</button>
+                  } @else { <span class="text-muted">—</span> }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7" class="text-center py-4 text-muted">No employee asset requests.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  @if (showModal) {
+    <div class="modal-backdrop-custom" (click)="showModal = false">
+      <div class="modal-card-custom" (click)="$event.stopPropagation()">
+        <div class="modal-top-bar">
+          <h6 class="mb-0 fw-bold">Allocate Asset to Employee</h6>
+          <button type="button" class="btn-close btn-close-white" (click)="showModal = false"></button>
+        </div>
+        <div class="p-3 row g-2">
+          <div class="col-md-6">
+            <label class="form-label small fw-bold">Available Asset *</label>
+            <select class="form-select form-select-sm" [(ngModel)]="form.asset">
+              <option value="">-- Select Asset --</option>
+              @for (a of availableAssets; track a.id) { <option [value]="a.id">{{ a.asset_tag }} - {{ a.name }}</option> }
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-bold">Receiving Employee *</label>
+            <select class="form-select form-select-sm" [(ngModel)]="form.employee">
+              <option value="">-- Select Employee --</option>
+              @for (e of employees; track e.id) { <option [value]="e.id">{{ e.emp_id }} - {{ e.name }}</option> }
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-bold">Allocation Date</label>
+            <input type="date" class="form-control form-control-sm" [(ngModel)]="form.allocation_date" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-bold">Condition at Handover</label>
+            <select class="form-select form-select-sm" [(ngModel)]="form.condition_at_handover">
+              <option value="NEW">New</option><option value="GOOD">Good</option><option value="FAIR">Fair</option><option value="MINOR_WEAR">Minor Wear</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-bold">Expected Return Date</label>
+            <input type="date" class="form-control form-control-sm" [(ngModel)]="form.expected_return_date" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-bold">Accessories Issued (comma-separated)</label>
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="form.accessories_issued" placeholder="Charger, Laptop Bag, Mouse" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-bold">Handover Document</label>
+            <input type="file" class="form-control form-control-sm" (change)="onFileChange($event)" />
+          </div>
+          <div class="col-12 d-flex justify-content-end gap-2 mt-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="showModal = false">Cancel</button>
+            <button type="button" class="btn btn-sm btn-primary" [disabled]="saving" (click)="submitAllocation()">Confirm Allocation</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

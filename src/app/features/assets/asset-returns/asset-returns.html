@@ -1,0 +1,147 @@
+<div class="asset-page animate-fade-in">
+  <header class="asset-command-header mb-4">
+    <div class="header-ambient-glow"></div>
+    <div class="header-content-wrap">
+      <div>
+        <div class="header-badge-pill">
+          <span class="pulse-indicator"></span>
+          <i class="bi bi-arrow-return-left"></i>
+          <span>8-Step Return Verification</span>
+        </div>
+        <h1 class="header-title">Asset Returns</h1>
+        <p class="header-subtitle">Initiate returns, verify physical asset & accessories, record condition/damages, upload acknowledgement, and complete disposition.</p>
+      </div>
+      <button type="button" class="btn-header-primary" (click)="showInitModal = true">
+        <i class="bi bi-plus-lg me-1"></i>Initiate Return
+      </button>
+    </div>
+  </header>
+
+  <div class="dash-card p-0 overflow-hidden">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 small">
+        <thead class="table-light">
+          <tr><th>RETURN CODE</th><th>ASSET NO.</th><th>EMPLOYEE</th><th>REASON</th><th>STEP</th><th>STATUS</th><th>DISPOSITION</th><th class="text-end">ACTION</th></tr>
+        </thead>
+        <tbody>
+          @for (r of returns; track r.id) {
+            <tr>
+              <td class="fw-bold">{{ r.return_code }}</td>
+              <td><span class="asset-tag-chip">{{ r.asset_tag }}</span></td>
+              <td>{{ r.employee_emp_id }} - {{ r.employee_name }}</td>
+              <td>{{ r.return_reason }}</td>
+              <td>Step {{ r.current_step }} / 8</td>
+              <td><span class="badge bg-warning-subtle text-dark">{{ r.status }}</span></td>
+              <td>{{ r.post_return_action }}</td>
+              <td class="text-end">
+                @if (r.status !== 'COMPLETED') {
+                  <button type="button" class="btn btn-xs btn-primary" (click)="openStepper(r)">Process Return</button>
+                } @else { <span class="text-success fw-bold">Done</span> }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="8" class="text-center py-4 text-muted">No return records found.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Initiate Return Modal -->
+  @if (showInitModal) {
+    <div class="modal-backdrop-custom" (click)="showInitModal = false">
+      <div class="modal-card-custom" (click)="$event.stopPropagation()">
+        <div class="modal-top-bar">
+          <h6 class="mb-0 fw-bold">Step 1: Initiate Asset Return</h6>
+          <button type="button" class="btn-close btn-close-white" (click)="showInitModal = false"></button>
+        </div>
+        <div class="p-3 row g-2">
+          <div class="col-md-6">
+            <label class="form-label small fw-bold">Allocated Asset *</label>
+            <select class="form-select form-select-sm" [(ngModel)]="initForm.asset">
+              <option value="">-- Select Asset --</option>
+              @for (a of allocatedAssets; track a.id) { <option [value]="a.id">{{ a.asset_tag }} - {{ a.name }} ({{ a.current_employee_name }})</option> }
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-bold">Return Reason</label>
+            <select class="form-select form-select-sm" [(ngModel)]="initForm.return_reason">
+              <option value="RESIGNATION">Resignation</option>
+              <option value="RELIEVED">Relieved</option>
+              <option value="ROLE_CHANGE">Role Change</option>
+              <option value="REPLACEMENT">Replacement</option>
+              <option value="TEMPORARY_END">Temporary Assignment End</option>
+              <option value="OTHER">Other</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-bold">Notes</label>
+            <textarea rows="2" class="form-control form-control-sm" [(ngModel)]="initForm.initiation_notes"></textarea>
+          </div>
+          <div class="col-12 d-flex justify-content-end gap-2 mt-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="showInitModal = false">Cancel</button>
+            <button type="button" class="btn btn-sm btn-primary" [disabled]="saving" (click)="initiateReturn()">Initiate Return</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- 8-Step Return Stepper Modal -->
+  @if (showStepperModal && activeReturn) {
+    <div class="modal-backdrop-custom" (click)="showStepperModal = false">
+      <div class="modal-card-custom modal-lg-custom" (click)="$event.stopPropagation()">
+        <div class="modal-top-bar">
+          <h6 class="mb-0 fw-bold">Return Checklist — {{ activeReturn.return_code }} ({{ activeReturn.asset_tag }})</h6>
+          <button type="button" class="btn-close btn-close-white" (click)="showStepperModal = false"></button>
+        </div>
+        <div class="p-3 row g-3 small">
+          <div class="col-md-6">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" [(ngModel)]="stepForm.physical_verified" id="physVer" />
+              <label class="form-check-label fw-bold" for="physVer">Step 2: Physical Asset Verified</label>
+            </div>
+            <input type="text" class="form-control form-control-sm mt-1" [(ngModel)]="stepForm.physical_verification_notes" placeholder="Physical verification notes" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-bold mb-1">Step 3: Accessories Returned / Missing</label>
+            <input type="text" class="form-control form-control-sm mb-1" [(ngModel)]="stepForm.accessories_returned" placeholder="Returned (comma-separated)" />
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="stepForm.missing_accessories" placeholder="Missing (comma-separated)" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-bold">Step 4: Returned Condition</label>
+            <select class="form-select form-select-sm" [(ngModel)]="stepForm.returned_condition">
+              <option value="GOOD">Good</option><option value="FAIR">Fair</option><option value="DAMAGED">Damaged</option><option value="NON_FUNCTIONAL">Non-Functional</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-bold">Step 5: Damage / Recovery Cost (₹)</label>
+            <input type="number" class="form-control form-control-sm" [(ngModel)]="stepForm.estimated_recovery_cost" />
+          </div>
+          <div class="col-md-4 d-flex align-items-end">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" [(ngModel)]="stepForm.has_damage" id="hasDmg" />
+              <label class="form-check-label fw-bold text-danger" for="hasDmg">Has Damage</label>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Step 6: Return Acknowledgement Doc</label>
+            <input type="file" class="form-control form-control-sm" (change)="onAckFile($event)" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Step 8: Post-Return Disposition</label>
+            <select class="form-select form-select-sm" [(ngModel)]="stepForm.post_return_action">
+              <option value="MAKE_AVAILABLE">Make Available Again</option>
+              <option value="SEND_TO_MAINTENANCE">Send for Maintenance</option>
+              <option value="MARK_DISPOSED">Mark for Disposal</option>
+            </select>
+          </div>
+          <div class="col-12 d-flex justify-content-end gap-2 pt-2 border-top">
+            <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="saving" (click)="saveSteps()">Save Progress (Steps 2-6)</button>
+            <button type="button" class="btn btn-sm btn-success" [disabled]="saving" (click)="completeReturn()">Complete Return (Steps 7-8)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

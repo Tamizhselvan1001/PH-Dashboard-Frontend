@@ -1,0 +1,135 @@
+<div class="asset-page animate-fade-in">
+  <header class="asset-command-header mb-4">
+    <div class="header-ambient-glow"></div>
+    <div class="header-content-wrap">
+      <div>
+        <div class="header-badge-pill">
+          <span class="pulse-indicator"></span>
+          <i class="bi bi-laptop"></i>
+          <span>Employee Self-Service</span>
+        </div>
+        <h1 class="header-title">My Assets & Requests</h1>
+        <p class="header-subtitle">View assets assigned to you, acknowledge handovers, raise new asset requests, or report damage.</p>
+      </div>
+      <button type="button" class="btn-header-primary" (click)="showRequestModal = true">
+        <i class="bi bi-plus-lg me-1"></i>Request New Asset
+      </button>
+    </div>
+  </header>
+
+  <div class="dash-card mb-4">
+    <h6 class="fw-bold mb-3"><i class="bi bi-box-seam me-2 text-ph-primary"></i>Currently Allocated to Me ({{ allocations.length }})</h6>
+    @if (!allocations.length) {
+      <p class="text-muted small mb-0">No company assets are currently assigned to you.</p>
+    } @else {
+      <div class="row g-3">
+        @for (al of allocations; track al.id) {
+          <div class="col-md-6 col-xl-4">
+            <div class="border rounded-3 p-3 h-100 d-flex flex-column justify-content-between">
+              <div>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <span class="asset-tag-chip">{{ al.asset_tag }}</span>
+                  <span class="badge" [class.bg-success]="al.employee_acknowledged" [class.bg-warning-subtle]="!al.employee_acknowledged" [class.text-dark]="!al.employee_acknowledged">
+                    {{ al.employee_acknowledged ? 'Acknowledged' : 'Pending Ack' }}
+                  </span>
+                </div>
+                <div class="fw-bold">{{ al.asset_name }}</div>
+                <div class="text-muted small">{{ al.category_name }} &bull; Allocated: {{ al.allocation_date }}</div>
+                <div class="small mt-2"><strong>Accessories:</strong> {{ (al.accessories_issued || []).join(', ') || 'None' }}</div>
+              </div>
+              <div class="d-flex gap-2 mt-3 pt-2 border-top">
+                @if (!al.employee_acknowledged) {
+                  <button type="button" class="btn btn-xs btn-success flex-fill" (click)="acknowledge(al)">Acknowledge Handover</button>
+                }
+                <button type="button" class="btn btn-xs btn-outline-danger flex-fill" (click)="openDamage(al)">Report Damage / Issue</button>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="dash-card p-0 overflow-hidden">
+    <div class="p-3 border-bottom"><h6 class="fw-bold mb-0">My Asset Requests ({{ myRequests.length }})</h6></div>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0 small">
+        <thead class="table-light"><tr><th>CODE</th><th>CATEGORY</th><th>SPECIFICATION</th><th>URGENCY</th><th>STATUS</th></tr></thead>
+        <tbody>
+          @for (r of myRequests; track r.id) {
+            <tr><td class="fw-bold">{{ r.request_code }}</td><td>{{ r.category_name }}</td><td>{{ r.item_specification }}</td><td>{{ r.urgency }}</td><td><span class="badge bg-info-subtle text-dark">{{ r.status }}</span></td></tr>
+          } @empty {
+            <tr><td colspan="5" class="text-center py-4 text-muted">No asset requests raised yet.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Request Asset Modal -->
+  @if (showRequestModal) {
+    <div class="modal-backdrop-custom" (click)="showRequestModal = false">
+      <div class="modal-card-custom" (click)="$event.stopPropagation()">
+        <div class="modal-top-bar">
+          <h6 class="mb-0 fw-bold">Raise Asset Request</h6>
+          <button type="button" class="btn-close btn-close-white" (click)="showRequestModal = false"></button>
+        </div>
+        <div class="p-3 row g-2 small">
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Category *</label>
+            <select class="form-select form-select-sm" [(ngModel)]="reqForm.category">
+              <option value="">-- Select --</option>
+              @for (c of categories; track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Request Type</label>
+            <select class="form-select form-select-sm" [(ngModel)]="reqForm.request_type">
+              <option value="NEW">New Asset</option><option value="REPLACEMENT">Replacement</option><option value="UPGRADE">Upgrade</option><option value="TEMPORARY">Temporary</option>
+            </select>
+          </div>
+          <div class="col-md-8">
+            <label class="form-label fw-bold">Item Specification *</label>
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="reqForm.item_specification" placeholder="e.g. 16GB RAM Laptop / 24-inch Monitor" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-bold">Urgency</label>
+            <select class="form-select form-select-sm" [(ngModel)]="reqForm.urgency">
+              <option value="LOW">Low</option><option value="MEDIUM">Medium</option><option value="HIGH">High</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-bold">Justification *</label>
+            <textarea rows="2" class="form-control form-control-sm" [(ngModel)]="reqForm.justification"></textarea>
+          </div>
+          <div class="col-12 d-flex justify-content-end gap-2 mt-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="showRequestModal = false">Cancel</button>
+            <button type="button" class="btn btn-sm btn-primary" [disabled]="saving" (click)="submitRequest()">Submit Request</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Report Damage Modal -->
+  @if (showDamageModal) {
+    <div class="modal-backdrop-custom" (click)="showDamageModal = false">
+      <div class="modal-card-custom" (click)="$event.stopPropagation()">
+        <div class="modal-top-bar">
+          <h6 class="mb-0 fw-bold">Report Asset Damage / Maintenance</h6>
+          <button type="button" class="btn-close btn-close-white" (click)="showDamageModal = false"></button>
+        </div>
+        <div class="p-3 row g-2 small">
+          <div class="col-12">
+            <label class="form-label fw-bold">Issue Description *</label>
+            <textarea rows="3" class="form-control form-control-sm" [(ngModel)]="damageForm.issue_description" placeholder="Describe the damage or malfunction..."></textarea>
+          </div>
+          <div class="col-12 d-flex justify-content-end gap-2 mt-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="showDamageModal = false">Cancel</button>
+            <button type="button" class="btn btn-sm btn-danger" [disabled]="saving" (click)="submitDamage()">Submit Report</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

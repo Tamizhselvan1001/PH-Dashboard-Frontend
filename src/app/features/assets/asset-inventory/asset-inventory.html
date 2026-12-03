@@ -1,0 +1,459 @@
+<div class="asset-page animate-fade-in">
+  <header class="asset-command-header mb-4">
+    <div class="header-ambient-glow"></div>
+    <div class="header-content-wrap">
+      <div>
+        <div class="header-badge-pill">
+          <span class="pulse-indicator"></span>
+          <i class="bi bi-box-seam-fill"></i>
+          <span>Company Asset Registry</span>
+        </div>
+        <h1 class="header-title">Asset Inventory & Procurement</h1>
+        <p class="header-subtitle">All company assets tracked by your pre-assigned asset numbers, book value, and procurement pipeline.</p>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <button type="button" class="btn-header-ghost" (click)="showImportModal = true; importResult = null">
+          <i class="bi bi-file-earmark-spreadsheet me-1"></i>Bulk Import
+        </button>
+        <button type="button" class="btn-header-ghost" (click)="showProcModal = true">
+          <i class="bi bi-cart-plus me-1"></i>New Procurement
+        </button>
+        <button type="button" class="btn-header-primary" (click)="openCreateAsset()">
+          <i class="bi bi-plus-lg me-1"></i>Add Asset
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Tabs -->
+  <div class="d-flex gap-2 mb-3">
+    <button type="button" class="btn btn-sm" [class.btn-dark]="activeTab === 'inventory'" [class.btn-outline-secondary]="activeTab !== 'inventory'" (click)="activeTab = 'inventory'">
+      <i class="bi bi-boxes me-1"></i>Asset Inventory ({{ assets.length }})
+    </button>
+    <button type="button" class="btn btn-sm" [class.btn-dark]="activeTab === 'procurement'" [class.btn-outline-secondary]="activeTab !== 'procurement'" (click)="activeTab = 'procurement'">
+      <i class="bi bi-cart-check me-1"></i>Asset Procurements ({{ procurements.length }})
+    </button>
+  </div>
+
+  @if (activeTab === 'inventory') {
+    <!-- Filters -->
+    <div class="dash-card mb-3">
+      <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+          <label class="form-label small fw-bold">Search (Asset No, Name, Serial, Holder)</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="filterSearch" (keyup.enter)="loadAll()" placeholder="e.g. PH-LAP-001, Dell..." />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-bold">Category</label>
+          <select class="form-select form-select-sm" [(ngModel)]="filterCategory" (change)="loadAll()">
+            <option value="">All Categories</option>
+            @for (c of categories; track c.id) {
+              <option [value]="c.id">{{ c.name }}</option>
+            }
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-bold">Status</label>
+          <select class="form-select form-select-sm" [(ngModel)]="filterStatus" (change)="loadAll()">
+            <option value="">All Statuses</option>
+            <option value="AVAILABLE">Available</option>
+            <option value="ALLOCATED">Allocated</option>
+            <option value="UNDER_MAINTENANCE">Under Maintenance</option>
+            <option value="RETURN_PENDING">Return Pending</option>
+            <option value="IN_TRANSFER">In Transfer</option>
+            <option value="DISPOSED">Disposed</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <button type="button" class="btn btn-primary btn-sm w-100" (click)="loadAll()">Apply</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Inventory Table -->
+    <div class="dash-card p-0 overflow-hidden">
+      @if (loading) {
+        <div class="text-center py-5">
+          <div class="spinner-border text-primary" role="status"></div>
+        </div>
+      } @else if (!assets.length) {
+        <div class="text-center py-5 text-muted">
+          <i class="bi bi-box-seam fs-2"></i>
+          <p class="mt-2 mb-0">No assets found. Add your first pre-numbered asset or run a bulk import.</p>
+        </div>
+      } @else {
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+              <tr>
+                <th>ASSET NO.</th>
+                <th>ASSET DETAILS</th>
+                <th>CATEGORY</th>
+                <th>STATUS</th>
+                <th>CONDITION</th>
+                <th>CURRENT HOLDER</th>
+                <th>LOCATION</th>
+                <th class="text-end">BOOK VALUE</th>
+                <th class="text-end">ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (a of assets; track a.id) {
+                <tr>
+                  <td><span class="asset-tag-chip">{{ a.asset_tag }}</span></td>
+                  <td>
+                    <div class="fw-bold">{{ a.name }}</div>
+                    <div class="text-muted x-small">{{ a.brand }} {{ a.model_number }} {{ a.serial_number ? '• SN: ' + a.serial_number : '' }}</div>
+                  </td>
+                  <td>{{ a.category_name }}</td>
+                  <td><span class="badge bg-secondary-subtle text-dark">{{ a.status }}</span></td>
+                  <td>{{ a.condition }}</td>
+                  <td>
+                    @if (a.current_employee_name) {
+                      <span class="fw-semibold">{{ a.current_employee_emp_id }} - {{ a.current_employee_name }}</span>
+                    } @else {
+                      <span class="text-muted">In Stock</span>
+                    }
+                  </td>
+                  <td>{{ a.current_location_name || '—' }}</td>
+                  <td class="text-end fw-semibold">₹{{ (a.current_book_value || 0) | number:'1.0-0' }}</td>
+                  <td class="text-end">
+                    <div class="d-flex gap-1 justify-content-end">
+                      <button type="button" class="btn btn-xs btn-outline-primary" (click)="openProfile(a)" title="360° Asset Profile">
+                        <i class="bi bi-eye"></i>
+                      </button>
+                      <button type="button" class="btn btn-xs btn-outline-secondary" (click)="openEditAsset(a)" title="Edit Asset">
+                        <i class="bi bi-pencil"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  } @else {
+    <!-- Procurement Table -->
+    <div class="dash-card p-0 overflow-hidden">
+      @if (!procurements.length) {
+        <div class="text-center py-5 text-muted">No procurement requests yet.</div>
+      } @else {
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+              <tr>
+                <th>PR NO.</th>
+                <th>ITEM</th>
+                <th>CATEGORY</th>
+                <th>QTY</th>
+                <th>VENDOR</th>
+                <th>TOTAL COST</th>
+                <th>STATUS</th>
+                <th class="text-end">ACTION</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of procurements; track p.id) {
+                <tr>
+                  <td class="fw-bold">{{ p.pr_number }}</td>
+                  <td>{{ p.item_name }} <div class="text-muted x-small">{{ p.brand_model }}</div></td>
+                  <td>{{ p.category_name }}</td>
+                  <td>{{ p.quantity }}</td>
+                  <td>{{ p.vendor_name || '—' }}</td>
+                  <td>₹{{ (p.total_cost || 0) | number:'1.0-0' }}</td>
+                  <td><span class="badge bg-info-subtle text-dark">{{ p.status }}</span></td>
+                  <td class="text-end">
+                    @if (p.status === 'APPROVED' || p.status === 'ORDERED') {
+                      <button type="button" class="btn btn-xs btn-success" (click)="openReceiveModal(p)">
+                        <i class="bi bi-box-arrow-in-down me-1"></i>Receive into Inventory
+                      </button>
+                    } @else {
+                      <span class="text-muted">—</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Create/Edit Asset Modal -->
+  @if (showAssetModal) {
+    <div class="modal-backdrop-custom" (click)="showAssetModal = false">
+      <div class="modal-card-custom" (click)="$event.stopPropagation()">
+        <div class="modal-top-bar">
+          <h6 class="mb-0 fw-bold">{{ editingAssetId ? 'Edit Asset' : 'Register Asset (Pre-Assigned Number)' }}</h6>
+          <button type="button" class="btn-close btn-close-white" (click)="showAssetModal = false"></button>
+        </div>
+        <div class="p-3">
+          <div class="row g-2">
+            <div class="col-md-4">
+              <label class="form-label small fw-bold">Asset Number (asset_tag) *</label>
+              <input type="text" class="form-control form-control-sm" [(ngModel)]="assetForm.asset_tag" placeholder="e.g. PH-LAP-001" />
+            </div>
+            <div class="col-md-8">
+              <label class="form-label small fw-bold">Asset Name *</label>
+              <input type="text" class="form-control form-control-sm" [(ngModel)]="assetForm.name" placeholder="e.g. Dell Latitude 5540" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-bold">Category *</label>
+              <select class="form-select form-select-sm" [(ngModel)]="assetForm.category">
+                <option value="">-- Select --</option>
+                @for (c of categories; track c.id) {
+                  <option [value]="c.id">{{ c.name }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-bold">Brand</label>
+              <input type="text" class="form-control form-control-sm" [(ngModel)]="assetForm.brand" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-bold">Model Number</label>
+              <input type="text" class="form-control form-control-sm" [(ngModel)]="assetForm.model_number" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-bold">Serial Number</label>
+              <input type="text" class="form-control form-control-sm" [(ngModel)]="assetForm.serial_number" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-bold">Condition</label>
+              <select class="form-select form-select-sm" [(ngModel)]="assetForm.condition">
+                <option value="NEW">New</option>
+                <option value="GOOD">Good</option>
+                <option value="FAIR">Fair</option>
+                <option value="DAMAGED">Damaged</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-bold">Location</label>
+              <select class="form-select form-select-sm" [(ngModel)]="assetForm.current_location">
+                <option value="">-- Select --</option>
+                @for (l of locations; track l.id) {
+                  <option [value]="l.id">{{ l.name }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-bold">Vendor</label>
+              <select class="form-select form-select-sm" [(ngModel)]="assetForm.vendor">
+                <option value="">-- Select --</option>
+                @for (v of vendors; track v.id) {
+                  <option [value]="v.id">{{ v.name }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-bold">Purchase Date</label>
+              <input type="date" class="form-control form-control-sm" [(ngModel)]="assetForm.purchase_date" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-bold">Purchase Cost (₹)</label>
+              <input type="number" class="form-control form-control-sm" [(ngModel)]="assetForm.purchase_cost" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-bold">Warranty Expiry</label>
+              <input type="date" class="form-control form-control-sm" [(ngModel)]="assetForm.warranty_expiry" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-bold">Depreciation Method</label>
+              <select class="form-select form-select-sm" [(ngModel)]="assetForm.depreciation_method">
+                <option value="SLM">SLM</option>
+                <option value="WDV">WDV</option>
+                <option value="NONE">None</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-bold">Asset Photo</label>
+              <input type="file" accept="image/*" class="form-control form-control-sm" (change)="onPhotoChange($event)" />
+            </div>
+          </div>
+          <div class="d-flex justify-content-end gap-2 mt-3 pt-2 border-top">
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="showAssetModal = false">Cancel</button>
+            <button type="button" class="btn btn-sm btn-primary" [disabled]="saving" (click)="saveAsset()">
+              {{ saving ? 'Saving...' : 'Save Asset' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- 360 Asset Profile Modal -->
+  @if (showProfileModal) {
+    <div class="modal-backdrop-custom" (click)="showProfileModal = false">
+      <div class="modal-card-custom modal-lg-custom" (click)="$event.stopPropagation()">
+        <div class="modal-top-bar">
+          <h6 class="mb-0 fw-bold">360° Asset Profile — {{ profileData?.asset?.asset_tag }}</h6>
+          <button type="button" class="btn-close btn-close-white" (click)="showProfileModal = false"></button>
+        </div>
+        <div class="p-3">
+          @if (!profileData) {
+            <div class="text-center py-4"><div class="spinner-border text-primary"></div></div>
+          } @else {
+            <div class="d-flex gap-2 flex-wrap mb-3">
+              <button type="button" class="btn btn-xs" [class.btn-dark]="profileTab === 'overview'" [class.btn-outline-secondary]="profileTab !== 'overview'" (click)="profileTab = 'overview'">Overview</button>
+              <button type="button" class="btn btn-xs" [class.btn-dark]="profileTab === 'maintenance'" [class.btn-outline-secondary]="profileTab !== 'maintenance'" (click)="profileTab = 'maintenance'">Maintenance ({{ profileData.maintenance_records?.length || 0 }})</button>
+              <button type="button" class="btn btn-xs" [class.btn-dark]="profileTab === 'allocations'" [class.btn-outline-secondary]="profileTab !== 'allocations'" (click)="profileTab = 'allocations'">Allocations ({{ profileData.allocations?.length || 0 }})</button>
+              <button type="button" class="btn btn-xs" [class.btn-dark]="profileTab === 'transfers'" [class.btn-outline-secondary]="profileTab !== 'transfers'" (click)="profileTab = 'transfers'">Transfers ({{ profileData.transfers?.length || 0 }})</button>
+              <button type="button" class="btn btn-xs" [class.btn-dark]="profileTab === 'history'" [class.btn-outline-secondary]="profileTab !== 'history'" (click)="profileTab = 'history'">History ({{ profileData.transaction_history?.length || 0 }})</button>
+            </div>
+
+            @if (profileTab === 'overview') {
+              <div class="row g-2 small">
+                <div class="col-md-6"><strong>Name:</strong> {{ profileData.asset.name }}</div>
+                <div class="col-md-6"><strong>Category:</strong> {{ profileData.asset.category_name }}</div>
+                <div class="col-md-6"><strong>Status:</strong> {{ profileData.asset.status }}</div>
+                <div class="col-md-6"><strong>Condition:</strong> {{ profileData.asset.condition }}</div>
+                <div class="col-md-6"><strong>Holder:</strong> {{ profileData.asset.current_employee_name || 'Unassigned' }}</div>
+                <div class="col-md-6"><strong>Book Value:</strong> ₹{{ profileData.asset.current_book_value }}</div>
+              </div>
+            } @else if (profileTab === 'maintenance') {
+              @for (m of profileData.maintenance_records; track m.id) {
+                <div class="border rounded p-2 mb-2 small">
+                  <div class="d-flex justify-content-between fw-bold">
+                    <span>{{ m.ticket_number }} — {{ m.maintenance_type }}</span>
+                    <span>₹{{ m.repair_cost }} ({{ m.status }})</span>
+                  </div>
+                  <div class="text-muted">{{ m.issue_description }}</div>
+                  @if (m.repair_details) { <div><strong>Repair:</strong> {{ m.repair_details }}</div> }
+                </div>
+              } @empty { <p class="text-muted small">No maintenance records.</p> }
+            } @else if (profileTab === 'allocations') {
+              @for (al of profileData.allocations; track al.id) {
+                <div class="border rounded p-2 mb-2 small">
+                  <strong>{{ al.employee_emp_id }} - {{ al.employee_name }}</strong> on {{ al.allocation_date }}
+                  <span class="badge ms-2" [class.bg-success]="al.is_active" [class.bg-secondary]="!al.is_active">{{ al.is_active ? 'Active' : 'Closed' }}</span>
+                </div>
+              } @empty { <p class="text-muted small">No allocations.</p> }
+            } @else if (profileTab === 'transfers') {
+              @for (t of profileData.transfers; track t.id) {
+                <div class="border rounded p-2 mb-2 small">
+                  <strong>{{ t.transfer_code }}</strong> ({{ t.transfer_type }}) — {{ t.from_employee_name || 'Stock' }} &rarr; {{ t.to_employee_name || t.to_location_name || 'Stock' }}
+                </div>
+              } @empty { <p class="text-muted small">No transfers.</p> }
+            } @else {
+              @for (h of profileData.transaction_history; track h.id) {
+                <div class="border-bottom py-1 small">
+                  <span class="badge bg-light text-dark me-1">{{ h.event_type }}</span>
+                  <span>{{ h.summary }}</span>
+                  <span class="text-muted ms-2">{{ h.created_at | date:'short' }}</span>
+                </div>
+              }
+            }
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Bulk Import Modal -->
+  @if (showImportModal) {
+    <div class="modal-backdrop-custom" (click)="showImportModal = false">
+      <div class="modal-card-custom" (click)="$event.stopPropagation()">
+        <div class="modal-top-bar">
+          <h6 class="mb-0 fw-bold">Bulk Import Pre-Numbered Assets</h6>
+          <button type="button" class="btn-close btn-close-white" (click)="showImportModal = false"></button>
+        </div>
+        <div class="p-3">
+          <p class="small text-muted">Upload `.xlsx` or `.csv` with columns: <code>asset_tag, name, category, brand, model_number, serial_number, purchase_cost, purchase_date, location, vendor</code>.</p>
+          <input type="file" accept=".xlsx,.csv" class="form-control form-control-sm mb-3" (change)="onImportFileSelected($event)" />
+          @if (importResult) {
+            <div class="alert alert-info small py-2">{{ importResult.detail }}</div>
+          }
+          <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="showImportModal = false">Close</button>
+            <button type="button" class="btn btn-sm btn-primary" [disabled]="!importFile || saving" (click)="runBulkImport()">Import</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- New Procurement Modal -->
+  @if (showProcModal) {
+    <div class="modal-backdrop-custom" (click)="showProcModal = false">
+      <div class="modal-card-custom" (click)="$event.stopPropagation()">
+        <div class="modal-top-bar">
+          <h6 class="mb-0 fw-bold">New Asset Procurement Request</h6>
+          <button type="button" class="btn-close btn-close-white" (click)="showProcModal = false"></button>
+        </div>
+        <div class="p-3 row g-2">
+          <div class="col-md-6">
+            <label class="form-label small fw-bold">Category *</label>
+            <select class="form-select form-select-sm" [(ngModel)]="procForm.category">
+              <option value="">-- Select --</option>
+              @for (c of categories; track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-bold">Item Name *</label>
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="procForm.item_name" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-bold">Quantity</label>
+            <input type="number" min="1" class="form-control form-control-sm" [(ngModel)]="procForm.quantity" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-bold">Estimated Unit Cost (₹)</label>
+            <input type="number" class="form-control form-control-sm" [(ngModel)]="procForm.estimated_unit_cost" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-bold">Vendor</label>
+            <select class="form-select form-select-sm" [(ngModel)]="procForm.vendor">
+              <option value="">-- Select --</option>
+              @for (v of vendors; track v.id) { <option [value]="v.id">{{ v.name }}</option> }
+            </select>
+          </div>
+          <div class="col-12 d-flex justify-content-end gap-2 mt-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="showProcModal = false">Cancel</button>
+            <button type="button" class="btn btn-sm btn-primary" [disabled]="saving" (click)="saveProcurement()">Submit PR</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Receive Procurement Modal (Enter Pre-Assigned Asset Numbers) -->
+  @if (showReceiveModal && receivingProc) {
+    <div class="modal-backdrop-custom" (click)="showReceiveModal = false">
+      <div class="modal-card-custom" (click)="$event.stopPropagation()">
+        <div class="modal-top-bar">
+          <h6 class="mb-0 fw-bold">Receive {{ receivingProc.pr_number }} — Assign Your Asset Numbers</h6>
+          <button type="button" class="btn-close btn-close-white" (click)="showReceiveModal = false"></button>
+        </div>
+        <div class="p-3">
+          <div class="mb-2">
+            <label class="form-label small fw-bold">Receiving Location</label>
+            <select class="form-select form-select-sm" [(ngModel)]="receiveLocationId">
+              <option value="">-- Select Storage / Office --</option>
+              @for (l of locations; track l.id) { <option [value]="l.id">{{ l.name }}</option> }
+            </select>
+          </div>
+          @for (item of receiveItems; track $index) {
+            <div class="row g-2 mb-2">
+              <div class="col-5">
+                <input type="text" class="form-control form-control-sm" [(ngModel)]="item.asset_tag" placeholder="Asset No. * (e.g. PH-LAP-101)" />
+              </div>
+              <div class="col-4">
+                <input type="text" class="form-control form-control-sm" [(ngModel)]="item.serial_number" placeholder="Serial Number" />
+              </div>
+              <div class="col-3">
+                <input type="text" class="form-control form-control-sm" [(ngModel)]="item.name" placeholder="Name" />
+              </div>
+            </div>
+          }
+          <div class="d-flex justify-content-end gap-2 mt-3">
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="showReceiveModal = false">Cancel</button>
+            <button type="button" class="btn btn-sm btn-success" [disabled]="saving" (click)="submitReceiveProcurement()">Receive into Inventory</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

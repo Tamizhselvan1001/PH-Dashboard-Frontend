@@ -1,0 +1,107 @@
+<div class="asset-page animate-fade-in">
+  <header class="asset-command-header mb-4">
+    <div class="header-ambient-glow"></div>
+    <div class="header-content-wrap">
+      <div>
+        <div class="header-badge-pill">
+          <span class="pulse-indicator"></span>
+          <i class="bi bi-arrow-left-right"></i>
+          <span>Movement & Reassignment</span>
+        </div>
+        <h1 class="header-title">Asset Transfers</h1>
+        <p class="header-subtitle">Transfer assets between employees, departments, or office branches while preserving full history.</p>
+      </div>
+      <button type="button" class="btn-header-primary" (click)="showModal = true">
+        <i class="bi bi-plus-lg me-1"></i>Initiate Transfer
+      </button>
+    </div>
+  </header>
+
+  <div class="dash-card p-0 overflow-hidden">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 small">
+        <thead class="table-light">
+          <tr>
+            <th>CODE</th>
+            <th>ASSET NO.</th>
+            <th>TYPE</th>
+            <th>FROM</th>
+            <th>TO</th>
+            <th>STATUS</th>
+            <th class="text-end">ACTION</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (t of transfers; track t.id) {
+            <tr>
+              <td class="fw-bold">{{ t.transfer_code }}</td>
+              <td><span class="asset-tag-chip">{{ t.asset_tag }}</span></td>
+              <td>{{ t.transfer_type }}</td>
+              <td>{{ t.from_employee_name || t.from_location_name || 'Stock' }}</td>
+              <td>{{ t.to_employee_name || t.to_location_name || t.to_department || 'Stock' }}</td>
+              <td><span class="badge bg-info-subtle text-dark">{{ t.status }}</span></td>
+              <td class="text-end">
+                @if (t.status === 'IN_TRANSIT' && t.approval_status === 'APPROVED') {
+                  <button type="button" class="btn btn-xs btn-success" (click)="complete(t)">Execute Transfer</button>
+                } @else { <span class="text-muted">—</span> }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="7" class="text-center py-4 text-muted">No transfer records found.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  @if (showModal) {
+    <div class="modal-backdrop-custom" (click)="showModal = false">
+      <div class="modal-card-custom" (click)="$event.stopPropagation()">
+        <div class="modal-top-bar">
+          <h6 class="mb-0 fw-bold">Initiate Asset Transfer</h6>
+          <button type="button" class="btn-close btn-close-white" (click)="showModal = false"></button>
+        </div>
+        <div class="p-3 row g-2">
+          <div class="col-md-6">
+            <label class="form-label small fw-bold">Asset *</label>
+            <select class="form-select form-select-sm" [(ngModel)]="form.asset">
+              <option value="">-- Select --</option>
+              @for (a of assets; track a.id) { <option [value]="a.id">{{ a.asset_tag }} - {{ a.name }}</option> }
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-bold">Transfer Type</label>
+            <select class="form-select form-select-sm" [(ngModel)]="form.transfer_type">
+              <option value="EMPLOYEE_REASSIGNMENT">Employee Reassignment</option>
+              <option value="DEPARTMENT_MOVE">Department Move</option>
+              <option value="BRANCH_TRANSFER">Branch Transfer</option>
+              <option value="LOCATION_MOVE">Location Move</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-bold">To Employee</label>
+            <select class="form-select form-select-sm" [(ngModel)]="form.to_employee">
+              <option value="">-- None / Storage --</option>
+              @for (e of employees; track e.id) { <option [value]="e.id">{{ e.emp_id }} - {{ e.name }}</option> }
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-bold">To Location</label>
+            <select class="form-select form-select-sm" [(ngModel)]="form.to_location">
+              <option value="">-- Keep Current --</option>
+              @for (l of locations; track l.id) { <option [value]="l.id">{{ l.name }}</option> }
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-bold">Reason *</label>
+            <textarea rows="2" class="form-control form-control-sm" [(ngModel)]="form.reason"></textarea>
+          </div>
+          <div class="col-12 d-flex justify-content-end gap-2 mt-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="showModal = false">Cancel</button>
+            <button type="button" class="btn btn-sm btn-primary" [disabled]="saving" (click)="submitTransfer()">Submit for Approval</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

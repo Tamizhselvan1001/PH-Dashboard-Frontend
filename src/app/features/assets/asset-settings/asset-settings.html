@@ -1,0 +1,94 @@
+<div class="asset-page animate-fade-in">
+  <header class="asset-command-header mb-4">
+    <div class="header-ambient-glow"></div>
+    <div class="header-content-wrap">
+      <div>
+        <div class="header-badge-pill">
+          <span class="pulse-indicator"></span>
+          <i class="bi bi-gear-fill"></i>
+          <span>Master Configuration</span>
+        </div>
+        <h1 class="header-title">Asset Settings</h1>
+        <p class="header-subtitle">Configure asset categories, approved vendors & service centers, and office/storage locations.</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="d-flex gap-2 mb-3">
+    <button type="button" class="btn btn-sm" [class.btn-dark]="activeTab === 'categories'" [class.btn-outline-secondary]="activeTab !== 'categories'" (click)="activeTab = 'categories'">Categories ({{ categories.length }})</button>
+    <button type="button" class="btn btn-sm" [class.btn-dark]="activeTab === 'vendors'" [class.btn-outline-secondary]="activeTab !== 'vendors'" (click)="activeTab = 'vendors'">Vendors ({{ vendors.length }})</button>
+    <button type="button" class="btn btn-sm" [class.btn-dark]="activeTab === 'locations'" [class.btn-outline-secondary]="activeTab !== 'locations'" (click)="activeTab = 'locations'">Locations ({{ locations.length }})</button>
+  </div>
+
+  @if (activeTab === 'categories') {
+    <div class="dash-card mb-3">
+      <div class="row g-2 align-items-end">
+        <div class="col-md-3"><label class="form-label small fw-bold">Name *</label><input type="text" class="form-control form-control-sm" [(ngModel)]="catForm.name" /></div>
+        <div class="col-md-2"><label class="form-label small fw-bold">Code *</label><input type="text" class="form-control form-control-sm" [(ngModel)]="catForm.code" /></div>
+        <div class="col-md-3"><label class="form-label small fw-bold">Description / Examples</label><input type="text" class="form-control form-control-sm" [(ngModel)]="catForm.description" /></div>
+        <div class="col-md-2"><label class="form-label small fw-bold">Dep. Rate %</label><input type="number" class="form-control form-control-sm" [(ngModel)]="catForm.default_depreciation_rate" /></div>
+        <div class="col-md-2"><button type="button" class="btn btn-primary btn-sm w-100" [disabled]="saving" (click)="addCategory()">Add Category</button></div>
+      </div>
+    </div>
+    <div class="dash-card p-0 overflow-hidden">
+      <table class="table table-sm align-middle mb-0 small">
+        <thead class="table-light"><tr><th>Name</th><th>Code</th><th>Examples</th><th>Dep. Rate</th><th>Useful Life</th></tr></thead>
+        <tbody>
+          @for (c of categories; track c.id) {
+            <tr><td class="fw-bold">{{ c.name }}</td><td><code>{{ c.code }}</code></td><td class="text-muted">{{ c.description }}</td><td>{{ c.default_depreciation_rate }}%</td><td>{{ c.default_useful_life_years }} yrs</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (activeTab === 'vendors') {
+    <div class="dash-card mb-3">
+      <div class="row g-2 align-items-end">
+        <div class="col-md-3"><label class="form-label small fw-bold">Vendor Name *</label><input type="text" class="form-control form-control-sm" [(ngModel)]="vendorForm.name" /></div>
+        <div class="col-md-2">
+          <label class="form-label small fw-bold">Type</label>
+          <select class="form-select form-select-sm" [(ngModel)]="vendorForm.vendor_type">
+            <option value="BOTH">Both</option><option value="SUPPLIER">Supplier</option><option value="SERVICE_CENTER">Service Center</option>
+          </select>
+        </div>
+        <div class="col-md-2"><label class="form-label small fw-bold">Contact</label><input type="text" class="form-control form-control-sm" [(ngModel)]="vendorForm.contact_person" /></div>
+        <div class="col-md-3"><label class="form-label small fw-bold">Phone / Email</label><input type="text" class="form-control form-control-sm" [(ngModel)]="vendorForm.phone" /></div>
+        <div class="col-md-2"><button type="button" class="btn btn-primary btn-sm w-100" [disabled]="saving" (click)="addVendor()">Add Vendor</button></div>
+      </div>
+    </div>
+    <div class="dash-card p-0 overflow-hidden">
+      <table class="table table-sm align-middle mb-0 small">
+        <thead class="table-light"><tr><th>Name</th><th>Type</th><th>Contact</th><th>Phone</th><th>Email</th></tr></thead>
+        <tbody>
+          @for (v of vendors; track v.id) {
+            <tr><td class="fw-bold">{{ v.name }}</td><td>{{ v.vendor_type }}</td><td>{{ v.contact_person || '—' }}</td><td>{{ v.phone || '—' }}</td><td>{{ v.email || '—' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <div class="dash-card mb-3">
+      <div class="row g-2 align-items-end">
+        <div class="col-md-3"><label class="form-label small fw-bold">Location Name *</label><input type="text" class="form-control form-control-sm" [(ngModel)]="locForm.name" /></div>
+        <div class="col-md-2"><label class="form-label small fw-bold">Code *</label><input type="text" class="form-control form-control-sm" [(ngModel)]="locForm.code" /></div>
+        <div class="col-md-3"><label class="form-label small fw-bold">Floor / Zone</label><input type="text" class="form-control form-control-sm" [(ngModel)]="locForm.floor_or_zone" /></div>
+        <div class="col-md-2">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" [(ngModel)]="locForm.is_storage" id="locStorage" />
+            <label class="form-check-label small fw-bold" for="locStorage">IT Store</label>
+          </div>
+        </div>
+        <div class="col-md-2"><button type="button" class="btn btn-primary btn-sm w-100" [disabled]="saving" (click)="addLocation()">Add Location</button></div>
+      </div>
+    </div>
+    <div class="dash-card p-0 overflow-hidden">
+      <table class="table table-sm align-middle mb-0 small">
+        <thead class="table-light"><tr><th>Name</th><th>Code</th><th>Floor / Zone</th><th>Storage</th></tr></thead>
+        <tbody>
+          @for (l of locations; track l.id) {
+            <tr><td class="fw-bold">{{ l.name }}</td><td><code>{{ l.code }}</code></td><td>{{ l.floor_or_zone || '—' }}</td><td>{{ l.is_storage ? 'Yes' : 'No' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

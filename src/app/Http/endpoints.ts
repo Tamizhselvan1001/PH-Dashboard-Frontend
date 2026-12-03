@@ -16,10 +16,16 @@ export class EndPoints {
   userProfile(userProfile: any, arg1: { headers: HttpHeaders }) {
     throw new Error('Method not implemented.');
   }
-  // Base API URL resolved from Angular environment configuration
-  serverUrl = environment.apiBaseUrl.endsWith('/')
-    ? environment.apiBaseUrl
-    : `${environment.apiBaseUrl}/`;
+  private resolveServerUrl(): string {
+    const isLocalHost =
+      typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+    const base = isLocalHost ? 'http://127.0.0.1:8000/' : environment.apiBaseUrl;
+    return base.endsWith('/') ? base : `${base}/`;
+  }
+
+  // Base API URL: always uses local Django when running on localhost/127.0.0.1
+  serverUrl = this.resolveServerUrl();
 
 /** Login endpoint */
   get login() {

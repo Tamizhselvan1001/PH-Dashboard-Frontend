@@ -1,0 +1,68 @@
+<div class="asset-page animate-fade-in">
+  <header class="asset-command-header mb-4">
+    <div class="header-ambient-glow"></div>
+    <div class="header-content-wrap">
+      <div>
+        <div class="header-badge-pill">
+          <span class="pulse-indicator"></span>
+          <i class="bi bi-clock-history"></i>
+          <span>Immutable Audit Ledger</span>
+        </div>
+        <h1 class="header-title">Asset History</h1>
+        <p class="header-subtitle">Complete lifecycle & transaction history across creations, allocations, transfers, returns, repairs & disposals.</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="dash-card mb-3">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-5">
+        <label class="form-label small fw-bold">Search Asset Number / Summary</label>
+        <input type="text" class="form-control form-control-sm" [(ngModel)]="search" (keyup.enter)="load()" placeholder="e.g. PH-LAP-001" />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-bold">Event Type</label>
+        <select class="form-select form-select-sm" [(ngModel)]="eventType" (change)="load()">
+          <option value="">All Events</option>
+          <option value="CREATED">Created</option>
+          <option value="PROCURED">Procured</option>
+          <option value="ALLOCATED">Allocated</option>
+          <option value="ACKNOWLEDGED">Acknowledged</option>
+          <option value="TRANSFERRED">Transferred</option>
+          <option value="RETURN_INITIATED">Return Initiated</option>
+          <option value="RETURN_COMPLETED">Return Completed</option>
+          <option value="MAINTENANCE_OPENED">Maintenance Opened</option>
+          <option value="MAINTENANCE_COMPLETED">Maintenance Completed</option>
+          <option value="AUDITED">Audited</option>
+          <option value="DISPOSED">Disposed</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <button type="button" class="btn btn-primary btn-sm w-100" (click)="load()">Filter History</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="dash-card p-0 overflow-hidden">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 small">
+        <thead class="table-light">
+          <tr><th>TIMESTAMP</th><th>ASSET NO.</th><th>EVENT</th><th>SUMMARY</th><th>ACTOR</th></tr>
+        </thead>
+        <tbody>
+          @for (l of logs; track l.id) {
+            <tr>
+              <td class="text-muted">{{ l.created_at | date:'medium' }}</td>
+              <td><span class="asset-tag-chip">{{ l.asset_tag }}</span></td>
+              <td><span class="badge bg-light text-dark">{{ l.event_type }}</span></td>
+              <td>{{ l.summary }}</td>
+              <td>{{ l.actor_name || 'System' }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="text-center py-4 text-muted">No lifecycle events recorded.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

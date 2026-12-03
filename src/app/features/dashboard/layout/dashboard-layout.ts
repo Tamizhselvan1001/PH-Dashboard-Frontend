@@ -46,6 +46,17 @@ export class DashboardLayoutComponent implements OnInit, OnDestroy {
     'hr-monitoring': { title: 'Daily Employee Monitoring', category: 'Administration' },
     'hr-employee-create': { title: 'Employee Directory & Onboarding', category: 'HR Administration' },
     'profile': { title: 'My Profile', category: 'Account' },
+    'dashboard': { title: 'Asset Dashboard', category: 'Asset Management' },
+    'inventory': { title: 'Asset Inventory', category: 'Asset Management' },
+    'allocations': { title: 'Asset Allocation', category: 'Asset Management' },
+    'transfers': { title: 'Asset Transfers', category: 'Asset Management' },
+    'returns': { title: 'Asset Returns', category: 'Asset Management' },
+    'maintenance': { title: 'Maintenance & Repairs', category: 'Asset Management' },
+    'audit': { title: 'Asset Audit', category: 'Asset Management' },
+    'history': { title: 'Asset History', category: 'Asset Management' },
+    'reports': { title: 'Asset Reports', category: 'Asset Management' },
+    'settings': { title: 'Asset Settings', category: 'Asset Management' },
+    'my-assets': { title: 'My Assets & Requests', category: 'Asset Management' },
   };
 
   constructor(

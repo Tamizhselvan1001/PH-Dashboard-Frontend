@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { finalize, timeout } from 'rxjs';
 import { EmployeeHrService } from '../../../services/employee-hr.service';
 import { AuthService } from '../../../services/auth.service';
+import { AssetService } from '../../../services/asset.service';
 import { ToastService } from '../../../services/toast.service';
 
 @Component({

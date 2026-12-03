@@ -363,6 +363,16 @@
                       type="button"
                       class="btn-edit-action"
                       style="padding: 0.35rem 0.65rem; font-size: 0.85rem;"
+                      (click)="openEmployeeAssets(e)"
+                      title="View Assigned Assets"
+                      aria-label="View assigned assets"
+                    >
+                      <i class="bi bi-laptop"></i>
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-edit-action"
+                      style="padding: 0.35rem 0.65rem; font-size: 0.85rem;"
                       (click)="openEditModal(e)"
                       title="Inspect & Edit Dossier"
                       aria-label="Edit employee profile"
@@ -1004,6 +1014,47 @@
               </div>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Employee Assigned Assets Modal -->
+  @if (showAssetsModal && assetsModalEmp) {
+    <div class="modal-backdrop-custom animate-fade-in" (click)="showAssetsModal = false">
+      <div class="modal-card-custom" (click)="$event.stopPropagation()">
+        <div class="modal-top-bar">
+          <div class="fw-bold text-white">
+            <i class="bi bi-laptop me-2"></i>Assigned Assets — {{ assetsModalEmp.emp_id }} ({{ assetsModalEmp.name }})
+          </div>
+          <button type="button" class="btn-close-modal" (click)="showAssetsModal = false">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+        <div class="modal-body-pad">
+          @if (!employeeAssets.length) {
+            <p class="text-muted small mb-0 text-center py-3">No company assets currently assigned to this employee.</p>
+          } @else {
+            <div class="table-responsive">
+              <table class="table table-sm align-middle mb-0 small">
+                <thead class="table-light">
+                  <tr><th>Asset No.</th><th>Asset Name</th><th>Category</th><th>Allocated On</th><th>Condition</th><th>Ack</th></tr>
+                </thead>
+                <tbody>
+                  @for (al of employeeAssets; track al.id) {
+                    <tr>
+                      <td class="fw-bold">{{ al.asset_tag }}</td>
+                      <td>{{ al.asset_name }}</td>
+                      <td>{{ al.category_name }}</td>
+                      <td>{{ al.allocation_date }}</td>
+                      <td>{{ al.condition_at_handover }}</td>
+                      <td>{{ al.employee_acknowledged ? 'Yes' : 'Pending' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
         </div>
       </div>
     </div>

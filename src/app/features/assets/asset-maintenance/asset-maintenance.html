@@ -1,0 +1,121 @@
+<div class="asset-page animate-fade-in">
+  <header class="asset-command-header mb-4">
+    <div class="header-ambient-glow"></div>
+    <div class="header-content-wrap">
+      <div>
+        <div class="header-badge-pill">
+          <span class="pulse-indicator"></span>
+          <i class="bi bi-tools"></i>
+          <span>Service & Warranty Ledger</span>
+        </div>
+        <h1 class="header-title">Maintenance & Repairs</h1>
+        <p class="header-subtitle">Track repair tickets, damage reports, preventive schedules, vendor assignments, costs, invoices & warranty claims.</p>
+      </div>
+      <button type="button" class="btn-header-primary" (click)="openNew()">
+        <i class="bi bi-plus-lg me-1"></i>Raise Maintenance / Damage
+      </button>
+    </div>
+  </header>
+
+  <div class="dash-card p-0 overflow-hidden">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 small">
+        <thead class="table-light">
+          <tr><th>TICKET</th><th>ASSET NO.</th><th>TYPE</th><th>ISSUE</th><th>VENDOR</th><th>COST</th><th>WARRANTY</th><th>STATUS</th><th class="text-end">ACTION</th></tr>
+        </thead>
+        <tbody>
+          @for (m of records; track m.id) {
+            <tr>
+              <td class="fw-bold">{{ m.ticket_number }}</td>
+              <td><span class="asset-tag-chip">{{ m.asset_tag }}</span></td>
+              <td>{{ m.maintenance_type }}</td>
+              <td>{{ m.issue_description }}</td>
+              <td>{{ m.assigned_vendor_name || m.technician_name || '—' }}</td>
+              <td>₹{{ (m.repair_cost || 0) | number:'1.0-0' }}</td>
+              <td>{{ m.is_warranty_claim ? m.warranty_claim_status : 'N/A' }}</td>
+              <td><span class="badge bg-info-subtle text-dark">{{ m.status }}</span></td>
+              <td class="text-end">
+                <button type="button" class="btn btn-xs btn-outline-primary" (click)="openEdit(m)">Update</button>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="9" class="text-center py-4 text-muted">No maintenance records found.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  @if (showModal) {
+    <div class="modal-backdrop-custom" (click)="showModal = false">
+      <div class="modal-card-custom" (click)="$event.stopPropagation()">
+        <div class="modal-top-bar">
+          <h6 class="mb-0 fw-bold">{{ editingId ? 'Update Maintenance Record' : 'Raise Maintenance / Damage Ticket' }}</h6>
+          <button type="button" class="btn-close btn-close-white" (click)="showModal = false"></button>
+        </div>
+        <div class="p-3 row g-2 small">
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Asset *</label>
+            <select class="form-select form-select-sm" [(ngModel)]="form.asset" [disabled]="!!editingId">
+              <option value="">-- Select --</option>
+              @for (a of assets; track a.id) { <option [value]="a.id">{{ a.asset_tag }} - {{ a.name }}</option> }
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Type</label>
+            <select class="form-select form-select-sm" [(ngModel)]="form.maintenance_type">
+              <option value="MAINTENANCE_REQUEST">Maintenance Request</option>
+              <option value="DAMAGE_REPORT">Damage Report</option>
+              <option value="PREVENTIVE">Preventive Maintenance</option>
+              <option value="WARRANTY_CLAIM">Warranty Claim</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-bold">Issue Description *</label>
+            <textarea rows="2" class="form-control form-control-sm" [(ngModel)]="form.issue_description"></textarea>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-bold">Vendor</label>
+            <select class="form-select form-select-sm" [(ngModel)]="form.assigned_vendor">
+              <option value="">-- Select --</option>
+              @for (v of vendors; track v.id) { <option [value]="v.id">{{ v.name }}</option> }
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-bold">Technician</label>
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="form.technician_name" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-bold">Status</label>
+            <select class="form-select form-select-sm" [(ngModel)]="form.status">
+              <option value="REQUESTED">Requested</option>
+              <option value="SCHEDULED">Scheduled</option>
+              <option value="IN_PROGRESS">In Progress</option>
+              <option value="COMPLETED">Completed</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-bold">Repair Cost (₹)</label>
+            <input type="number" class="form-control form-control-sm" [(ngModel)]="form.repair_cost" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-bold">Next Maintenance Due</label>
+            <input type="date" class="form-control form-control-sm" [(ngModel)]="form.next_maintenance_due" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-bold">Service Invoice</label>
+            <input type="file" class="form-control form-control-sm" (change)="onInvoiceChange($event)" />
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-bold">Repair Details</label>
+            <textarea rows="2" class="form-control form-control-sm" [(ngModel)]="form.repair_details"></textarea>
+          </div>
+          <div class="col-12 d-flex justify-content-end gap-2 mt-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="showModal = false">Cancel</button>
+            <button type="button" class="btn btn-sm btn-primary" [disabled]="saving" (click)="save()">Save Ticket</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>
