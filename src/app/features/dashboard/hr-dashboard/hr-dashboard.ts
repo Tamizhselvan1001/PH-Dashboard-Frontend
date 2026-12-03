@@ -288,6 +288,18 @@ export class HrDashboardComponent implements OnInit, OnDestroy {
     return this.dashboard?.today_status?.status || '—';
   }
 
+  get hasWfhRequestToday(): boolean {
+    return !!this.dashboard?.today_status?.has_wfh_request || this.todayStatusCode === 'WFH';
+  }
+
+  get wfhRequestLabel(): string {
+    const st = this.dashboard?.today_status?.wfh_request_status;
+    if (st === 'approved' || this.todayStatusCode === 'WFH') {
+      return 'WFH Approved (Check-In Disabled)';
+    }
+    return 'WFH Requested (Check-In Disabled)';
+  }
+
   get formattedInTime(): string {
     if (this.breakSummary?.in_time) return this.breakSummary.in_time;
     return this.formatTimeString(this.dashboard?.today_status?.in_time);

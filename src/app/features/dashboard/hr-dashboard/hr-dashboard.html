@@ -65,7 +65,16 @@
           </div>
 
           <div class="console-actions">
-            @if (!hasCheckedIn) {
+            @if (hasWfhRequestToday) {
+              <button
+                type="button"
+                class="btn-hero-action btn-verified"
+                disabled
+              >
+                <i class="bi bi-house-heart-fill"></i>
+                <span>{{ wfhRequestLabel }}</span>
+              </button>
+            } @else if (!hasCheckedIn) {
               <button
                 type="button"
                 class="btn-hero-action btn-checkin"
