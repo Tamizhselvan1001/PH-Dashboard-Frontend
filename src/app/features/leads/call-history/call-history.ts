@@ -39,14 +39,15 @@ export class CallHistoryComponent implements OnInit {
 
   callStatusOptions = [
     'Connected',
-    'Not Connected',
-    'RNR',
     'Busy',
-    'Switched Off',
-    'Follow-up Required',
+    'Disconnected',
     'Call Back',
+    'RNR',
+    'Call Return',
+    'Switched Off',
     'Other Language',
-    'Not Interested',
+    'Pending',
+    'No Response',
   ];
 
   // Add Call Modal

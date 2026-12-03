@@ -1,5 +1,5 @@
 export const environment = {
   production: false,
   appName: 'PH-Dashboard',
-  apiBaseUrl: 'https://ph-dashboard-production.up.railway.app',
+  apiBaseUrl: 'http://127.0.0.1:8000/',
 };

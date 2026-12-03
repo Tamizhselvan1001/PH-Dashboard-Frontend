@@ -47,25 +47,23 @@ export class LeadUploadComponent implements OnInit {
   callStatusOptions = [
     'Pending',
     'Connected',
-    'Not Connected',
-    'RNR',
     'Busy',
-    'Switched Off',
-    'Follow-up Required',
+    'Disconnected',
     'Call Back',
+    'RNR',
+    'Call Return',
+    'Switched Off',
     'Other Language',
-    'Not Interested',
+    'No Response',
   ];
 
   conversionStatusOptions = [
     'New',
-    'In Progress',
-    'Follow-up',
-    'Converted',
-    'Paid',
-    'Not Interested',
+    'Converted/Paid',
     'Lost',
-    'Closed',
+    'Follow-up',
+    'In Progress/Will Pay',
+    'Not Interested',
   ];
 
   // Bulk Upload

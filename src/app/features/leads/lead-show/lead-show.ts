@@ -28,6 +28,7 @@ export class LeadShowComponent implements OnInit {
   selectedSource = '';
   selectedSubSource = '';
   leadDate = '';
+  followUpDate = '';
   selectedEmployee = '';
   selectedCallStatus = '';
   selectedConvStatus = '';
@@ -50,25 +51,23 @@ export class LeadShowComponent implements OnInit {
   callStatusOptions = [
     'Pending',
     'Connected',
-    'Not Connected',
-    'RNR',
     'Busy',
-    'Switched Off',
-    'Follow-up Required',
+    'Disconnected',
     'Call Back',
+    'RNR',
+    'Call Return',
+    'Switched Off',
     'Other Language',
-    'Not Interested',
+    'No Response',
   ];
 
   conversionStatusOptions = [
     'New',
-    'In Progress',
-    'Follow-up',
-    'Converted',
-    'Paid',
-    'Not Interested',
+    'Converted/Paid',
     'Lost',
-    'Closed',
+    'Follow-up',
+    'In Progress/Will Pay',
+    'Not Interested',
   ];
 
   // View / Edit Modals
@@ -132,6 +131,7 @@ export class LeadShowComponent implements OnInit {
     if (this.selectedSource) p.source = this.selectedSource;
     if (this.selectedSubSource.trim()) p.sub_source = this.selectedSubSource.trim();
     if (this.leadDate) p.lead_date = this.leadDate;
+    if (this.followUpDate) p.follow_up_date = this.followUpDate;
     if (this.selectedEmployee) p.employee = this.selectedEmployee;
     if (this.selectedCallStatus) p.call_status = this.selectedCallStatus;
     if (this.selectedConvStatus) p.conversion_status = this.selectedConvStatus;
@@ -227,6 +227,7 @@ export class LeadShowComponent implements OnInit {
     this.selectedSource = '';
     this.selectedSubSource = '';
     this.leadDate = '';
+    this.followUpDate = '';
     this.selectedEmployee = '';
     this.selectedCallStatus = '';
     this.selectedConvStatus = '';
@@ -504,22 +505,30 @@ export class LeadShowComponent implements OnInit {
   }
 
   getConvBadgeClass(status: string): string {
-    if (status === 'Converted' || status === 'Paid') return 'badge-green';
-    if (status === 'Follow-up' || status === 'In Progress') return 'badge-amber';
+    if (status === 'Converted/Paid' || status === 'Converted' || status === 'Paid') return 'badge-green';
+    if (status === 'Follow-up' || status === 'In Progress/Will Pay' || status === 'In Progress') return 'badge-amber';
     if (status === 'Not Interested' || status === 'Lost' || status === 'Closed') return 'badge-red';
     return 'badge-purple';
   }
 
   getCallBadgeClass(status: string): string {
     if (status === 'Connected' || status === 'Converted') return 'badge-green';
-    if (status === 'Follow-up Required' || status === 'Call Back' || status === 'RNR' || status === 'Busy') {
+    if (
+      status === 'Call Back' ||
+      status === 'RNR' ||
+      status === 'Call Return' ||
+      status === 'Busy' ||
+      status === 'Follow-up Required'
+    ) {
       return 'badge-amber';
     }
     if (
-      status === 'Not Interested' ||
+      status === 'Disconnected' ||
       status === 'Switched Off' ||
-      status === 'Not Connected' ||
-      status === 'Other Language'
+      status === 'Other Language' ||
+      status === 'No Response' ||
+      status === 'Not Interested' ||
+      status === 'Not Connected'
     ) {
       return 'badge-red';
     }
