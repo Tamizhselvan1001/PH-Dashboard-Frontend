@@ -7,6 +7,13 @@
       <button type="button" class="btn-close ms-auto" (click)="errorMsg = ''" aria-label="Close"></button>
     </div>
   }
+  @if (warningMsg) {
+    <div class="alert alert-warning alert-dismissible fade show d-flex align-items-center mb-3 shadow-sm" role="alert">
+      <i class="bi bi-exclamation-circle-fill me-2 fs-5"></i>
+      <span>{{ warningMsg }}</span>
+      <button type="button" class="btn-close ms-auto" (click)="warningMsg = ''" aria-label="Close"></button>
+    </div>
+  }
 
   <!-- Loading Skeleton -->
   @if (loading) {
@@ -480,6 +487,12 @@
           <button type="button" class="btn-close" (click)="closeEarlyExitModal()" aria-label="Close"></button>
         </div>
         <div class="modal-body-custom">
+          @if (incompleteTasksCount > 0) {
+            <div class="alert alert-warning py-2 px-3 small d-flex align-items-center gap-2 mb-3">
+              <i class="bi bi-exclamation-triangle-fill"></i>
+              <span>Warning: You still have <strong>{{ incompleteTasksCount }}</strong> pending, assigned, or in-progress task(s).</span>
+            </div>
+          }
           <p class="small text-muted mb-3">{{ earlyExitDetail }}</p>
           <label for="earlyExitReasonInput" class="form-label small fw-semibold">
             Reason for Early Exit <span class="text-danger">*</span>

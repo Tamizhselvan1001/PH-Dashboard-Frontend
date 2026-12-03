@@ -53,6 +53,13 @@ export class HrAdminComponent implements OnInit {
   employees: any[] = [];
   records: any[] = [];
 
+  // Pagination
+  page = 1;
+  pageSize = 20;
+  totalCount = 0;
+  totalPages = 1;
+  pageSizeOptions = [10, 20, 50, 100];
+
   // Compose / Edit Modal
   showModal = false;
   isEditMode = false;
@@ -82,13 +89,30 @@ export class HrAdminComponent implements OnInit {
   }
 
   private buildParams(): any {
-    const params: any = {};
+    const params: any = {
+      page: this.page,
+      page_size: this.pageSize,
+    };
     if (this.filterYear) params.year = this.filterYear;
     if (this.filterMonth) params.month = this.filterMonth;
     if (this.filterEmpId.trim()) params.emp_id = this.filterEmpId.trim();
     if (this.filterDepartment.trim()) params.department = this.filterDepartment.trim();
     if (this.filterStatus) params.status = this.filterStatus;
     return params;
+  }
+
+  private applyRecordsResponse(res: any): void {
+    if (Array.isArray(res)) {
+      this.records = res;
+      this.totalCount = res.length;
+      this.totalPages = 1;
+      this.page = 1;
+    } else {
+      this.records = res?.results || [];
+      this.totalCount = res?.count ?? this.records.length;
+      this.totalPages = Math.max(1, res?.total_pages ?? 1);
+      this.page = res?.page ?? this.page;
+    }
   }
 
   loadInitial(): void {
@@ -104,7 +128,7 @@ export class HrAdminComponent implements OnInit {
         this.employees = Array.isArray(employees)
           ? employees
           : employees?.results || employees?.data || [];
-        this.records = Array.isArray(records) ? records : records?.results || [];
+        this.applyRecordsResponse(records);
         this.loading = false;
         this.cdr.detectChanges();
       },
@@ -123,7 +147,7 @@ export class HrAdminComponent implements OnInit {
 
     this.adminService.getAttendanceList(this.buildParams()).subscribe({
       next: (res) => {
-        this.records = Array.isArray(res) ? res : res?.results || [];
+        this.applyRecordsResponse(res);
         this.loading = false;
         this.cdr.detectChanges();
       },
@@ -135,6 +159,31 @@ export class HrAdminComponent implements OnInit {
     });
   }
 
+  applyFilters(): void {
+    this.page = 1;
+    this.loadRecords();
+  }
+
+  onPageSizeChange(): void {
+    this.page = 1;
+    this.loadRecords();
+  }
+
+  changePage(newPage: number): void {
+    if (newPage < 1 || newPage > this.totalPages || newPage === this.page) return;
+    this.page = newPage;
+    this.loadRecords();
+  }
+
+  get rangeStart(): number {
+    if (!this.totalCount) return 0;
+    return (this.page - 1) * this.pageSize + 1;
+  }
+
+  get rangeEnd(): number {
+    return Math.min(this.page * this.pageSize, this.totalCount);
+  }
+
   resetFilters(): void {
     const now = new Date();
     this.filterYear = now.getFullYear();
@@ -142,6 +191,7 @@ export class HrAdminComponent implements OnInit {
     this.filterEmpId = '';
     this.filterDepartment = '';
     this.filterStatus = '';
+    this.page = 1;
     this.loadRecords();
   }
 

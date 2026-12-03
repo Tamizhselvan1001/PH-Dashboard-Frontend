@@ -697,6 +697,14 @@
             }
           </select>
         </div>
+        <div class="filter-field">
+          <label class="form-label small fw-semibold">From Date</label>
+          <input type="date" class="form-control form-control-sm" [(ngModel)]="filterDateFrom" />
+        </div>
+        <div class="filter-field">
+          <label class="form-label small fw-semibold">To Date</label>
+          <input type="date" class="form-control form-control-sm" [(ngModel)]="filterDateTo" />
+        </div>
         <div class="d-flex align-items-center gap-2 pb-1">
           <label class="small d-flex align-items-center gap-1 mb-0 text-nowrap">
             <input type="checkbox" [(ngModel)]="filterOverdueOnly" /> Overdue

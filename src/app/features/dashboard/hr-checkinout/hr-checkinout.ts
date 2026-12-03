@@ -47,9 +47,9 @@ export class HrCheckinoutComponent implements OnInit {
   years: number[] = [];
 
   // Pagination
-  pageSize = 15;
+  pageSize = 20;
   currentPage = 1;
-  pageSizeOptions = [15, 25, 50, 100];
+  pageSizeOptions = [20, 30, 50, 100];
 
   constructor(
     private attendanceService: HrAttendanceService,

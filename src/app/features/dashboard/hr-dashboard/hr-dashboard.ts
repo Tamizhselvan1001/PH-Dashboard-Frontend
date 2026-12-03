@@ -7,6 +7,7 @@ import { HrDashboardService } from '../../../services/dashboard.service';
 import { HrAttendanceService } from '../../../services/attendance.service';
 import { HrBreakService, BreakSummaryResponse } from '../../../services/break.service';
 import { AuthService } from '../../../services/auth.service';
+import { ToastService } from '../../../services/toast.service';
 
 @Component({
   selector: 'app-hr-dashboard',
@@ -23,6 +24,7 @@ export class HrDashboardComponent implements OnInit, OnDestroy {
 
   errorMsg = '';
   successMsg = '';
+  warningMsg = '';
 
   // Early / Force Exit modal state
   showEarlyExitModal = false;
@@ -41,6 +43,7 @@ export class HrDashboardComponent implements OnInit, OnDestroy {
     private attendanceService: HrAttendanceService,
     private breakService: HrBreakService,
     private authService: AuthService,
+    private toast: ToastService,
     private router: Router,
     private cdr: ChangeDetectorRef
   ) {}
@@ -146,6 +149,10 @@ export class HrDashboardComponent implements OnInit, OnDestroy {
           this.attendanceLoading = false;
           this.pendingExitCoords = null;
           this.successMsg = res?.detail || 'Exit marked successfully!';
+          if (res?.task_warning) {
+            this.warningMsg = res.task_warning;
+            this.toast.error(res.task_warning, 6000);
+          }
           this.cdr.detectChanges();
           this.loadAll(true);
         },
@@ -209,6 +216,10 @@ export class HrDashboardComponent implements OnInit, OnDestroy {
           this.showEarlyExitModal = false;
           this.pendingExitCoords = null;
           this.successMsg = res?.detail || 'Early exit marked successfully!';
+          if (res?.task_warning) {
+            this.warningMsg = res.task_warning;
+            this.toast.error(res.task_warning, 6000);
+          }
           this.cdr.detectChanges();
           this.loadAll(true);
         },
@@ -282,6 +293,10 @@ export class HrDashboardComponent implements OnInit, OnDestroy {
 
   get hasCheckedOut(): boolean {
     return !!this.dashboard?.today_status?.out_time || !!this.breakSummary?.has_checked_out;
+  }
+
+  get incompleteTasksCount(): number {
+    return this.dashboard?.today_status?.incomplete_tasks_count ?? 0;
   }
 
   get todayStatusCode(): string {
