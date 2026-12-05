@@ -9,7 +9,7 @@
           <span>Employee Self-Service</span>
         </div>
         <h1 class="header-title">My Assets & Requests</h1>
-        <p class="header-subtitle">View assets assigned to you, acknowledge handovers, raise new asset requests, or report damage.</p>
+        <p class="header-subtitle">View assets assigned to you, acknowledge, raise new asset requests, or report damage.</p>
       </div>
       <button type="button" class="btn-header-primary" (click)="showRequestModal = true">
         <i class="bi bi-plus-lg me-1"></i>Request New Asset
@@ -39,7 +39,7 @@
               </div>
               <div class="d-flex gap-2 mt-3 pt-2 border-top">
                 @if (!al.employee_acknowledged) {
-                  <button type="button" class="btn btn-xs btn-success flex-fill" (click)="acknowledge(al)">Acknowledge Handover</button>
+                  <button type="button" class="btn btn-xs btn-success flex-fill" (click)="acknowledge(al)">Acknowledge</button>
                 }
                 <button type="button" class="btn btn-xs btn-outline-danger flex-fill" (click)="openDamage(al)">Report Damage / Issue</button>
               </div>
