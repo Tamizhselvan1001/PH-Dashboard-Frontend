@@ -1,0 +1,344 @@
+<div class="payroll-page">
+  <div class="pay-panel mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <h5 class="fw-bold mb-0"><i class="bi bi-file-earmark-spreadsheet text-primary me-2"></i>Run Payroll &amp; Payslips</h5>
+      <small class="text-muted">Generate All or Selected Employees &bull; Refresh Anytime &bull; Lock &amp; Publish</small>
+    </div>
+
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <select class="form-select form-select-sm" style="width: auto;" [(ngModel)]="selectedMonth">
+        @for (m of months; track m.value) {
+          <option [value]="m.value">{{ m.label }}</option>
+        }
+      </select>
+      <input type="number" class="form-control form-control-sm" style="width: 85px;" [(ngModel)]="selectedYear" />
+      <button
+        type="button"
+        class="btn btn-success btn-sm"
+        (click)="downloadPayoutSheet()"
+        [disabled]="downloadingPayout || processing"
+        title="Download Pre-Payroll Payout Excel before generating payslips"
+      >
+        <i class="bi bi-file-earmark-excel me-1"></i>{{ downloadingPayout ? 'Preparing...' : 'Pre-Payroll Payout Excel' }}
+      </button>
+      <button type="button" class="btn btn-outline-primary btn-sm" (click)="openGenerateModal('selected', true)" [disabled]="processing">
+        <i class="bi bi-person-check me-1"></i>Generate for Selected Employees
+      </button>
+      <button type="button" class="btn btn-primary btn-sm" (click)="openGenerateModal('all', true)" [disabled]="processing">
+        <i class="bi bi-arrow-repeat me-1"></i>Generate / Refresh Payroll
+      </button>
+    </div>
+  </div>
+
+  <!-- Historical Runs Selector Strip -->
+  @if (runs.length) {
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      @for (r of runs; track r.id) {
+        <button
+          type="button"
+          class="btn btn-sm"
+          [class.btn-primary]="selectedRun?.id === r.id"
+          [class.btn-outline-secondary]="selectedRun?.id !== r.id"
+          (click)="selectRun(r.id)"
+        >
+          {{ monthLabel(r.month) }} {{ r.year }}
+          <span class="badge ms-1" [class.bg-light]="selectedRun?.id === r.id" [class.text-dark]="selectedRun?.id === r.id" [class.bg-secondary]="selectedRun?.id !== r.id">
+            {{ r.status }}
+          </span>
+        </button>
+      }
+    </div>
+  }
+
+  @if (selectedRun) {
+    <div class="pay-panel mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div class="small">
+        <strong>{{ monthLabel(selectedRun.month) }} {{ selectedRun.year }}</strong> &bull;
+        Days: <strong>{{ selectedRun.calendar_days }}</strong> &bull;
+        Pay Date: <strong>{{ selectedRun.pay_date }}</strong> &bull;
+        Employees: <strong>{{ selectedRun.total_employees }}</strong> &bull;
+        Total Net Pay: <strong class="text-success">₹{{ selectedRun.total_net_pay | number:'1.2-2' }}</strong>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <button type="button" class="btn btn-outline-primary btn-sm" (click)="openGenerateModal('selected', true)" [disabled]="processing">
+          <i class="bi bi-person-plus me-1"></i>Add / Refresh Employees
+        </button>
+        @if (selectedRun.status !== 'DRAFT') {
+          <button type="button" class="btn btn-outline-warning btn-sm" (click)="reopenSelectedRun()" [disabled]="processing">
+            <i class="bi bi-unlock me-1"></i>Reopen to Draft
+          </button>
+        }
+        <button type="button" class="btn btn-outline-success btn-sm" (click)="downloadBankSheet('xlsx')">
+          <i class="bi bi-file-earmark-excel me-1"></i>Bank Sheet (.xlsx)
+        </button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="downloadBankSheet('csv')">
+          <i class="bi bi-filetype-csv me-1"></i>CSV
+        </button>
+        @if (selectedRun.status === 'DRAFT') {
+          <button type="button" class="btn btn-warning btn-sm fw-semibold" (click)="lockSelectedRun()" [disabled]="processing">
+            <i class="bi bi-lock-fill me-1"></i>Lock Payroll
+          </button>
+        }
+        @if (selectedRun.status === 'LOCKED') {
+          <button type="button" class="btn btn-success btn-sm fw-semibold" (click)="publishSelectedRun()" [disabled]="processing">
+            <i class="bi bi-send-check-fill me-1"></i>Publish Payslips
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="pay-table-card">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr>
+              <th>Employee</th>
+              <th class="text-center">Paid / Cal Days</th>
+              <th class="text-center">LOP Days</th>
+              <th class="text-end">Fixed</th>
+              <th class="text-end">Gross Earned</th>
+              <th class="text-end">Deductions</th>
+              <th class="text-end">Net Pay</th>
+              <th>Pay Status</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of payslips; track p.id) {
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ p.employee_name_snapshot }}</div>
+                  <div class="x-small text-muted">{{ p.emp_id_snapshot }} &bull; {{ p.bank_name_snapshot || 'No Bank' }}</div>
+                </td>
+                <td class="text-center">
+                  {{ p.paid_days }} / {{ p.calendar_days }}
+                  @if (p.pre_joining_days > 0) {
+                    <div class="x-small text-muted">Pre-join: {{ p.pre_joining_days }}d</div>
+                  }
+                </td>
+                <td class="text-center">
+                  @if (p.total_lop_days > 0) {
+                    <span class="badge bg-danger-subtle text-danger">{{ p.total_lop_days }}</span>
+                  } @else {
+                    <span class="text-muted">0</span>
+                  }
+                </td>
+                <td class="text-end">₹{{ p.fixed_monthly_salary | number:'1.0-0' }}</td>
+                <td class="text-end">₹{{ p.gross_earnings | number:'1.2-2' }}</td>
+                <td class="text-end text-danger">₹{{ p.total_deductions | number:'1.2-2' }}</td>
+                <td class="text-end fw-bold text-success">₹{{ p.net_pay | number:'1.2-2' }}</td>
+                <td>
+                  <span class="badge" [class.bg-success]="p.payment_status === 'PAID'" [class.bg-secondary]="p.payment_status !== 'PAID'">
+                    {{ p.payment_status }}
+                  </span>
+                </td>
+                <td class="text-end text-nowrap">
+                  <button
+                    type="button"
+                    class="btn btn-outline-secondary btn-sm me-1"
+                    (click)="refreshSinglePayslip(p)"
+                    [disabled]="processing"
+                    title="Refresh this employee's payslip"
+                  >
+                    <i class="bi bi-arrow-clockwise"></i>
+                  </button>
+                  <button type="button" class="btn btn-outline-primary btn-sm me-1" (click)="openAdjust(p)" title="Edit / Mark Paid">
+                    <i class="bi bi-sliders"></i>
+                  </button>
+                  <button type="button" class="btn btn-outline-danger btn-sm" (click)="downloadPdf(p)" title="Download PDF">
+                    <i class="bi bi-file-earmark-pdf"></i>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>
+
+<!-- Generate / Refresh Payroll Modal (All or Selected Employees) -->
+@if (showGenerateModal) {
+  <div class="pay-modal-backdrop" (click)="closeGenerateModal()">
+    <div class="pay-modal-dialog pay-modal-lg" (click)="$event.stopPropagation()">
+      <div class="pay-modal-header">
+        <h6 class="mb-0 fw-bold">
+          <i class="bi bi-arrow-repeat text-primary me-2"></i>Generate / Refresh Monthly Payroll
+        </h6>
+        <button type="button" class="btn-close" (click)="closeGenerateModal()"></button>
+      </div>
+      <div class="pay-modal-body">
+        <div class="row g-2 mb-3">
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Month</label>
+            <select class="form-select form-select-sm" [(ngModel)]="selectedMonth">
+              @for (m of months; track m.value) {
+                <option [ngValue]="m.value">{{ m.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold">Year</label>
+            <input type="number" class="form-control form-control-sm" [(ngModel)]="selectedYear" />
+          </div>
+          <div class="col-md-5 d-flex align-items-end gap-2">
+            <button
+              type="button"
+              class="btn btn-sm flex-fill"
+              [class.btn-primary]="genMode === 'all'"
+              [class.btn-outline-secondary]="genMode !== 'all'"
+              (click)="genMode = 'all'"
+            >
+              All Employees
+            </button>
+            <button
+              type="button"
+              class="btn btn-sm flex-fill"
+              [class.btn-primary]="genMode === 'selected'"
+              [class.btn-outline-secondary]="genMode !== 'selected'"
+              (click)="genMode = 'selected'"
+            >
+              Selected Only
+            </button>
+          </div>
+        </div>
+
+        @if (existingRunForPicker && existingRunForPicker.status !== 'DRAFT') {
+          <div class="alert alert-info py-2 px-3 x-small mb-3">
+            <i class="bi bi-info-circle-fill me-1"></i>
+            {{ monthLabel(selectedMonth) }} {{ selectedYear }} is currently <strong>{{ existingRunForPicker.status }}</strong>.
+            Refreshing or adding payslips will reopen it to <strong>DRAFT</strong> so you can review and re-publish (already-applied loan EMIs will not double-deduct).
+          </div>
+        }
+
+        @if (genMode === 'selected') {
+          <div class="d-flex justify-content-between align-items-center gap-2 mb-2 flex-wrap">
+            <input
+              type="text"
+              class="form-control form-control-sm"
+              style="max-width: 240px;"
+              placeholder="Search salaried employees..."
+              [(ngModel)]="empSearch"
+            />
+            <div class="d-flex gap-2 align-items-center x-small">
+              <span class="text-muted">Selected: <strong>{{ selectedEmpIds.size }}</strong></span>
+              <button type="button" class="btn btn-outline-primary btn-sm" (click)="selectAllFiltered()">Select All</button>
+              <button type="button" class="btn btn-outline-secondary btn-sm" (click)="clearSelection()">Clear</button>
+            </div>
+          </div>
+
+          <div class="border rounded bg-light p-2" style="max-height: 260px; overflow-y: auto;">
+            @if (!filteredSalariedEmployees.length) {
+              <div class="text-center text-muted small py-3">No salaried employees match your filter.</div>
+            } @else {
+              @for (emp of filteredSalariedEmployees; track emp.employee_id) {
+                <label class="d-flex align-items-center justify-content-between p-2 mb-1 bg-white border rounded cursor-pointer">
+                  <span class="d-flex align-items-center gap-2 small">
+                    <input
+                      type="checkbox"
+                      class="form-check-input mt-0"
+                      [checked]="selectedEmpIds.has(emp.employee_id)"
+                      (change)="toggleEmpSelection(emp.employee_id)"
+                    />
+                    <span>
+                      <strong>{{ emp.emp_id }}</strong> — {{ emp.name }}
+                      <span class="text-muted x-small ms-1">({{ emp.department || 'General' }})</span>
+                    </span>
+                  </span>
+                  <span class="d-flex align-items-center gap-2">
+                    @if (isEmpInSelectedRun(emp.employee_id)) {
+                      <span class="badge bg-success-subtle text-success">In Run</span>
+                    }
+                    <span class="x-small fw-semibold">₹{{ emp.current_structure?.monthly_fixed_salary | number:'1.0-0' }}</span>
+                  </span>
+                </label>
+              }
+            }
+          </div>
+        } @else {
+          <div class="p-3 bg-light border rounded small">
+            <div class="mb-2">
+              This will generate payslips for all active employees with a configured Salary Structure (<strong>{{ salariedEmployees.length }}</strong> employees) and recalculate monthly attendance/LOP.
+            </div>
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" id="overwritePaidSw" [(ngModel)]="overwritePaid" />
+              <label class="form-check-label x-small" for="overwritePaidSw">Overwrite payslips already marked PAID</label>
+            </div>
+          </div>
+        }
+      </div>
+      <div class="pay-modal-footer">
+        <button type="button" class="btn btn-light btn-sm" (click)="closeGenerateModal()">Cancel</button>
+        <button
+          type="button"
+          class="btn btn-primary btn-sm px-3"
+          (click)="submitGenerate()"
+          [disabled]="processing || (genMode === 'selected' && selectedEmpIds.size === 0)"
+        >
+          {{ processing ? 'Generating...' : (genMode === 'selected' ? 'Generate for ' + selectedEmpIds.size + ' Selected' : 'Generate / Refresh All') }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Adjust / Mark Paid Modal -->
+@if (editingSlip) {
+  <div class="pay-modal-backdrop" (click)="editingSlip = null">
+    <div class="pay-modal-dialog" (click)="$event.stopPropagation()">
+      <div class="pay-modal-header">
+        <h6 class="mb-0 fw-bold">{{ editingSlip.employee_name_snapshot }} — {{ editingSlip.payslip_number }}</h6>
+        <button type="button" class="btn-close" (click)="editingSlip = null"></button>
+      </div>
+      <div class="pay-modal-body">
+        @if (selectedRun?.status === 'DRAFT') {
+          <div class="row g-2">
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Bonus / Incentive (₹)</label>
+              <input type="number" class="form-control form-control-sm" [(ngModel)]="slipForm.bonus_or_incentive" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Reimbursements (₹)</label>
+              <input type="number" class="form-control form-control-sm" [(ngModel)]="slipForm.reimbursements" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Arrears (₹)</label>
+              <input type="number" class="form-control form-control-sm" [(ngModel)]="slipForm.arrears" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Asset Damage Recovery (₹)</label>
+              <input type="number" class="form-control form-control-sm" [(ngModel)]="slipForm.asset_recovery_deduction" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Other Deduction (₹)</label>
+              <input type="number" class="form-control form-control-sm" [(ngModel)]="slipForm.other_deduction" />
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Deduction Note</label>
+              <input type="text" class="form-control form-control-sm" [(ngModel)]="slipForm.other_deduction_notes" />
+            </div>
+          </div>
+        } @else {
+          <div class="row g-2">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Payment Status</label>
+              <select class="form-select form-select-sm" [(ngModel)]="slipForm.payment_status">
+                <option value="PENDING">Pending</option>
+                <option value="PAID">Paid</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">UTR / Reference</label>
+              <input type="text" class="form-control form-control-sm" [(ngModel)]="slipForm.payment_reference" />
+            </div>
+          </div>
+        }
+      </div>
+      <div class="pay-modal-footer">
+        <button type="button" class="btn btn-light btn-sm" (click)="editingSlip = null">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm" (click)="saveAdjustment()" [disabled]="processing">Save</button>
+      </div>
+    </div>
+  </div>
+}

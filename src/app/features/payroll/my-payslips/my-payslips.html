@@ -1,0 +1,202 @@
+<div class="payroll-page">
+  <div class="pay-panel mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <h5 class="fw-bold mb-0"><i class="bi bi-file-earmark-text-fill text-primary me-2"></i>My Payslips &amp; Bank Details</h5>
+      <small class="text-muted">View &amp; download your published monthly payslips or update your salary bank account</small>
+    </div>
+
+    <div class="d-flex gap-2">
+      <button
+        type="button"
+        class="btn btn-sm"
+        [class.btn-primary]="activeTab === 'payslips'"
+        [class.btn-outline-secondary]="activeTab !== 'payslips'"
+        (click)="activeTab = 'payslips'"
+      >
+        <i class="bi bi-receipt me-1"></i>My Payslips ({{ payslips.length }})
+      </button>
+      <button
+        type="button"
+        class="btn btn-sm"
+        [class.btn-primary]="activeTab === 'bank'"
+        [class.btn-outline-secondary]="activeTab !== 'bank'"
+        (click)="activeTab = 'bank'"
+      >
+        <i class="bi bi-bank me-1"></i>My Bank Details
+      </button>
+    </div>
+  </div>
+
+  @if (loading) {
+    <div class="pay-panel text-center py-5 text-muted">Loading...</div>
+  } @else if (activeTab === 'payslips') {
+    <div class="pay-table-card">
+      @if (!payslips.length) {
+        <div class="text-center py-5 text-muted">
+          <i class="bi bi-file-earmark-x fs-2 d-block mb-2"></i>
+          No published payslips yet. Payslips appear here once Management publishes monthly payroll.
+        </div>
+      } @else {
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+              <tr>
+                <th>Month</th>
+                <th>Payslip #</th>
+                <th>Pay Date</th>
+                <th class="text-center">Paid Days</th>
+                <th class="text-end">Gross</th>
+                <th class="text-end">Deductions</th>
+                <th class="text-end">Net Pay</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of payslips; track p.id) {
+                <tr>
+                  <td class="fw-semibold">{{ monthLabel(p.year, p.month) }}</td>
+                  <td class="text-muted">{{ p.payslip_number }}</td>
+                  <td>{{ p.pay_date }}</td>
+                  <td class="text-center">{{ p.paid_days }} / {{ p.calendar_days }}</td>
+                  <td class="text-end">₹{{ p.gross_earnings | number:'1.2-2' }}</td>
+                  <td class="text-end text-danger">₹{{ p.total_deductions | number:'1.2-2' }}</td>
+                  <td class="text-end fw-bold text-success">₹{{ p.net_pay | number:'1.2-2' }}</td>
+                  <td class="text-end text-nowrap">
+                    <button type="button" class="btn btn-outline-primary btn-sm me-1" (click)="selectedSlip = p">
+                      <i class="bi bi-eye me-1"></i>View
+                    </button>
+                    <button type="button" class="btn btn-danger btn-sm" (click)="downloadPdf(p)">
+                      <i class="bi bi-file-earmark-pdf me-1"></i>PDF
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="pay-panel">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Salary Bank Account &amp; PAN / UAN Details</h6>
+        @if (bankRecord?.is_verified) {
+          <span class="badge bg-success-subtle text-success"><i class="bi bi-patch-check-fill me-1"></i>Verified by HR / Management</span>
+        } @else {
+          <span class="badge bg-warning-subtle text-dark">Pending HR Verification</span>
+        }
+      </div>
+
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Account Holder Name</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="bankForm.account_holder_name" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Bank Name</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="bankForm.bank_name" placeholder="e.g., HDFC Bank" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Account Number</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="bankForm.account_number" />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold">IFSC Code</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="bankForm.ifsc_code" placeholder="e.g., HDFC0000123" />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold">Account Type</label>
+          <select class="form-select form-select-sm" [(ngModel)]="bankForm.account_type">
+            <option value="SAVINGS">Savings</option>
+            <option value="CURRENT">Current</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">Branch Name</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="bankForm.branch_name" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">PAN Number</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="bankForm.pan_number" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">UAN Number</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="bankForm.uan_number" />
+        </div>
+      </div>
+
+      <div class="mt-3 d-flex justify-content-end">
+        <button type="button" class="btn btn-primary btn-sm px-4" (click)="saveBank()" [disabled]="savingBank">
+          {{ savingBank ? 'Saving...' : 'Save Bank Details' }}
+        </button>
+      </div>
+    </div>
+  }
+</div>
+
+@if (selectedSlip) {
+  <div class="pay-modal-backdrop" (click)="selectedSlip = null">
+    <div class="pay-modal-dialog pay-modal-lg" (click)="$event.stopPropagation()">
+      <div class="pay-modal-header">
+        <h6 class="mb-0 fw-bold">Payslip Breakdown — {{ monthLabel(selectedSlip.year, selectedSlip.month) }}</h6>
+        <button type="button" class="btn-close" (click)="selectedSlip = null"></button>
+      </div>
+      <div class="pay-modal-body">
+        <div class="row g-2 mb-3 small">
+          <div class="col-md-6">
+            <div><strong>Payslip #:</strong> {{ selectedSlip.payslip_number }}</div>
+            <div>
+              <strong>Paid Days:</strong> {{ selectedSlip.paid_days }} / {{ selectedSlip.calendar_days }}
+              @if (selectedSlip.pre_joining_days > 0) {
+                <span class="text-muted"> (Pre-Joining: {{ selectedSlip.pre_joining_days }}d)</span>
+              }
+            </div>
+            <div><strong>LOP Days:</strong> {{ selectedSlip.total_lop_days }}</div>
+          </div>
+          <div class="col-md-6">
+            <div><strong>Pay Date:</strong> {{ selectedSlip.pay_date }}</div>
+            <div><strong>Bank:</strong> {{ selectedSlip.bank_name_snapshot || '—' }} ({{ selectedSlip.ifsc_snapshot || '—' }})</div>
+          </div>
+        </div>
+
+        <table class="table table-sm table-bordered small mb-3">
+          <thead class="table-light">
+            <tr>
+              <th>Component</th>
+              <th class="text-end">Fixed (₹)</th>
+              <th class="text-end">Earned (₹)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Basic (45%)</td><td class="text-end">{{ selectedSlip.full_basic | number:'1.2-2' }}</td><td class="text-end">{{ selectedSlip.earned_basic | number:'1.2-2' }}</td></tr>
+            <tr><td>HRA (50% of Basic)</td><td class="text-end">{{ selectedSlip.full_hra | number:'1.2-2' }}</td><td class="text-end">{{ selectedSlip.earned_hra | number:'1.2-2' }}</td></tr>
+            <tr><td>Statutory Allowance (40% Rem.)</td><td class="text-end">{{ selectedSlip.full_statutory_allowance | number:'1.2-2' }}</td><td class="text-end">{{ selectedSlip.earned_statutory_allowance | number:'1.2-2' }}</td></tr>
+            <tr><td>Supplementary Allowance (60% Rem.)</td><td class="text-end">{{ selectedSlip.full_supplementary_allowance | number:'1.2-2' }}</td><td class="text-end">{{ selectedSlip.earned_supplementary_allowance | number:'1.2-2' }}</td></tr>
+            @if (selectedSlip.bonus_or_incentive > 0) {
+              <tr><td>Bonus / Incentives</td><td class="text-end">—</td><td class="text-end">{{ selectedSlip.bonus_or_incentive | number:'1.2-2' }}</td></tr>
+            }
+            <tr class="table-light fw-bold">
+              <td>Gross Earnings</td>
+              <td class="text-end">{{ selectedSlip.fixed_monthly_salary | number:'1.2-2' }}</td>
+              <td class="text-end">{{ selectedSlip.gross_earnings | number:'1.2-2' }}</td>
+            </tr>
+            <tr>
+              <td colspan="2">Total Deductions</td>
+              <td class="text-end text-danger fw-semibold">- ₹{{ selectedSlip.total_deductions | number:'1.2-2' }}</td>
+            </tr>
+            <tr class="table-success fw-bold">
+              <td colspan="2">Net Payable Salary ({{ selectedSlip.net_pay_in_words }})</td>
+              <td class="text-end">₹{{ selectedSlip.net_pay | number:'1.2-2' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pay-modal-footer">
+        <button type="button" class="btn btn-light btn-sm" (click)="selectedSlip = null">Close</button>
+        <button type="button" class="btn btn-danger btn-sm" (click)="downloadPdf(selectedSlip)">
+          <i class="bi bi-file-earmark-pdf me-1"></i>Download PDF
+        </button>
+      </div>
+    </div>
+  </div>
+}

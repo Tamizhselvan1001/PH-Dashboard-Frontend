@@ -1,0 +1,216 @@
+<div class="payroll-page">
+  <div class="pay-panel mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <h5 class="fw-bold mb-0"><i class="bi bi-currency-rupee text-primary me-2"></i>Employee Salary Structures</h5>
+      <small class="text-muted">Management-Only &bull; Formula: 45% Basic &bull; 50% of Basic HRA &bull; 40% Statutory &bull; 60% Supplementary Allowance</small>
+    </div>
+    <input
+      type="text"
+      class="form-control form-control-sm"
+      style="max-width: 240px;"
+      placeholder="Search employee or dept..."
+      [(ngModel)]="search"
+    />
+  </div>
+
+  <div class="pay-table-card">
+    @if (loading) {
+      <div class="text-center py-5 text-muted">Loading salary directory...</div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr>
+              <th>Employee</th>
+              <th>Department</th>
+              <th>Stage</th>
+              <th class="text-end">Fixed / Mo</th>
+              <th class="text-end">Basic (45%)</th>
+              <th class="text-end">HRA</th>
+              <th class="text-end">Statutory Allow.</th>
+              <th class="text-end">Suppl. Allow.</th>
+              <th>Next Appraisal</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of filteredRows; track r.employee_id) {
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ r.name }}</div>
+                  <div class="x-small text-muted">{{ r.emp_id }} &bull; {{ r.designation }}</div>
+                </td>
+                <td>{{ r.department || '—' }}</td>
+                <td>
+                  @if (r.current_structure) {
+                    <span class="badge"
+                      [class.bg-info-subtle]="r.current_structure.salary_stage === 'PROBATION'"
+                      [class.text-dark]="r.current_structure.salary_stage === 'PROBATION'"
+                      [class.bg-success-subtle]="r.current_structure.salary_stage !== 'PROBATION'"
+                      [class.text-success]="r.current_structure.salary_stage !== 'PROBATION'">
+                      {{ r.current_structure.salary_stage_display }}
+                    </span>
+                  } @else {
+                    <span class="badge bg-warning-subtle text-dark">Not Set</span>
+                  }
+                </td>
+                <td class="text-end fw-bold">
+                  {{ r.current_structure ? ('₹' + (r.current_structure.monthly_fixed_salary | number:'1.0-0')) : '—' }}
+                </td>
+                <td class="text-end">{{ r.current_structure ? ('₹' + (r.current_structure.basic | number:'1.0-0')) : '—' }}</td>
+                <td class="text-end">{{ r.current_structure ? ('₹' + (r.current_structure.hra | number:'1.0-0')) : '—' }}</td>
+                <td class="text-end">{{ r.current_structure ? ('₹' + (r.current_structure.statutory_allowance | number:'1.0-0')) : '—' }}</td>
+                <td class="text-end">{{ r.current_structure ? ('₹' + (r.current_structure.supplementary_allowance | number:'1.0-0')) : '—' }}</td>
+                <td class="text-muted">{{ r.current_structure?.next_appraisal_date || r.current_structure?.probation_end_date || '—' }}</td>
+                <td class="text-end text-nowrap">
+                  <button type="button" class="btn btn-outline-primary btn-sm me-1" (click)="openEdit(r)">
+                    {{ r.current_structure ? 'Revise' : 'Set Salary' }}
+                  </button>
+                  @if (r.current_structure) {
+                    <button type="button" class="btn btn-outline-secondary btn-sm" (click)="openHistory(r)" title="Revision History">
+                      <i class="bi bi-clock-history"></i>
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
+
+<!-- Set / Revise Salary Modal -->
+@if (showModal) {
+  <div class="pay-modal-backdrop" (click)="closeModal()">
+    <div class="pay-modal-dialog pay-modal-lg" (click)="$event.stopPropagation()">
+      <div class="pay-modal-header">
+        <h6 class="mb-0 fw-bold">
+          <i class="bi bi-currency-rupee text-primary me-1"></i>
+          Salary Structure — {{ selectedEmp?.name }} ({{ selectedEmp?.emp_id }})
+        </h6>
+        <button type="button" class="btn-close" (click)="closeModal()"></button>
+      </div>
+      <div class="pay-modal-body">
+        <div class="row g-3 mb-3">
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Monthly Fixed Salary (₹) *</label>
+            <input type="number" class="form-control form-control-sm" [(ngModel)]="form.monthly_fixed_salary" min="1" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Employment Stage</label>
+            <select class="form-select form-select-sm" [(ngModel)]="form.salary_stage">
+              <option value="CONFIRMED">Confirmed Salary</option>
+              <option value="PROBATION">Probation Salary (3–12 mo)</option>
+              <option value="APPRAISAL">Annual Appraisal Revision</option>
+              <option value="REVISION">Salary Revision</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Effective From</label>
+            <input type="date" class="form-control form-control-sm" [(ngModel)]="form.effective_from" />
+          </div>
+
+          @if (form.salary_stage === 'PROBATION') {
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Probation Period (Months)</label>
+              <input type="number" class="form-control form-control-sm" [(ngModel)]="form.probation_months" min="3" max="12" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Planned Confirmation Salary (Optional)</label>
+              <input type="number" class="form-control form-control-sm" [(ngModel)]="form.confirmation_monthly_salary" placeholder="Post-confirmation monthly pay" />
+            </div>
+          }
+        </div>
+
+        <!-- Live Salary Breakdown Preview -->
+        <div class="split-preview-box mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="fw-bold small text-primary">Auto-Computed Salary Breakdown</span>
+            <span class="small fw-semibold">Annual CTC: ₹{{ splitPreview.annual_ctc | number:'1.2-2' }}</span>
+          </div>
+          <div class="row g-2 text-center">
+            <div class="col-6 col-md-3">
+              <div class="bg-white rounded p-2 border">
+                <div class="x-small text-muted">Basic (45%)</div>
+                <div class="fw-bold">₹{{ splitPreview.basic | number:'1.2-2' }}</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="bg-white rounded p-2 border">
+                <div class="x-small text-muted">HRA (50% Basic)</div>
+                <div class="fw-bold">₹{{ splitPreview.hra | number:'1.2-2' }}</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="bg-white rounded p-2 border">
+                <div class="x-small text-muted">Stat. Allow. (40%)</div>
+                <div class="fw-bold">₹{{ splitPreview.statutory_allowance | number:'1.2-2' }}</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="bg-white rounded p-2 border">
+                <div class="x-small text-muted">Suppl. Allow. (60%)</div>
+                <div class="fw-bold">₹{{ splitPreview.supplementary_allowance | number:'1.2-2' }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Remarks / Revision Note</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="form.remarks" placeholder="e.g., Initial salary structure / Annual appraisal increment" />
+        </div>
+      </div>
+      <div class="pay-modal-footer">
+        <button type="button" class="btn btn-light btn-sm" (click)="closeModal()">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm px-3" (click)="saveSalary()" [disabled]="saving">
+          {{ saving ? 'Saving...' : 'Save Salary Structure' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- History Modal -->
+@if (showHistoryModal) {
+  <div class="pay-modal-backdrop" (click)="showHistoryModal = false">
+    <div class="pay-modal-dialog pay-modal-lg" (click)="$event.stopPropagation()">
+      <div class="pay-modal-header">
+        <h6 class="mb-0 fw-bold">Salary Revision History — {{ historyData?.employee?.name }}</h6>
+        <button type="button" class="btn-close" (click)="showHistoryModal = false"></button>
+      </div>
+      <div class="pay-modal-body">
+        @if (!historyData) {
+          <div class="text-center py-4 text-muted">Loading...</div>
+        } @else {
+          <table class="table table-sm small mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Effective</th>
+                <th>Stage</th>
+                <th class="text-end">Monthly Fixed</th>
+                <th class="text-end">Basic</th>
+                <th class="text-end">HRA</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (h of historyData.history; track h.id) {
+                <tr>
+                  <td>{{ h.effective_from }}{{ h.effective_to ? (' → ' + h.effective_to) : '' }}</td>
+                  <td>{{ h.salary_stage_display }}</td>
+                  <td class="text-end fw-bold">₹{{ h.monthly_fixed_salary | number:'1.0-0' }}</td>
+                  <td class="text-end">₹{{ h.basic | number:'1.0-0' }}</td>
+                  <td class="text-end">₹{{ h.hra | number:'1.0-0' }}</td>
+                  <td><span class="badge" [class.bg-success]="h.is_current" [class.bg-secondary]="!h.is_current">{{ h.is_current ? 'Current' : 'Past' }}</span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+    </div>
+  </div>
+}

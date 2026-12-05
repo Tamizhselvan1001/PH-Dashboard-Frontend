@@ -1,0 +1,126 @@
+<div class="payroll-page">
+  <div class="pay-panel mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <h5 class="fw-bold mb-0"><i class="bi bi-wallet2 text-primary me-2"></i>Salary Advances &amp; Loans</h5>
+      <small class="text-muted">Management-Only &bull; Active EMIs deduct automatically when payroll is locked</small>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" (click)="openCreate()">
+      <i class="bi bi-plus-lg me-1"></i>New Advance / Loan
+    </button>
+  </div>
+
+  <div class="pay-table-card">
+    @if (loading) {
+      <div class="text-center py-5 text-muted">Loading...</div>
+    } @else if (!loans.length) {
+      <div class="text-center py-5 text-muted">No salary advances or loans recorded.</div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr>
+              <th>Employee</th>
+              <th>Type</th>
+              <th class="text-end">Principal</th>
+              <th class="text-end">Monthly EMI</th>
+              <th class="text-end">Remaining Balance</th>
+              <th>Starts From</th>
+              <th>Status</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of loans; track l.id) {
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ l.employee_name }}</div>
+                  <div class="x-small text-muted">{{ l.employee_emp_id }}</div>
+                </td>
+                <td>{{ l.loan_type_display }}</td>
+                <td class="text-end">₹{{ l.principal_amount | number:'1.2-2' }}</td>
+                <td class="text-end">₹{{ l.monthly_emi | number:'1.2-2' }}</td>
+                <td class="text-end fw-bold">₹{{ l.remaining_balance | number:'1.2-2' }}</td>
+                <td>{{ l.start_year }}-{{ ('' + l.start_month).padStart(2, '0') }}</td>
+                <td>
+                  <span class="badge"
+                    [class.bg-success]="l.status === 'ACTIVE'"
+                    [class.bg-warning]="l.status === 'PAUSED'"
+                    [class.text-dark]="l.status === 'PAUSED'"
+                    [class.bg-secondary]="l.status === 'CLOSED'">
+                    {{ l.status }}
+                  </span>
+                </td>
+                <td class="text-end text-nowrap">
+                  @if (l.status !== 'CLOSED') {
+                    <button type="button" class="btn btn-outline-warning btn-sm me-1" (click)="toggleStatus(l)">
+                      {{ l.status === 'ACTIVE' ? 'Pause' : 'Resume' }}
+                    </button>
+                  }
+                  <button type="button" class="btn btn-outline-danger btn-sm" (click)="deleteLoan(l)">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
+
+@if (showModal) {
+  <div class="pay-modal-backdrop" (click)="showModal = false">
+    <div class="pay-modal-dialog" (click)="$event.stopPropagation()">
+      <div class="pay-modal-header">
+        <h6 class="mb-0 fw-bold">New Salary Advance / Loan</h6>
+        <button type="button" class="btn-close" (click)="showModal = false"></button>
+      </div>
+      <div class="pay-modal-body">
+        <div class="row g-2">
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Employee *</label>
+            <select class="form-select form-select-sm" [(ngModel)]="form.employee">
+              <option value="">Select Employee...</option>
+              @for (e of employees; track e.employee_id) {
+                <option [value]="e.employee_id">{{ e.emp_id }} — {{ e.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Type</label>
+            <select class="form-select form-select-sm" [(ngModel)]="form.loan_type">
+              <option value="SALARY_ADVANCE">Salary Advance</option>
+              <option value="PERSONAL_LOAN">Employee Loan</option>
+              <option value="OTHER">Other Recovery</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Principal Amount (₹) *</label>
+            <input type="number" class="form-control form-control-sm" [(ngModel)]="form.principal_amount" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Monthly EMI (₹) *</label>
+            <input type="number" class="form-control form-control-sm" [(ngModel)]="form.monthly_emi" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Start Month</label>
+            <input type="number" class="form-control form-control-sm" [(ngModel)]="form.start_month" min="1" max="12" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Start Year</label>
+            <input type="number" class="form-control form-control-sm" [(ngModel)]="form.start_year" />
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Notes</label>
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="form.notes" />
+          </div>
+        </div>
+      </div>
+      <div class="pay-modal-footer">
+        <button type="button" class="btn btn-light btn-sm" (click)="showModal = false">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm" (click)="saveLoan()" [disabled]="saving">Save</button>
+      </div>
+    </div>
+  </div>
+}

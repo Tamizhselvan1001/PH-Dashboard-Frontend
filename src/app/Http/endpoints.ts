@@ -197,6 +197,10 @@ export class EndPoints {
     return this.serverUrl + 'hr/announcements/bulk-template/';
   }
 
+  get payrollBase() {
+    return this.serverUrl + 'payroll/';
+  }
+
   // HR Monitoring
   get hrMonitoring() {
     return this.serverUrl + 'hr/daily-monitoring/';

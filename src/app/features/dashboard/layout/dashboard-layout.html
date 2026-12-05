@@ -347,6 +347,45 @@
         </div>
       </div>
 
+      <!-- Payroll & Payslips Section -->
+      <div class="nav-group">
+        <div class="nav-section-title">
+          <i class="bi bi-cash-coin"></i>
+          <span>Payroll &amp; Payslips</span>
+        </div>
+
+        <div class="nav-submenu">
+          @if (hasRole(['Management'])) {
+            <a routerLink="/dashboard/payroll/dashboard" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
+              <i class="bi bi-speedometer2"></i><span>Payroll Dashboard</span>
+            </a>
+            <a routerLink="/dashboard/payroll/salaries" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
+              <i class="bi bi-currency-rupee"></i><span>Salary Structures</span>
+            </a>
+            <a routerLink="/dashboard/payroll/runs" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
+              <i class="bi bi-file-earmark-spreadsheet"></i><span>Run Payroll &amp; Payslips</span>
+            </a>
+            <a routerLink="/dashboard/payroll/loans" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
+              <i class="bi bi-wallet2"></i><span>Loans &amp; Advances</span>
+            </a>
+            <a routerLink="/dashboard/payroll/settings" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
+              <i class="bi bi-gear"></i><span>Payroll Settings</span>
+            </a>
+          }
+          @if (hasRole(['HR', 'Management'])) {
+            <a routerLink="/dashboard/payroll/lop-approvals" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
+              <i class="bi bi-clock-history"></i><span>LOP Approvals</span>
+            </a>
+            <a routerLink="/dashboard/payroll/bank-details" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
+              <i class="bi bi-bank"></i><span>Bank &amp; Statutory</span>
+            </a>
+          }
+          <a routerLink="/dashboard/payroll/my-payslips" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
+            <i class="bi bi-file-earmark-text"></i><span>My Payslips &amp; Bank</span>
+          </a>
+        </div>
+      </div>
+
       <!-- Task Management Section -->
       @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer', 'Marketing', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Support Executive', 'Employee'])) {
         <div class="nav-group">

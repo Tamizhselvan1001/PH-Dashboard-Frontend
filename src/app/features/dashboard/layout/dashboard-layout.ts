@@ -58,6 +58,14 @@ export class DashboardLayoutComponent implements OnInit, OnDestroy {
     'reports': { title: 'Asset Reports', category: 'Asset Management' },
     'settings': { title: 'Asset Settings', category: 'Asset Management' },
     'my-assets': { title: 'My Assets & Requests', category: 'Asset Management' },
+    'payroll/dashboard': { title: 'Payroll Dashboard', category: 'Payroll & Payslips' },
+    'payroll/salaries': { title: 'Salary Structures', category: 'Payroll & Payslips' },
+    'payroll/runs': { title: 'Run Payroll & Payslips', category: 'Payroll & Payslips' },
+    'payroll/loans': { title: 'Loans & Advances', category: 'Payroll & Payslips' },
+    'payroll/settings': { title: 'Payroll Settings', category: 'Payroll & Payslips' },
+    'payroll/lop-approvals': { title: 'LOP Approvals', category: 'Payroll & Payslips' },
+    'payroll/bank-details': { title: 'Bank & Statutory Details', category: 'Payroll & Payslips' },
+    'payroll/my-payslips': { title: 'My Payslips & Bank Details', category: 'Payroll & Payslips' },
   };
 
   constructor(
@@ -180,8 +188,9 @@ export class DashboardLayoutComponent implements OnInit, OnDestroy {
 
   private updateRouteMeta(url: string): void {
     const segments = url.split('?')[0].split('/').filter(Boolean);
+    const fullSubRoute = segments.slice(1).join('/');
     const subRoute = segments[segments.length - 1] || 'hr-dashboard';
-    const match = this.routeMetaMap[subRoute];
+    const match = this.routeMetaMap[fullSubRoute] || this.routeMetaMap[subRoute];
     if (match) {
       this.currentTitle = match.title;
       this.currentCategory = match.category;

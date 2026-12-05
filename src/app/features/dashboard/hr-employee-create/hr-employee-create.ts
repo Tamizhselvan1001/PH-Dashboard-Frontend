@@ -22,6 +22,7 @@ export class HrEmployeeCreateComponent implements OnInit {
 
   loading = false;
   saving = false;
+  canEditEmployee = false;
   bannerMessage = '';
   bannerError = '';
 
@@ -64,8 +65,28 @@ export class HrEmployeeCreateComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    this.canEditEmployee = this.hasManagementRole();
     this.loadMeta();
     this.loadEmployees();
+  }
+
+  hasManagementRole(): boolean {
+    try {
+      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      const storedRoles = JSON.parse(localStorage.getItem('roles') || '[]');
+      const tokens: string[] = [];
+      for (const r of [...(user?.roles || []), ...(Array.isArray(storedRoles) ? storedRoles : [])]) {
+        if (typeof r === 'string') {
+          tokens.push(r);
+        } else if (r) {
+          if (r.name) tokens.push(String(r.name));
+          if (r.code) tokens.push(String(r.code));
+        }
+      }
+      return tokens.some((t) => t.trim().toLowerCase().replace(/_/g, ' ') === 'management');
+    } catch {
+      return false;
+    }
   }
 
   emptyForm() {
@@ -171,6 +192,11 @@ export class HrEmployeeCreateComponent implements OnInit {
   }
 
   openEditModal(emp: any): void {
+    if (!this.canEditEmployee) {
+      this.bannerError = 'Only users with Management role can edit employee details.';
+      this.cdr.detectChanges();
+      return;
+    }
     this.editingEmployeeId = emp.id;
     this.form = {
       emp_id: emp.emp_id || '',
@@ -211,6 +237,11 @@ export class HrEmployeeCreateComponent implements OnInit {
   }
 
   switchToEditFromView(): void {
+    if (!this.canEditEmployee) {
+      this.bannerError = 'Only users with Management role can edit employee details.';
+      this.cdr.detectChanges();
+      return;
+    }
     const emp = this.viewingEmployee;
     this.showViewModal = false;
     this.viewingEmployee = null;
@@ -313,6 +344,11 @@ export class HrEmployeeCreateComponent implements OnInit {
   submitEmployee(): void {
     this.bannerMessage = '';
     this.bannerError = '';
+    if (this.editingEmployeeId && !this.canEditEmployee) {
+      this.bannerError = 'Only users with Management role can edit employee details.';
+      this.cdr.detectChanges();
+      return;
+    }
     if (!this.form.emp_id?.trim() || !this.form.name?.trim() || !this.form.phone?.trim()) {
       this.bannerError = 'Employee ID, Full Name, and Phone Number are required.';
       return;

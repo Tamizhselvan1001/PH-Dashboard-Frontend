@@ -1,0 +1,136 @@
+<div class="payroll-page">
+  <div class="pay-panel mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <h5 class="fw-bold mb-0"><i class="bi bi-gear-fill text-primary me-2"></i>Payroll &amp; Statutory Settings</h5>
+      <small class="text-muted">Management-Only &bull; Formula Percentages, 480-Min LOP Rule, Future Statutory Toggles &amp; Payslip Header</small>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm px-3" (click)="save()" [disabled]="saving || loading">
+      {{ saving ? 'Saving...' : 'Save Settings' }}
+    </button>
+  </div>
+
+  @if (loading) {
+    <div class="pay-panel text-center py-5 text-muted">Loading settings...</div>
+  } @else {
+    <div class="row g-3">
+      <div class="col-lg-6">
+        <div class="pay-panel h-100">
+          <h6 class="fw-bold mb-3">Salary Split &amp; Pay Schedule</h6>
+          <div class="row g-2">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Basic (% of Monthly Fixed)</label>
+              <input type="number" step="0.01" class="form-control form-control-sm" [(ngModel)]="form.basic_percent" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">HRA (% of Basic)</label>
+              <input type="number" step="0.01" class="form-control form-control-sm" [(ngModel)]="form.hra_percent_of_basic" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Statutory Allow. (% of Remaining)</label>
+              <input type="number" step="0.01" class="form-control form-control-sm" [(ngModel)]="form.statutory_percent_of_remaining" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Suppl. Allow. (% of Remaining)</label>
+              <input type="number" step="0.01" class="form-control form-control-sm" [(ngModel)]="form.supplementary_percent_of_remaining" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Salary Credit Day of Month</label>
+              <input type="number" class="form-control form-control-sm" [(ngModel)]="form.pay_day_of_month" />
+            </div>
+            <div class="col-md-6 d-flex align-items-end">
+              <div class="form-check form-switch mb-1">
+                <input class="form-check-input" type="checkbox" id="sundayShift" [(ngModel)]="form.shift_sunday_payday" />
+                <label class="form-check-label small" for="sundayShift">Shift Sunday to 4th</label>
+              </div>
+            </div>
+          </div>
+
+          <hr class="my-3" />
+          <h6 class="fw-bold mb-2">Late &amp; Extra-Break LOP Configuration</h6>
+          <div class="row g-2">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Effective Mins / Working Day</label>
+              <input type="number" class="form-control form-control-sm" [(ngModel)]="form.working_minutes_per_day" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">LOP Mode</label>
+              <select class="form-select form-select-sm" [(ngModel)]="form.late_break_lop_mode">
+                <option value="EXACT_MINUTES">Exact Minutes / 480</option>
+                <option value="COUNT_SLAB">Late Count Slab + Break Mins</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Monthly Grace Minutes</label>
+              <input type="number" class="form-control form-control-sm" [(ngModel)]="form.late_grace_minutes_per_month" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Late Count Threshold (Slab)</label>
+              <input type="number" class="form-control form-control-sm" [(ngModel)]="form.late_count_threshold" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="pay-panel h-100">
+          <h6 class="fw-bold mb-2">Future Statutory Deductions (All Off by Default)</h6>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="pfSw" [(ngModel)]="form.pf_enabled" />
+                <label class="form-check-label small fw-semibold" for="pfSw">Enable EPF (12%)</label>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="esicSw" [(ngModel)]="form.esic_enabled" />
+                <label class="form-check-label small fw-semibold" for="esicSw">Enable ESIC (0.75%)</label>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="ptSw" [(ngModel)]="form.pt_enabled" />
+                <label class="form-check-label small fw-semibold" for="ptSw">Enable Professional Tax</label>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="tdsSw" [(ngModel)]="form.tds_enabled" />
+                <label class="form-check-label small fw-semibold" for="tdsSw">Enable Monthly TDS</label>
+              </div>
+            </div>
+          </div>
+
+          <hr class="my-3" />
+          <h6 class="fw-bold mb-2">Company Payslip Header Info</h6>
+          <div class="row g-2">
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Legal Company Name</label>
+              <input type="text" class="form-control form-control-sm" [(ngModel)]="form.company_name" />
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Registered Address</label>
+              <textarea class="form-control form-control-sm" rows="2" [(ngModel)]="form.company_address"></textarea>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">CIN</label>
+              <input type="text" class="form-control form-control-sm" [(ngModel)]="form.company_cin" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Company PAN</label>
+              <input type="text" class="form-control form-control-sm" [(ngModel)]="form.company_pan" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Company TAN</label>
+              <input type="text" class="form-control form-control-sm" [(ngModel)]="form.company_tan" />
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Payslip Footer Note</label>
+              <input type="text" class="form-control form-control-sm" [(ngModel)]="form.payslip_footer_note" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

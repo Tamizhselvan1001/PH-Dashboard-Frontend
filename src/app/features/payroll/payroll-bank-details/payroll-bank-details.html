@@ -1,0 +1,133 @@
+<div class="payroll-page">
+  <div class="pay-panel mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <h5 class="fw-bold mb-0"><i class="bi bi-bank text-primary me-2"></i>Employee Bank &amp; Statutory Directory</h5>
+      <small class="text-muted">HR &amp; Management Access &bull; Enter or verify Bank Account, IFSC, PAN, UAN (Salary figures never exposed)</small>
+    </div>
+    <input
+      type="text"
+      class="form-control form-control-sm"
+      style="max-width: 240px;"
+      placeholder="Search employee or bank..."
+      [(ngModel)]="search"
+    />
+  </div>
+
+  <div class="pay-table-card">
+    @if (loading) {
+      <div class="text-center py-5 text-muted">Loading bank records...</div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr>
+              <th>Employee</th>
+              <th>Bank Name</th>
+              <th>Account No.</th>
+              <th>IFSC</th>
+              <th>PAN</th>
+              <th>UAN</th>
+              <th>Verification</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of filteredRows; track r.employee) {
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ r.employee_name }}</div>
+                  <div class="x-small text-muted">{{ r.employee_emp_id }} &bull; {{ r.employee_department }}</div>
+                </td>
+                <td>{{ r.bank_name || '—' }}</td>
+                <td>{{ r.account_number || '—' }}</td>
+                <td>{{ r.ifsc_code || '—' }}</td>
+                <td>{{ r.pan_number || '—' }}</td>
+                <td>{{ r.uan_number || '—' }}</td>
+                <td>
+                  @if (r.is_verified) {
+                    <span class="badge bg-success-subtle text-success">Verified</span>
+                  } @else {
+                    <span class="badge bg-warning-subtle text-dark">Pending Verify</span>
+                  }
+                </td>
+                <td class="text-end">
+                  <button type="button" class="btn btn-outline-primary btn-sm" (click)="openEdit(r)">
+                    Edit
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
+
+@if (editing) {
+  <div class="pay-modal-backdrop" (click)="editing = null">
+    <div class="pay-modal-dialog pay-modal-lg" (click)="$event.stopPropagation()">
+      <div class="pay-modal-header">
+        <h6 class="mb-0 fw-bold">Bank &amp; Statutory Details — {{ editing.employee_name }} ({{ editing.employee_emp_id }})</h6>
+        <button type="button" class="btn-close" (click)="editing = null"></button>
+      </div>
+      <div class="pay-modal-body">
+        <div class="row g-2">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Account Holder Name</label>
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="form.account_holder_name" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Bank Name</label>
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="form.bank_name" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Account Number</label>
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="form.account_number" />
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold">IFSC Code</label>
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="form.ifsc_code" />
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold">Account Type</label>
+            <select class="form-select form-select-sm" [(ngModel)]="form.account_type">
+              <option value="SAVINGS">Savings</option>
+              <option value="CURRENT">Current</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Branch Name</label>
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="form.branch_name" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">PAN Number</label>
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="form.pan_number" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">UAN Number</label>
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="form.uan_number" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">PF Number</label>
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="form.pf_number" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">ESIC Number</label>
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="form.esic_number" />
+          </div>
+          <div class="col-md-4 d-flex align-items-end">
+            <div class="form-check form-switch mb-1">
+              <input class="form-check-input" type="checkbox" id="bankVerify" [(ngModel)]="form.is_verified" />
+              <label class="form-check-label small fw-semibold" for="bankVerify">Verified</label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="pay-modal-footer">
+        <button type="button" class="btn btn-light btn-sm" (click)="editing = null">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm" (click)="save()" [disabled]="saving">Save</button>
+      </div>
+    </div>
+  </div>
+}

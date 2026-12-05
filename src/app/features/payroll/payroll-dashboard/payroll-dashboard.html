@@ -1,0 +1,147 @@
+<div class="payroll-page">
+  <div class="payroll-hero-card mb-4">
+    <div>
+      <h4 class="fw-bold mb-1"><i class="bi bi-cash-stack me-2"></i>Payroll Command Center</h4>
+      <div class="small opacity-75">
+        Strict Management-Only View &bull; Monthly Cycle (1st to Last Day) &bull; Credit Date: 5th (4th if Sunday)
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a routerLink="/dashboard/payroll/salaries" class="btn btn-light btn-sm fw-semibold">
+        <i class="bi bi-currency-rupee me-1"></i>Salary Structures
+      </a>
+      <a routerLink="/dashboard/payroll/runs" class="btn btn-warning btn-sm fw-semibold text-dark">
+        <i class="bi bi-play-circle-fill me-1"></i>Run Payroll
+      </a>
+    </div>
+  </div>
+
+  @if (loading) {
+    <div class="pay-panel text-center py-5 text-muted">
+      <div class="spinner-border spinner-border-sm text-primary me-2"></div>Loading payroll metrics...
+    </div>
+  } @else if (data) {
+    <div class="row g-3 mb-4">
+      <div class="col-sm-6 col-xl-3">
+        <div class="pay-kpi-card">
+          <div class="kpi-label">Monthly Fixed Commitment</div>
+          <div class="kpi-val">₹{{ (data.kpis?.monthly_commitment || 0) | number:'1.0-0' }}</div>
+          <div class="kpi-sub">{{ data.kpis?.salaried_employees }} / {{ data.kpis?.active_employees }} employees configured</div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-xl-3">
+        <div class="pay-kpi-card">
+          <div class="kpi-label">Upcoming Salary Credit Date</div>
+          <div class="kpi-val">{{ data.kpis?.next_pay_date }}</div>
+          <div class="kpi-sub">5th of month (shifts to 4th if Sunday)</div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-xl-3">
+        <div class="pay-kpi-card">
+          <div class="kpi-label">Pending Late/Break LOP Reviews</div>
+          <div class="kpi-val text-warning">{{ data.kpis?.pending_lop_reviews ?? 0 }}</div>
+          <div class="kpi-sub">
+            For {{ monthName(data.kpis?.review_period?.year, data.kpis?.review_period?.month) }}
+            &bull; <a routerLink="/dashboard/payroll/lop-approvals">Review Queue</a>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-xl-3">
+        <div class="pay-kpi-card">
+          <div class="kpi-label">Latest Run Net Payout</div>
+          <div class="kpi-val text-success">₹{{ (data.kpis?.latest_run_net_pay || 0) | number:'1.0-0' }}</div>
+          <div class="kpi-sub">Status: {{ data.kpis?.latest_run_status || 'None yet' }} &bull; Active Loans: {{ data.kpis?.active_loans_count }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-lg-6">
+        <div class="pay-panel h-100">
+          <h6 class="fw-bold mb-3"><i class="bi bi-calendar2-check text-primary me-2"></i>Recent Payroll Runs</h6>
+          @if (!data.recent_runs?.length) {
+            <div class="text-muted small py-3">No payroll runs generated yet.</div>
+          } @else {
+            <div class="table-responsive">
+              <table class="table table-sm align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th>Period</th>
+                    <th>Pay Date</th>
+                    <th>Employees</th>
+                    <th>Net Pay</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (r of data.recent_runs; track r.id) {
+                    <tr>
+                      <td class="fw-semibold">{{ monthName(r.year, r.month) }}</td>
+                      <td class="small text-muted">{{ r.pay_date }}</td>
+                      <td>{{ r.total_employees }}</td>
+                      <td class="fw-semibold">₹{{ r.total_net_pay | number:'1.0-0' }}</td>
+                      <td>
+                        <span class="badge"
+                          [class.bg-success]="r.status === 'PUBLISHED'"
+                          [class.bg-primary]="r.status === 'LOCKED'"
+                          [class.bg-warning]="r.status === 'DRAFT'"
+                          [class.text-dark]="r.status === 'DRAFT'">
+                          {{ r.status }}
+                        </span>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="col-lg-6 d-flex flex-column gap-3">
+        <div class="pay-panel">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="fw-bold mb-0"><i class="bi bi-exclamation-triangle text-warning me-2"></i>Setup Alerts</h6>
+            <span class="badge bg-light text-dark">
+              {{ (data.kpis?.missing_salary_count || 0) + (data.kpis?.missing_bank_count || 0) }} items
+            </span>
+          </div>
+          <div class="small text-muted mb-2">
+            Missing Salary Structure: <strong>{{ data.kpis?.missing_salary_count ?? 0 }}</strong> &bull;
+            Missing Bank Details: <strong>{{ data.kpis?.missing_bank_count ?? 0 }}</strong>
+          </div>
+          @if (data.missing_salary?.length) {
+            <div class="x-small text-danger mb-1">
+              No salary: @for (e of data.missing_salary.slice(0, 5); track e.id) { <span class="me-2">{{ e.emp_id }} ({{ e.name }})</span> }
+            </div>
+          }
+          @if (data.missing_bank?.length) {
+            <div class="x-small text-muted">
+              No bank account: @for (e of data.missing_bank.slice(0, 5); track e.id) { <span class="me-2">{{ e.emp_id }} ({{ e.name }})</span> }
+            </div>
+          }
+        </div>
+
+        <div class="pay-panel">
+          <h6 class="fw-bold mb-2"><i class="bi bi-award text-info me-2"></i>Upcoming Probation End &amp; Appraisals (30d)</h6>
+          @if (!data.probation_due?.length && !data.appraisals_due?.length) {
+            <div class="small text-muted">No probation confirmations or annual appraisals due in the next 30 days.</div>
+          } @else {
+            @for (p of data.probation_due; track p.employee_id) {
+              <div class="d-flex justify-content-between small py-1 border-bottom">
+                <span><strong>{{ p.emp_id }}</strong> {{ p.name }} <span class="badge bg-info-subtle text-dark ms-1">Probation Ends</span></span>
+                <span class="text-muted">{{ p.probation_end_date }}</span>
+              </div>
+            }
+            @for (a of data.appraisals_due; track a.employee_id) {
+              <div class="d-flex justify-content-between small py-1 border-bottom">
+                <span><strong>{{ a.emp_id }}</strong> {{ a.name }} <span class="badge bg-primary-subtle text-primary ms-1">Appraisal Due</span></span>
+                <span class="text-muted">{{ a.next_appraisal_date }}</span>
+              </div>
+            }
+          }
+        </div>
+      </div>
+    </div>
+  }
+</div>

@@ -246,6 +246,63 @@ export const routes: Routes = [
             (m) => m.MyAssetsComponent
           ),
       },
+      // Payroll & Payslips
+      {
+        path: 'payroll/dashboard',
+        loadComponent: () =>
+          import('./features/payroll/payroll-dashboard/payroll-dashboard').then(
+            (m) => m.PayrollDashboardComponent
+          ),
+      },
+      {
+        path: 'payroll/salaries',
+        loadComponent: () =>
+          import('./features/payroll/payroll-salaries/payroll-salaries').then(
+            (m) => m.PayrollSalariesComponent
+          ),
+      },
+      {
+        path: 'payroll/runs',
+        loadComponent: () =>
+          import('./features/payroll/payroll-runs/payroll-runs').then(
+            (m) => m.PayrollRunsComponent
+          ),
+      },
+      {
+        path: 'payroll/loans',
+        loadComponent: () =>
+          import('./features/payroll/payroll-loans/payroll-loans').then(
+            (m) => m.PayrollLoansComponent
+          ),
+      },
+      {
+        path: 'payroll/settings',
+        loadComponent: () =>
+          import('./features/payroll/payroll-settings/payroll-settings').then(
+            (m) => m.PayrollSettingsComponent
+          ),
+      },
+      {
+        path: 'payroll/lop-approvals',
+        loadComponent: () =>
+          import('./features/payroll/payroll-lop-approvals/payroll-lop-approvals').then(
+            (m) => m.PayrollLopApprovalsComponent
+          ),
+      },
+      {
+        path: 'payroll/bank-details',
+        loadComponent: () =>
+          import('./features/payroll/payroll-bank-details/payroll-bank-details').then(
+            (m) => m.PayrollBankDetailsComponent
+          ),
+      },
+      {
+        path: 'payroll/my-payslips',
+        loadComponent: () =>
+          import('./features/payroll/my-payslips/my-payslips').then(
+            (m) => m.MyPayslipsComponent
+          ),
+      },
     ],
   },
   // Fallback
