@@ -142,6 +142,17 @@
                   <span>Holidays Calendar</span>
                 </a>
               }
+              @if (hasRole(['Admin', 'Management'])) {
+                <a
+                  routerLink="/dashboard/hr-announcements"
+                  routerLinkActive="active"
+                  class="nav-link-item nav-sub-item"
+                  (click)="closeSidebar()"
+                >
+                  <i class="bi bi-megaphone"></i>
+                  <span>Announcements</span>
+                </a>
+              }
               @if (hasRole(['Admin', 'Management', 'Manager', 'HR'])) {
                 <a
                   routerLink="/dashboard/hr-admin"

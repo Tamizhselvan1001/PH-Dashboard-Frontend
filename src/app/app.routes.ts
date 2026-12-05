@@ -71,6 +71,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'hr-announcements',
+        loadComponent: () =>
+          import('./features/dashboard/hr-announcements/hr-announcements').then(
+            (m) => m.HrAnnouncementsComponent
+          ),
+      },
+      {
         path: 'hr-admin',
         loadComponent: () =>
           import('./features/dashboard/hr-admin/hr-admin').then(

@@ -1,0 +1,464 @@
+<div class="ann-manage-page">
+  <div class="page-header-card mb-4">
+    <div>
+      <h4 class="fw-bold mb-1">
+        <i class="bi bi-megaphone-fill text-primary me-2"></i>Announcements &amp; Events Studio
+      </h4>
+      <p class="text-muted small mb-0">
+        Publish upcoming holidays, events, meetings, and special observances. Entries auto-deactivate after their date passes.
+      </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-outline-primary btn-sm px-3" (click)="openBulkModal()">
+        <i class="bi bi-file-earmark-spreadsheet me-1"></i>Bulk Upload (Excel / CSV)
+      </button>
+      <button type="button" class="btn btn-primary btn-sm px-3" (click)="openCreate()">
+        <i class="bi bi-plus-lg me-1"></i>New Announcement
+      </button>
+    </div>
+  </div>
+
+  <div class="toolbar-card mb-3">
+    <div class="tab-pills">
+      <button
+        type="button"
+        class="tab-pill-btn"
+        [class.active]="activeTab === 'active'"
+        (click)="switchTab('active')"
+      >
+        <i class="bi bi-broadcast me-1"></i>Upcoming (Active)
+      </button>
+      <button
+        type="button"
+        class="tab-pill-btn"
+        [class.active]="activeTab === 'inactive'"
+        (click)="switchTab('inactive')"
+      >
+        <i class="bi bi-archive me-1"></i>Past / Inactive
+      </button>
+    </div>
+
+    <div class="filter-controls">
+      <select
+        class="form-select form-select-sm"
+        [(ngModel)]="filterCategory"
+        (change)="loadAnnouncements()"
+      >
+        <option value="">All Categories</option>
+        @for (c of categories; track c.code) {
+          <option [value]="c.code">{{ c.label }}</option>
+        }
+      </select>
+
+      <div class="input-group input-group-sm">
+        <input
+          type="text"
+          class="form-control"
+          placeholder="Search title, venue..."
+          [(ngModel)]="searchText"
+          (keyup.enter)="loadAnnouncements()"
+        />
+        <button type="button" class="btn btn-outline-secondary" (click)="loadAnnouncements()">
+          <i class="bi bi-search"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-card">
+    @if (loading) {
+      <div class="text-center py-5 text-muted">
+        <div class="spinner-border spinner-border-sm text-primary me-2"></div>
+        Loading announcements...
+      </div>
+    } @else if (items.length === 0) {
+      <div class="text-center py-5 text-muted">
+        <i class="bi bi-calendar2-x fs-2 d-block mb-2 text-secondary"></i>
+        <div class="fw-semibold">
+          {{ activeTab === 'active' ? 'No upcoming active announcements' : 'No past or inactive announcements' }}
+        </div>
+        <small>
+          {{ activeTab === 'active' ? 'Click "New Announcement" to notify employees on their dashboard.' : 'Expired entries automatically move here once their date ends.' }}
+        </small>
+      </div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Date &amp; Time</th>
+              <th>Announcement</th>
+              <th>Category</th>
+              <th>Venue / Link</th>
+              <th>Scope</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of items; track item.id) {
+              <tr>
+                <td class="text-nowrap">
+                  <div class="fw-semibold small">
+                    {{ item.event_date }}
+                    @if (item.end_date && item.end_date !== item.event_date) {
+                      <span class="text-muted">→ {{ item.end_date }}</span>
+                    }
+                  </div>
+                  <div class="text-muted x-small">{{ formatTime(item.event_time) }}</div>
+                </td>
+                <td style="max-width: 280px;">
+                  <div class="fw-semibold text-dark">{{ item.title }}</div>
+                  @if (item.description) {
+                    <div class="text-muted small text-truncate">{{ item.description }}</div>
+                  }
+                </td>
+                <td>
+                  <span class="cat-badge" [ngClass]="categoryMeta(item.category).badgeClass">
+                    <i class="bi me-1" [ngClass]="categoryMeta(item.category).icon"></i>
+                    {{ categoryMeta(item.category).shortLabel }}
+                  </span>
+                </td>
+                <td style="max-width: 180px;">
+                  <span class="small text-muted d-block text-truncate">{{ item.location_or_link || '—' }}</span>
+                </td>
+                <td>
+                  <span class="small">{{ item.office_location_name || 'All Offices' }}</span>
+                </td>
+                <td>
+                  <span
+                    class="badge"
+                    [class.bg-danger]="item.priority === 'URGENT'"
+                    [class.bg-warning]="item.priority === 'IMPORTANT'"
+                    [class.text-dark]="item.priority === 'IMPORTANT'"
+                    [class.bg-secondary]="item.priority === 'NORMAL'"
+                  >
+                    {{ item.priority_display || item.priority }}
+                  </span>
+                </td>
+                <td>
+                  @if (item.is_active) {
+                    <span class="badge bg-success-subtle text-success">
+                      {{ item.is_today ? 'Today • Active' : 'Active' }}
+                    </span>
+                  } @else {
+                    <span class="badge bg-secondary-subtle text-secondary">
+                      {{ item.is_expired ? 'Expired' : 'Inactive' }}
+                    </span>
+                  }
+                </td>
+                <td class="text-end text-nowrap">
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary btn-sm me-1"
+                    (click)="openEdit(item)"
+                    title="Edit"
+                  >
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                  @if (item.is_active) {
+                    <button
+                      type="button"
+                      class="btn btn-outline-warning btn-sm me-1"
+                      (click)="deactivateItem(item)"
+                      title="Make Inactive"
+                    >
+                      <i class="bi bi-pause-circle"></i>
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="btn btn-outline-danger btn-sm"
+                    (click)="deleteItem(item)"
+                    title="Delete"
+                  >
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
+
+<!-- Create / Edit Modal -->
+@if (showModal) {
+  <div class="ann-modal-backdrop" (click)="closeModal()">
+    <div class="ann-modal-dialog" (click)="$event.stopPropagation()">
+      <div class="ann-modal-header">
+        <h6 class="mb-0 fw-bold">
+          <i class="bi bi-megaphone-fill text-primary me-2"></i>
+          {{ editingId ? 'Edit Announcement' : 'New Announcement' }}
+        </h6>
+        <button type="button" class="btn-close" (click)="closeModal()" aria-label="Close"></button>
+      </div>
+
+      <div class="ann-modal-body">
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Title <span class="text-danger">*</span></label>
+            <input
+              type="text"
+              class="form-control"
+              [(ngModel)]="form.title"
+              placeholder="e.g., International Day of Disabilities / Company Townhall"
+            />
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Category</label>
+            <select class="form-select" [(ngModel)]="form.category">
+              @for (c of categories; track c.code) {
+                <option [value]="c.code">{{ c.label }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Priority</label>
+            <select class="form-select" [(ngModel)]="form.priority">
+              <option value="NORMAL">Normal</option>
+              <option value="IMPORTANT">Important</option>
+              <option value="URGENT">Urgent</option>
+            </select>
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Event Date <span class="text-danger">*</span></label>
+            <input
+              type="date"
+              class="form-control"
+              [(ngModel)]="form.event_date"
+              [min]="todayIso"
+            />
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">End Date (optional)</label>
+            <input
+              type="date"
+              class="form-control"
+              [(ngModel)]="form.end_date"
+              [min]="form.event_date || todayIso"
+            />
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Time (optional)</label>
+            <input type="time" class="form-control" [(ngModel)]="form.event_time" />
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Venue / Meeting Link</label>
+            <input
+              type="text"
+              class="form-control"
+              [(ngModel)]="form.location_or_link"
+              placeholder="Conference room or URL"
+            />
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Office Scope</label>
+            <select class="form-select" [(ngModel)]="form.office_location">
+              <option [ngValue]="null">All Offices (Company-wide)</option>
+              @for (o of offices; track o.id) {
+                <option [ngValue]="o.id">{{ o.name }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Description / Agenda</label>
+            <textarea
+              class="form-control"
+              rows="3"
+              [(ngModel)]="form.description"
+              placeholder="Optional announcement message..."
+            ></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="ann-modal-footer">
+        <button type="button" class="btn btn-light btn-sm" (click)="closeModal()">Cancel</button>
+        <button
+          type="button"
+          class="btn btn-primary btn-sm px-3"
+          (click)="saveAnnouncement()"
+          [disabled]="saving || !form.title?.trim() || !form.event_date"
+        >
+          {{ saving ? 'Saving...' : (editingId ? 'Save Changes' : 'Publish Announcement') }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Bulk Excel / CSV Upload Modal -->
+@if (showBulkModal) {
+  <div class="ann-modal-backdrop" (click)="closeBulkModal()">
+    <div class="ann-modal-dialog ann-modal-xl" (click)="$event.stopPropagation()">
+      <div class="ann-modal-header">
+        <h6 class="mb-0 fw-bold">
+          <i class="bi bi-file-earmark-spreadsheet text-primary me-2"></i>Bulk Upload Announcements (Excel / CSV)
+        </h6>
+        <button type="button" class="btn-close" (click)="closeBulkModal()" aria-label="Close"></button>
+      </div>
+
+      <div class="ann-modal-body">
+        <!-- Step 1: Download Sample Template -->
+        <div class="bulk-step-card mb-3">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+              <div class="fw-semibold small">Step 1: Download a Sample Template</div>
+              <div class="text-muted x-small">
+                The Excel file includes sample upcoming rows and a dedicated <strong>Instructions</strong> sheet.
+              </div>
+            </div>
+            <div class="d-flex gap-2">
+              <button
+                type="button"
+                class="btn btn-outline-success btn-sm"
+                (click)="downloadTemplate('xlsx')"
+                [disabled]="downloadingTemplate"
+              >
+                <i class="bi bi-file-earmark-excel me-1"></i>Excel Template (.xlsx)
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline-secondary btn-sm"
+                (click)="downloadTemplate('csv')"
+                [disabled]="downloadingTemplate"
+              >
+                <i class="bi bi-filetype-csv me-1"></i>CSV Template (.csv)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2: How to Prepare Your File -->
+        <div class="bulk-guide-card mb-3">
+          <div class="fw-semibold small mb-2">
+            <i class="bi bi-info-circle-fill text-primary me-1"></i>How to Create Your Excel / CSV File
+          </div>
+          <div class="table-responsive">
+            <table class="table table-sm table-bordered mb-2 x-small bg-white">
+              <thead class="table-light">
+                <tr>
+                  <th>Column Header</th>
+                  <th>Required?</th>
+                  <th>Accepted Values / Format</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>title</code></td>
+                  <td><span class="badge bg-danger">Required</span></td>
+                  <td>Headline shown on employee dashboard (max 255 chars)</td>
+                </tr>
+                <tr>
+                  <td><code>event_date</code></td>
+                  <td><span class="badge bg-danger">Required</span></td>
+                  <td><code>YYYY-MM-DD</code> (or <code>DD-MM-YYYY</code> / Excel date). Must be today or future.</td>
+                </tr>
+                <tr>
+                  <td><code>category</code></td>
+                  <td>Optional</td>
+                  <td><code>HOLIDAY</code>, <code>EVENT</code>, <code>MEETING</code>, <code>OCCURRENCE</code>, <code>GENERAL</code> (default: <code>GENERAL</code>)</td>
+                </tr>
+                <tr>
+                  <td><code>end_date</code></td>
+                  <td>Optional</td>
+                  <td><code>YYYY-MM-DD</code> (&ge; <code>event_date</code>) for multi-day events</td>
+                </tr>
+                <tr>
+                  <td><code>event_time</code></td>
+                  <td>Optional</td>
+                  <td><code>HH:MM</code> (24-hr, e.g. <code>14:30</code>) or <code>02:30 PM</code></td>
+                </tr>
+                <tr>
+                  <td><code>location_or_link</code></td>
+                  <td>Optional</td>
+                  <td>Venue / room name or clickable <code>https://...</code> meeting link</td>
+                </tr>
+                <tr>
+                  <td><code>priority</code></td>
+                  <td>Optional</td>
+                  <td><code>NORMAL</code> (default), <code>IMPORTANT</code>, or <code>URGENT</code></td>
+                </tr>
+                <tr>
+                  <td><code>office_location</code></td>
+                  <td>Optional</td>
+                  <td>Exact office name (e.g. <code>Chennai HQ</code>). Leave blank for <strong>All Offices</strong>.</td>
+                </tr>
+                <tr>
+                  <td><code>description</code></td>
+                  <td>Optional</td>
+                  <td>Agenda, instructions, or notes visible when clicking the announcement</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <ul class="x-small text-muted mb-0 ps-3">
+            <li>Keep the first row as column headers (order does not matter; extra blank rows are ignored).</li>
+            <li>Past dates and duplicate entries (same <code>title</code> + <code>event_date</code>) are safely skipped and listed after upload.</li>
+            <li>Announcements stay active automatically until their date passes, then become inactive.</li>
+          </ul>
+        </div>
+
+        <!-- Step 3: Select & Upload File -->
+        <div class="bulk-step-card">
+          <label class="form-label fw-semibold small mb-1">Step 3: Choose Filled Excel (.xlsx) or CSV (.csv) File</label>
+          <input
+            type="file"
+            class="form-control form-control-sm"
+            accept=".xlsx,.csv"
+            (change)="onBulkFileSelected($event)"
+          />
+          @if (bulkFile) {
+            <div class="text-success x-small mt-1">
+              <i class="bi bi-check-circle me-1"></i>Ready: <strong>{{ bulkFile.name }}</strong>
+            </div>
+          }
+        </div>
+
+        <!-- Upload Results -->
+        @if (bulkResult) {
+          <div class="alert mt-3 mb-0" [class.alert-success]="bulkResult.created_count > 0" [class.alert-warning]="bulkResult.created_count === 0">
+            <div class="fw-bold small">
+              {{ bulkResult.detail }}
+              @if (bulkResult.skipped_count > 0) {
+                <span class="ms-1 fw-normal">({{ bulkResult.skipped_count }} skipped)</span>
+              }
+            </div>
+            @if (bulkResult.errors?.length) {
+              <ul class="x-small mb-0 mt-2 ps-3 bulk-errors-list">
+                @for (err of bulkResult.errors; track err) {
+                  <li>{{ err }}</li>
+                }
+              </ul>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="ann-modal-footer">
+        <button type="button" class="btn btn-light btn-sm" (click)="closeBulkModal()">Close</button>
+        <button
+          type="button"
+          class="btn btn-primary btn-sm px-3"
+          (click)="uploadBulkFile()"
+          [disabled]="uploadingBulk || !bulkFile"
+        >
+          <i class="bi bi-cloud-arrow-up me-1"></i>
+          {{ uploadingBulk ? 'Importing...' : 'Upload & Import' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

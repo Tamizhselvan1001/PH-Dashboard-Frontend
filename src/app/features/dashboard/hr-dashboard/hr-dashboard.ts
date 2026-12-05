@@ -8,11 +8,12 @@ import { HrAttendanceService } from '../../../services/attendance.service';
 import { HrBreakService, BreakSummaryResponse } from '../../../services/break.service';
 import { AuthService } from '../../../services/auth.service';
 import { ToastService } from '../../../services/toast.service';
+import { AnnouncementsWidgetComponent } from '../hr-announcements/announcements-widget/announcements-widget';
 
 @Component({
   selector: 'app-hr-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, AnnouncementsWidgetComponent],
   templateUrl: './hr-dashboard.html',
   styleUrls: ['./hr-dashboard.scss'],
 })
@@ -444,6 +445,25 @@ export class HrDashboardComponent implements OnInit, OnDestroy {
     const total = active + (ytd.absent || 0);
     if (total === 0) return 100;
     return Math.round((active / total) * 100);
+  }
+
+  get canManageAnnouncements(): boolean {
+    try {
+      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      if (user?.is_superuser || user?.is_staff) return true;
+      const tokens: string[] = [];
+      for (const r of user?.roles || []) {
+        if (typeof r === 'string') tokens.push(r);
+        else if (r) {
+          if (r.name) tokens.push(String(r.name));
+          if (r.code) tokens.push(String(r.code));
+        }
+      }
+      const norm = tokens.map((t) => t.trim().toLowerCase().replace(/_/g, ' '));
+      return norm.includes('admin') || norm.includes('management');
+    } catch {
+      return false;
+    }
   }
 
   private formatTimeString(timeStr: string | null | undefined): string {

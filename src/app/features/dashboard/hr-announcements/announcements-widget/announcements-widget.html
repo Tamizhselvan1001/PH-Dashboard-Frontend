@@ -1,0 +1,266 @@
+<div class="announcements-panel">
+  <div class="ann-header">
+    <div class="d-flex align-items-center gap-2">
+      <div class="ann-title-icon">
+        <i class="bi bi-megaphone-fill"></i>
+      </div>
+      <div>
+        <h6 class="ann-heading mb-0">Announcements &amp; Upcoming</h6>
+        <div class="ann-subheading">Holidays, events, meetings &amp; observances</div>
+      </div>
+    </div>
+
+    <div class="d-flex align-items-center gap-1">
+      <span class="ann-count-pill">{{ filteredItems.length }}</span>
+      @if (canManage) {
+        <button
+          type="button"
+          class="btn-ann-action btn-ann-add"
+          (click)="openCreateModal()"
+          title="Add announcement"
+        >
+          <i class="bi bi-plus-lg"></i>
+        </button>
+        <button
+          type="button"
+          class="btn-ann-action btn-ann-manage"
+          (click)="goToManage()"
+          title="Manage all announcements"
+        >
+          <i class="bi bi-sliders"></i>
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Category filter chips -->
+  <div class="ann-chips-row">
+    <button
+      type="button"
+      class="ann-chip"
+      [class.active]="selectedCategory === ''"
+      (click)="selectCategory('')"
+    >
+      All
+    </button>
+    @for (c of categories; track c.code) {
+      <button
+        type="button"
+        class="ann-chip"
+        [class.active]="selectedCategory === c.code"
+        (click)="selectCategory(c.code)"
+      >
+        {{ c.shortLabel }}
+      </button>
+    }
+  </div>
+
+  <!-- Ordered Timeline List -->
+  @if (filteredItems.length === 0) {
+    <div class="ann-empty-state">
+      <i class="bi bi-calendar2-check"></i>
+      <p class="mb-1 fw-semibold">No upcoming items</p>
+      <span>All scheduled announcements appear here automatically by date.</span>
+    </div>
+  } @else {
+    <div class="ann-list">
+      @for (item of filteredItems; track item.id) {
+        <button type="button" class="ann-card" [class.is-today]="item.is_today" (click)="openDetail(item)">
+          <div class="ann-date-tile" [class.tile-today]="item.is_today">
+            <span class="tile-month">{{ monthShort(item.event_date) }}</span>
+            <span class="tile-day">{{ dayNum(item.event_date) }}</span>
+          </div>
+
+          <div class="ann-card-body">
+            <div class="ann-meta-line">
+              <span class="ann-cat-badge" [ngClass]="categoryMeta(item.category).badgeClass">
+                <i class="bi me-1" [ngClass]="categoryMeta(item.category).icon"></i>
+                {{ categoryMeta(item.category).shortLabel }}
+              </span>
+
+              @if (item.priority && item.priority !== 'NORMAL') {
+                <span class="ann-priority-pill" [class.prio-urgent]="item.priority === 'URGENT'">
+                  {{ item.priority_display || item.priority }}
+                </span>
+              }
+
+              <span class="ann-countdown ms-auto" [class.cd-today]="item.is_today">
+                {{ countdownLabel(item) }}
+              </span>
+            </div>
+
+            <div class="ann-item-title">{{ item.title }}</div>
+
+            @if (item.event_time || item.location_or_link || item.end_date) {
+              <div class="ann-item-sub">
+                @if (item.end_date && item.end_date !== item.event_date) {
+                  <span><i class="bi bi-calendar-range me-1"></i>Till {{ item.end_date }}</span>
+                }
+                @if (item.event_time) {
+                  <span><i class="bi bi-clock me-1"></i>{{ formatTime(item.event_time) }}</span>
+                }
+                @if (item.location_or_link) {
+                  <span class="text-truncate"><i class="bi bi-geo-alt me-1"></i>{{ item.location_or_link }}</span>
+                }
+              </div>
+            }
+
+            @if (item.description) {
+              <div class="ann-item-desc">{{ item.description }}</div>
+            }
+          </div>
+        </button>
+      }
+    </div>
+  }
+</div>
+
+<!-- Detail Modal -->
+@if (selectedItem) {
+  <div class="ann-modal-backdrop" (click)="closeDetail()">
+    <div class="ann-modal-dialog" (click)="$event.stopPropagation()">
+      <div class="ann-modal-header">
+        <div class="d-flex align-items-center gap-2">
+          <span class="ann-cat-badge" [ngClass]="categoryMeta(selectedItem.category).badgeClass">
+            <i class="bi me-1" [ngClass]="categoryMeta(selectedItem.category).icon"></i>
+            {{ selectedItem.category_display || categoryMeta(selectedItem.category).label }}
+          </span>
+          @if (selectedItem.priority && selectedItem.priority !== 'NORMAL') {
+            <span class="ann-priority-pill" [class.prio-urgent]="selectedItem.priority === 'URGENT'">
+              {{ selectedItem.priority_display || selectedItem.priority }}
+            </span>
+          }
+        </div>
+        <button type="button" class="btn-close" (click)="closeDetail()" aria-label="Close"></button>
+      </div>
+
+      <div class="ann-modal-body">
+        <h5 class="fw-bold mb-2">{{ selectedItem.title }}</h5>
+        <div class="ann-detail-grid mb-3">
+          <div>
+            <small class="text-muted d-block">Date</small>
+            <strong>
+              {{ selectedItem.event_date }}
+              @if (selectedItem.end_date && selectedItem.end_date !== selectedItem.event_date) {
+                → {{ selectedItem.end_date }}
+              }
+            </strong>
+          </div>
+          @if (selectedItem.event_time) {
+            <div>
+              <small class="text-muted d-block">Time</small>
+              <strong>{{ formatTime(selectedItem.event_time) }}</strong>
+            </div>
+          }
+          <div>
+            <small class="text-muted d-block">Scope</small>
+            <strong>{{ selectedItem.office_location_name || 'All Offices' }}</strong>
+          </div>
+          <div>
+            <small class="text-muted d-block">Posted By</small>
+            <strong>{{ selectedItem.created_by_name || 'Admin' }}</strong>
+          </div>
+        </div>
+
+        @if (selectedItem.location_or_link) {
+          <div class="mb-3">
+            <small class="text-muted d-block mb-1">Venue / Link</small>
+            @if (isUrl(selectedItem.location_or_link)) {
+              <a [href]="selectedItem.location_or_link" target="_blank" rel="noopener noreferrer" class="small fw-semibold">
+                <i class="bi bi-box-arrow-up-right me-1"></i>{{ selectedItem.location_or_link }}
+              </a>
+            } @else {
+              <span class="small fw-semibold">{{ selectedItem.location_or_link }}</span>
+            }
+          </div>
+        }
+
+        @if (selectedItem.description) {
+          <div class="ann-detail-desc">{{ selectedItem.description }}</div>
+        }
+      </div>
+
+      <div class="ann-modal-footer">
+        <button type="button" class="btn btn-light btn-sm" (click)="closeDetail()">Close</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Quick Create Modal (Admin / Management only) -->
+@if (showCreateModal) {
+  <div class="ann-modal-backdrop" (click)="closeCreateModal()">
+    <div class="ann-modal-dialog ann-modal-lg" (click)="$event.stopPropagation()">
+      <div class="ann-modal-header">
+        <h6 class="mb-0 fw-bold"><i class="bi bi-megaphone-fill text-primary me-2"></i>New Announcement</h6>
+        <button type="button" class="btn-close" (click)="closeCreateModal()" aria-label="Close"></button>
+      </div>
+
+      <div class="ann-modal-body">
+        <div class="row g-2">
+          <div class="col-12">
+            <label class="form-label small fw-semibold mb-1">Title <span class="text-danger">*</span></label>
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="form.title" placeholder="e.g., International Day of Disabilities / Q4 Townhall" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold mb-1">Category</label>
+            <select class="form-select form-select-sm" [(ngModel)]="form.category">
+              @for (c of categories; track c.code) {
+                <option [value]="c.code">{{ c.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold mb-1">Priority</label>
+            <select class="form-select form-select-sm" [(ngModel)]="form.priority">
+              <option value="NORMAL">Normal</option>
+              <option value="IMPORTANT">Important</option>
+              <option value="URGENT">Urgent</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold mb-1">Date <span class="text-danger">*</span></label>
+            <input type="date" class="form-control form-control-sm" [(ngModel)]="form.event_date" [min]="todayIso" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold mb-1">End Date (optional)</label>
+            <input type="date" class="form-control form-control-sm" [(ngModel)]="form.end_date" [min]="form.event_date || todayIso" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold mb-1">Time (optional)</label>
+            <input type="time" class="form-control form-control-sm" [(ngModel)]="form.event_time" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold mb-1">Venue / Meeting Link</label>
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="form.location_or_link" placeholder="Room name or https://..." />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold mb-1">Office Scope</label>
+            <select class="form-select form-select-sm" [(ngModel)]="form.office_location">
+              <option [ngValue]="null">All Offices (Company-wide)</option>
+              @for (o of offices; track o.id) {
+                <option [ngValue]="o.id">{{ o.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold mb-1">Details</label>
+            <textarea class="form-control form-control-sm" rows="3" [(ngModel)]="form.description" placeholder="Optional details, agenda or instructions..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="ann-modal-footer">
+        <button type="button" class="btn btn-light btn-sm" (click)="closeCreateModal()">Cancel</button>
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          (click)="saveQuickAnnouncement()"
+          [disabled]="saving || !form.title?.trim() || !form.event_date"
+        >
+          {{ saving ? 'Publishing...' : 'Publish Announcement' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

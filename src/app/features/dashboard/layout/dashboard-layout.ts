@@ -42,6 +42,7 @@ export class DashboardLayoutComponent implements OnInit, OnDestroy {
     'call-history': { title: 'Call History Logs', category: 'CRM & Calling' },
     'lead-history': { title: 'Lead Lifecycle History', category: 'CRM & Calling' },
     'hr-holidays': { title: 'Holiday Calendar', category: 'Organization' },
+    'hr-announcements': { title: 'Announcements & Events', category: 'Organization' },
     'hr-admin': { title: 'HR Administration', category: 'Administration' },
     'hr-monitoring': { title: 'Daily Employee Monitoring', category: 'Administration' },
     'hr-employee-create': { title: 'Employee Directory & Onboarding', category: 'HR Administration' },

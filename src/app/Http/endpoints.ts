@@ -184,6 +184,19 @@ export class EndPoints {
     return this.serverUrl + 'hr/holidays/';
   }
 
+  // Announcements
+  get announcements() {
+    return this.serverUrl + 'hr/announcements/';
+  }
+
+  get announcementsBulkImport() {
+    return this.serverUrl + 'hr/announcements/bulk-import/';
+  }
+
+  get announcementsBulkTemplate() {
+    return this.serverUrl + 'hr/announcements/bulk-template/';
+  }
+
   // HR Monitoring
   get hrMonitoring() {
     return this.serverUrl + 'hr/daily-monitoring/';
