@@ -48,6 +48,11 @@
           <hr class="my-3" />
           <h6 class="fw-bold mb-2">Late &amp; Extra-Break LOP Configuration</h6>
           <div class="row g-2">
+            <div class="col-12">
+              <label class="form-label small fw-semibold">HRMS Attendance Effective Date</label>
+              <input type="date" class="form-control form-control-sm" [(ngModel)]="form.attendance_effective_date" />
+              <small class="text-muted">Dates before this date assume full attendance (0 unapproved absences).</small>
+            </div>
             <div class="col-md-6">
               <label class="form-label small fw-semibold">Effective Mins / Working Day</label>
               <input type="number" class="form-control form-control-sm" [(ngModel)]="form.working_minutes_per_day" />
