@@ -209,13 +209,21 @@
             />
           </div>
 
-          <div class="col-md-6">
+          <div class="col-12">
             <label class="form-label small fw-semibold">Category</label>
-            <select class="form-select" [(ngModel)]="form.category">
+            <div class="cat-picker-grid">
               @for (c of categories; track c.code) {
-                <option [value]="c.code">{{ c.label }}</option>
+                <button
+                  type="button"
+                  class="cat-pick-btn"
+                  [class.active]="form.category === c.code"
+                  (click)="form.category = c.code"
+                >
+                  <i class="bi" [ngClass]="c.icon"></i>
+                  <span>{{ c.label }}</span>
+                </button>
               }
-            </select>
+            </div>
           </div>
 
           <div class="col-md-6">
@@ -224,6 +232,16 @@
               <option value="NORMAL">Normal</option>
               <option value="IMPORTANT">Important</option>
               <option value="URGENT">Urgent</option>
+            </select>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Office Scope</label>
+            <select class="form-select" [(ngModel)]="form.office_location">
+              <option [ngValue]="null">All Offices (Company-wide)</option>
+              @for (o of offices; track o.id) {
+                <option [ngValue]="o.id">{{ o.name }}</option>
+              }
             </select>
           </div>
 
@@ -252,7 +270,7 @@
             <input type="time" class="form-control" [(ngModel)]="form.event_time" />
           </div>
 
-          <div class="col-md-6">
+          <div class="col-12">
             <label class="form-label small fw-semibold">Venue / Meeting Link</label>
             <input
               type="text"
@@ -260,16 +278,6 @@
               [(ngModel)]="form.location_or_link"
               placeholder="Conference room or URL"
             />
-          </div>
-
-          <div class="col-md-6">
-            <label class="form-label small fw-semibold">Office Scope</label>
-            <select class="form-select" [(ngModel)]="form.office_location">
-              <option [ngValue]="null">All Offices (Company-wide)</option>
-              @for (o of offices; track o.id) {
-                <option [ngValue]="o.id">{{ o.name }}</option>
-              }
-            </select>
           </div>
 
           <div class="col-12">

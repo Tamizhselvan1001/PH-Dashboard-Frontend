@@ -106,7 +106,7 @@ export class HrAnnouncementsComponent implements OnInit {
   loadOffices(): void {
     this.announcementService.getOfficeLocations().subscribe({
       next: (list) => {
-        this.offices = list || [];
+        this.offices = Array.isArray(list) ? list : [];
         this.cdr.detectChanges();
       },
       error: () => {},

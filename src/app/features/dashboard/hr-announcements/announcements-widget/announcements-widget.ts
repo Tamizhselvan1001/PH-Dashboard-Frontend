@@ -44,7 +44,7 @@ export class AnnouncementsWidgetComponent implements OnInit {
     if (this.canManage) {
       this.announcementService.getOfficeLocations().subscribe({
         next: (list) => {
-          this.offices = list || [];
+          this.offices = Array.isArray(list) ? list : [];
           this.cdr.detectChanges();
         },
         error: () => {},
@@ -141,6 +141,15 @@ export class AnnouncementsWidgetComponent implements OnInit {
   openCreateModal(): void {
     this.form = this.emptyForm();
     this.showCreateModal = true;
+    if (!this.offices.length) {
+      this.announcementService.getOfficeLocations().subscribe({
+        next: (list) => {
+          this.offices = Array.isArray(list) ? list : [];
+          this.cdr.detectChanges();
+        },
+        error: () => {},
+      });
+    }
     this.cdr.detectChanges();
   }
 

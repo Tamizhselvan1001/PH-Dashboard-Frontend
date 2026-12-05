@@ -6,7 +6,7 @@
       </div>
       <div>
         <h6 class="ann-heading mb-0">Announcements &amp; Upcoming</h6>
-        <div class="ann-subheading">Holidays, events, meetings &amp; observances</div>
+        <div class="ann-subheading">Events, Meetings and Practices</div>
       </div>
     </div>
 
@@ -65,7 +65,12 @@
   } @else {
     <div class="ann-list">
       @for (item of filteredItems; track item.id) {
-        <button type="button" class="ann-card" [class.is-today]="item.is_today" (click)="openDetail(item)">
+        <button
+          type="button"
+          class="ann-card"
+          [class.is-today]="item.is_today"
+          (click)="openDetail(item)"
+        >
           <div class="ann-date-tile" [class.tile-today]="item.is_today">
             <span class="tile-month">{{ monthShort(item.event_date) }}</span>
             <span class="tile-day">{{ dayNum(item.event_date) }}</span>
@@ -100,7 +105,9 @@
                   <span><i class="bi bi-clock me-1"></i>{{ formatTime(item.event_time) }}</span>
                 }
                 @if (item.location_or_link) {
-                  <span class="text-truncate"><i class="bi bi-geo-alt me-1"></i>{{ item.location_or_link }}</span>
+                  <span class="text-truncate"
+                    ><i class="bi bi-geo-alt me-1"></i>{{ item.location_or_link }}</span
+                  >
                 }
               </div>
             }
@@ -126,7 +133,10 @@
             {{ selectedItem.category_display || categoryMeta(selectedItem.category).label }}
           </span>
           @if (selectedItem.priority && selectedItem.priority !== 'NORMAL') {
-            <span class="ann-priority-pill" [class.prio-urgent]="selectedItem.priority === 'URGENT'">
+            <span
+              class="ann-priority-pill"
+              [class.prio-urgent]="selectedItem.priority === 'URGENT'"
+            >
               {{ selectedItem.priority_display || selectedItem.priority }}
             </span>
           }
@@ -166,7 +176,12 @@
           <div class="mb-3">
             <small class="text-muted d-block mb-1">Venue / Link</small>
             @if (isUrl(selectedItem.location_or_link)) {
-              <a [href]="selectedItem.location_or_link" target="_blank" rel="noopener noreferrer" class="small fw-semibold">
+              <a
+                [href]="selectedItem.location_or_link"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="small fw-semibold"
+              >
                 <i class="bi bi-box-arrow-up-right me-1"></i>{{ selectedItem.location_or_link }}
               </a>
             } @else {
@@ -192,23 +207,45 @@
   <div class="ann-modal-backdrop" (click)="closeCreateModal()">
     <div class="ann-modal-dialog ann-modal-lg" (click)="$event.stopPropagation()">
       <div class="ann-modal-header">
-        <h6 class="mb-0 fw-bold"><i class="bi bi-megaphone-fill text-primary me-2"></i>New Announcement</h6>
-        <button type="button" class="btn-close" (click)="closeCreateModal()" aria-label="Close"></button>
+        <h6 class="mb-0 fw-bold">
+          <i class="bi bi-megaphone-fill text-primary me-2"></i>New Announcement
+        </h6>
+        <button
+          type="button"
+          class="btn-close"
+          (click)="closeCreateModal()"
+          aria-label="Close"
+        ></button>
       </div>
 
       <div class="ann-modal-body">
         <div class="row g-2">
           <div class="col-12">
-            <label class="form-label small fw-semibold mb-1">Title <span class="text-danger">*</span></label>
-            <input type="text" class="form-control form-control-sm" [(ngModel)]="form.title" placeholder="e.g., International Day of Disabilities / Q4 Townhall" />
+            <label class="form-label small fw-semibold mb-1"
+              >Title <span class="text-danger">*</span></label
+            >
+            <input
+              type="text"
+              class="form-control form-control-sm"
+              [(ngModel)]="form.title"
+              placeholder="e.g., International Day of Disabilities / Q4 Townhall"
+            />
           </div>
-          <div class="col-md-6">
+          <div class="col-12">
             <label class="form-label small fw-semibold mb-1">Category</label>
-            <select class="form-select form-select-sm" [(ngModel)]="form.category">
+            <div class="cat-picker-grid">
               @for (c of categories; track c.code) {
-                <option [value]="c.code">{{ c.label }}</option>
+                <button
+                  type="button"
+                  class="cat-pick-btn"
+                  [class.active]="form.category === c.code"
+                  (click)="form.category = c.code"
+                >
+                  <i class="bi" [ngClass]="c.icon"></i>
+                  <span>{{ c.label }}</span>
+                </button>
               }
-            </select>
+            </div>
           </div>
           <div class="col-md-6">
             <label class="form-label small fw-semibold mb-1">Priority</label>
@@ -217,22 +254,6 @@
               <option value="IMPORTANT">Important</option>
               <option value="URGENT">Urgent</option>
             </select>
-          </div>
-          <div class="col-md-4">
-            <label class="form-label small fw-semibold mb-1">Date <span class="text-danger">*</span></label>
-            <input type="date" class="form-control form-control-sm" [(ngModel)]="form.event_date" [min]="todayIso" />
-          </div>
-          <div class="col-md-4">
-            <label class="form-label small fw-semibold mb-1">End Date (optional)</label>
-            <input type="date" class="form-control form-control-sm" [(ngModel)]="form.end_date" [min]="form.event_date || todayIso" />
-          </div>
-          <div class="col-md-4">
-            <label class="form-label small fw-semibold mb-1">Time (optional)</label>
-            <input type="time" class="form-control form-control-sm" [(ngModel)]="form.event_time" />
-          </div>
-          <div class="col-md-6">
-            <label class="form-label small fw-semibold mb-1">Venue / Meeting Link</label>
-            <input type="text" class="form-control form-control-sm" [(ngModel)]="form.location_or_link" placeholder="Room name or https://..." />
           </div>
           <div class="col-md-6">
             <label class="form-label small fw-semibold mb-1">Office Scope</label>
@@ -243,15 +264,55 @@
               }
             </select>
           </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold mb-1"
+              >Date <span class="text-danger">*</span></label
+            >
+            <input
+              type="date"
+              class="form-control form-control-sm"
+              [(ngModel)]="form.event_date"
+              [min]="todayIso"
+            />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold mb-1">End Date (optional)</label>
+            <input
+              type="date"
+              class="form-control form-control-sm"
+              [(ngModel)]="form.end_date"
+              [min]="form.event_date || todayIso"
+            />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold mb-1">Time (optional)</label>
+            <input type="time" class="form-control form-control-sm" [(ngModel)]="form.event_time" />
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold mb-1">Venue / Meeting Link</label>
+            <input
+              type="text"
+              class="form-control form-control-sm"
+              [(ngModel)]="form.location_or_link"
+              placeholder="Room name or https://..."
+            />
+          </div>
           <div class="col-12">
             <label class="form-label small fw-semibold mb-1">Details</label>
-            <textarea class="form-control form-control-sm" rows="3" [(ngModel)]="form.description" placeholder="Optional details, agenda or instructions..."></textarea>
+            <textarea
+              class="form-control form-control-sm"
+              rows="3"
+              [(ngModel)]="form.description"
+              placeholder="Optional details, agenda or instructions..."
+            ></textarea>
           </div>
         </div>
       </div>
 
       <div class="ann-modal-footer">
-        <button type="button" class="btn btn-light btn-sm" (click)="closeCreateModal()">Cancel</button>
+        <button type="button" class="btn btn-light btn-sm" (click)="closeCreateModal()">
+          Cancel
+        </button>
         <button
           type="button"
           class="btn btn-primary btn-sm"

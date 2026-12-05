@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { EndPoints } from '../Http/endpoints';
 
 export type AnnouncementCategory = 'HOLIDAY' | 'EVENT' | 'MEETING' | 'OCCURRENCE' | 'GENERAL';
@@ -82,13 +83,13 @@ export const ANNOUNCEMENT_CATEGORIES: Array<{
     icon: 'bi-camera-video-fill',
     badgeClass: 'cat-meeting',
   },
-  {
-    code: 'HOLIDAY',
-    label: 'Upcoming Holiday',
-    shortLabel: 'Holiday',
-    icon: 'bi-flag-fill',
-    badgeClass: 'cat-holiday',
-  },
+  // {
+  //   code: 'HOLIDAY',
+  //   label: 'Upcoming Holiday',
+  //   shortLabel: 'Holiday',
+  //   icon: 'bi-flag-fill',
+  //   badgeClass: 'cat-holiday',
+  // },
 ];
 
 @Injectable({
@@ -174,6 +175,8 @@ export class AnnouncementService {
   }
 
   getOfficeLocations(): Observable<any[]> {
-    return this.http.get<any[]>(this.endpoints.officeLocations);
+    return this.http
+      .get<any>(this.endpoints.officeLocations)
+      .pipe(map((res) => (Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [])));
   }
 }
