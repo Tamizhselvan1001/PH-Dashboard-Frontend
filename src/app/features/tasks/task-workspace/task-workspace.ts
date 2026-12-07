@@ -30,6 +30,8 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
   activeTab: TaskTab = 'dashboard';
   tasksDropdownOpen = false;
   canManage = false;
+  canViewAll = false;
+  isReadOnly = false;
   currentEmpId = '';
   currentEmployeeDepartment = '';
   loading = false;
@@ -186,8 +188,9 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
         this.currentEmployeeDepartment = deptFromUser;
         this.requestForm.requesting_department = deptFromUser;
       }
+      const storedRoles = JSON.parse(localStorage.getItem('roles') || '[]');
       const roleTokens: string[] = [];
-      for (const r of user?.roles || []) {
+      for (const r of [...(user?.roles || []), ...(Array.isArray(storedRoles) ? storedRoles : [])]) {
         if (typeof r === 'string') roleTokens.push(r);
         else if (r) {
           if (r.name) roleTokens.push(String(r.name));
@@ -198,8 +201,13 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
       this.canManage =
         Boolean(user?.is_superuser || user?.is_staff) ||
         normalized.some((x) => ['admin', 'management', 'manager', 'team lead'].includes(x));
+      const isFinance = normalized.includes('finance');
+      this.canViewAll = this.canManage || isFinance;
+      this.isReadOnly = isFinance && !this.canManage;
     } catch {
       this.canManage = false;
+      this.canViewAll = false;
+      this.isReadOnly = false;
     }
   }
 
@@ -207,11 +215,11 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
     this.loadReferenceData();
     this.loadPendingApprovals();
     this.loadDashboardReport();
-    this.switchTab(this.canManage ? 'dashboard' : 'my');
+    this.switchTab(this.canViewAll ? 'dashboard' : 'my');
   }
 
   loadPendingApprovals(): void {
-    if (!this.canManage) return;
+    if (!this.canViewAll) return;
     this.taskService.getApprovals({ status: 'PENDING', action_type: 'DEADLINE_EXTENSION' }).subscribe({
       next: (res) => {
         this.pendingApprovals = res || [];
@@ -251,6 +259,7 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
   }
 
   onBoardDragStart(inst: any): void {
+    if (this.isReadOnly) return;
     const assignment = (inst.assignments || [])[0] || null;
     this.draggedBoardItem = { inst, assignment };
   }
@@ -261,7 +270,7 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
 
   onBoardDrop(event: DragEvent, targetStatus: string): void {
     event.preventDefault();
-    if (!this.draggedBoardItem) return;
+    if (this.isReadOnly || !this.draggedBoardItem) return;
     const { inst, assignment } = this.draggedBoardItem;
     this.draggedBoardItem = null;
     if (targetStatus === 'PENDING') {
@@ -761,6 +770,7 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
   }
 
   assignInstanceToSelf(inst: any): void {
+    if (this.isReadOnly) return;
     this.taskService.assignInstance(inst.id, undefined, 'ASSIGNED').subscribe({
       next: () => {
         this.bannerMessage = `Assigned "${inst.task_title}" to you.`;
@@ -824,7 +834,7 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
   }
 
   saveAllAssignmentChanges(): void {
-    if (!this.selectedAssignment) return;
+    if (this.isReadOnly || !this.selectedAssignment) return;
     const aid = this.selectedAssignment.id;
     const ops: Observable<any>[] = [
       this.taskService.updateAssignment(aid, this.assignmentUpdate),
@@ -950,6 +960,7 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
   }
 
   submitTaskRequest(): void {
+    if (this.isReadOnly) return;
     this.clearMessages();
     if (!this.requestForm.title?.trim()) {
       this.bannerError = 'Request title is required.';

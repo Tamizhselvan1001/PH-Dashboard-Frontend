@@ -90,7 +90,7 @@
 
     <nav class="sidebar-nav">
       <!-- HRMS Section -->
-      @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer', 'Marketing', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Support Executive', 'Employee'])) {
+      @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer', 'Marketing', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Support Executive', 'Employee', 'Finance'])) {
         <div class="nav-group">
           <div class="nav-section-title">
             <i class="bi bi-people-fill"></i>
@@ -98,7 +98,7 @@
           </div>
 
           <div class="nav-submenu">
-              @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer', 'Marketing', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Support Executive', 'Employee'])) {
+              @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer', 'Marketing', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Support Executive', 'Employee', 'Finance'])) {
                 <a
                   routerLink="/dashboard/hr-dashboard"
                   routerLinkActive="active"
@@ -230,7 +230,7 @@
                   <span>Employee Directory</span>
                 </a>
               }
-              @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer', 'Marketing', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Support Executive', 'Employee'])) {
+              @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer', 'Marketing', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Support Executive', 'Employee', 'Finance'])) {
                 <a
                   routerLink="/dashboard/profile"
                   routerLinkActive="active"
@@ -302,50 +302,52 @@
         </div>
       }
       <!-- Asset Management Section -->
-      <div class="nav-group">
-        <div class="nav-section-title">
-          <i class="bi bi-pc-display-horizontal"></i>
-          <span>Asset Management</span>
-        </div>
+      @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer', 'Marketing', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Support Executive', 'Employee', 'Asset Manager'])) {
+        <div class="nav-group">
+          <div class="nav-section-title">
+            <i class="bi bi-pc-display-horizontal"></i>
+            <span>Asset Management</span>
+          </div>
 
-        <div class="nav-submenu">
-          @if (hasRole(['Admin', 'Management', 'Asset Manager'])) {
-            <a routerLink="/dashboard/assets/dashboard" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-              <i class="bi bi-speedometer2"></i><span>Asset Dashboard</span>
+          <div class="nav-submenu">
+            @if (hasRole(['Admin', 'Management', 'Asset Manager'])) {
+              <a routerLink="/dashboard/assets/dashboard" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
+                <i class="bi bi-speedometer2"></i><span>Asset Dashboard</span>
+              </a>
+              <a routerLink="/dashboard/assets/inventory" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
+                <i class="bi bi-box-seam"></i><span>Asset Inventory</span>
+              </a>
+              <a routerLink="/dashboard/assets/allocations" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
+                <i class="bi bi-person-check"></i><span>Asset Allocation</span>
+              </a>
+              <a routerLink="/dashboard/assets/transfers" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
+                <i class="bi bi-arrow-left-right"></i><span>Asset Transfers</span>
+              </a>
+              <a routerLink="/dashboard/assets/returns" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
+                <i class="bi bi-arrow-return-left"></i><span>Asset Returns</span>
+              </a>
+              <a routerLink="/dashboard/assets/maintenance" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
+                <i class="bi bi-tools"></i><span>Maintenance & Repairs</span>
+              </a>
+              <a routerLink="/dashboard/assets/audit" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
+                <i class="bi bi-clipboard-check"></i><span>Asset Audit</span>
+              </a>
+              <a routerLink="/dashboard/assets/history" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
+                <i class="bi bi-clock-history"></i><span>Asset History</span>
+              </a>
+              <a routerLink="/dashboard/assets/reports" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
+                <i class="bi bi-file-earmark-bar-graph"></i><span>Asset Reports</span>
+              </a>
+              <a routerLink="/dashboard/assets/settings" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
+                <i class="bi bi-gear"></i><span>Asset Settings</span>
+              </a>
+            }
+            <a routerLink="/dashboard/assets/my-assets" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
+              <i class="bi bi-laptop"></i><span>My Assets & Requests</span>
             </a>
-            <a routerLink="/dashboard/assets/inventory" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-              <i class="bi bi-box-seam"></i><span>Asset Inventory</span>
-            </a>
-            <a routerLink="/dashboard/assets/allocations" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-              <i class="bi bi-person-check"></i><span>Asset Allocation</span>
-            </a>
-            <a routerLink="/dashboard/assets/transfers" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-              <i class="bi bi-arrow-left-right"></i><span>Asset Transfers</span>
-            </a>
-            <a routerLink="/dashboard/assets/returns" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-              <i class="bi bi-arrow-return-left"></i><span>Asset Returns</span>
-            </a>
-            <a routerLink="/dashboard/assets/maintenance" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-              <i class="bi bi-tools"></i><span>Maintenance & Repairs</span>
-            </a>
-            <a routerLink="/dashboard/assets/audit" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-              <i class="bi bi-clipboard-check"></i><span>Asset Audit</span>
-            </a>
-            <a routerLink="/dashboard/assets/history" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-              <i class="bi bi-clock-history"></i><span>Asset History</span>
-            </a>
-            <a routerLink="/dashboard/assets/reports" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-              <i class="bi bi-file-earmark-bar-graph"></i><span>Asset Reports</span>
-            </a>
-            <a routerLink="/dashboard/assets/settings" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-              <i class="bi bi-gear"></i><span>Asset Settings</span>
-            </a>
-          }
-          <a routerLink="/dashboard/assets/my-assets" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-            <i class="bi bi-laptop"></i><span>My Assets & Requests</span>
-          </a>
+          </div>
         </div>
-      </div>
+      }
 
       <!-- Payroll & Payslips Section -->
       <div class="nav-group">
@@ -387,7 +389,7 @@
       </div>
 
       <!-- Task Management Section -->
-      @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer', 'Marketing', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Support Executive', 'Employee'])) {
+      @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer', 'Marketing', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Support Executive', 'Employee', 'Finance'])) {
         <div class="nav-group">
           <div class="nav-section-title">
             <i class="bi bi-check2-circle"></i>

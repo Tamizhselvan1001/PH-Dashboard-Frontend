@@ -6,6 +6,11 @@
       <small class="text-muted">Unified workspace for Daily, Weekly, Monthly, Team, Individual tasks & Requests</small>
     </div>
     <div class="d-flex align-items-center gap-2 flex-wrap">
+      @if (isReadOnly) {
+        <span class="badge bg-info-subtle text-dark border px-2 py-1">
+          <i class="bi bi-eye me-1"></i>Read-Only Access (All Tasks)
+        </span>
+      }
       @if (canManage) {
         <button type="button" class="btn btn-outline-primary btn-sm" (click)="triggerRecurringGeneration()">
           <i class="bi bi-arrow-repeat me-1"></i>Sync Recurring
@@ -769,7 +774,7 @@
                 @for (inst of colItems; track inst.id) {
                   <div
                     class="jira-card"
-                    draggable="true"
+                    [attr.draggable]="!isReadOnly"
                     (dragstart)="onBoardDragStart(inst)"
                     (click)="inst.assignments?.length ? openAssignmentModal(inst.assignments[0]) : null"
                   >
@@ -802,7 +807,7 @@
                     <div class="small text-muted text-truncate">
                       <i class="bi bi-person-badge me-1"></i>Reporter: {{ inst.reporter_name || 'System' }}
                     </div>
-                    @if (!inst.assignments?.length) {
+                    @if (!inst.assignments?.length && !isReadOnly) {
                       <button
                         type="button"
                         class="btn btn-xs btn-primary w-100 mt-2"
@@ -891,7 +896,7 @@
                         </div>
                         <div class="assignment-actions">
                           <button type="button" class="btn btn-xs btn-outline-primary text-nowrap" (click)="openAssignmentModal(a)">
-                            Work / Update
+                            {{ isReadOnly ? 'View Details' : 'Work / Update' }}
                           </button>
                           @if (canManage && a.status === 'SUBMITTED_FOR_REVIEW') {
                             <button type="button" class="btn btn-xs btn-success text-nowrap" (click)="reviewAssignment(a, 'APPROVED')">Approve</button>
@@ -900,18 +905,22 @@
                         </div>
                       </div>
                     } @empty {
-                      <div class="d-flex flex-wrap align-items-center gap-1">
-                        <button type="button" class="btn btn-xs btn-primary" (click)="assignInstanceToSelf(inst)">
-                          Assign to Me
-                        </button>
-                        @if (canManage) {
-                          <select class="form-select form-select-sm" style="width: 130px;" [(ngModel)]="quickAssignMap[inst.id]">
-                            <option value="">Select Emp...</option>
-                            @for (e of employees; track e.id) { <option [value]="e.id">{{ e.name }}</option> }
-                          </select>
-                          <button type="button" class="btn btn-xs btn-outline-primary" (click)="assignInstanceToSelected(inst)">Assign</button>
-                        }
-                      </div>
+                      @if (!isReadOnly) {
+                        <div class="d-flex flex-wrap align-items-center gap-1">
+                          <button type="button" class="btn btn-xs btn-primary" (click)="assignInstanceToSelf(inst)">
+                            Assign to Me
+                          </button>
+                          @if (canManage) {
+                            <select class="form-select form-select-sm" style="width: 130px;" [(ngModel)]="quickAssignMap[inst.id]">
+                              <option value="">Select Emp...</option>
+                              @for (e of employees; track e.id) { <option [value]="e.id">{{ e.name }}</option> }
+                            </select>
+                            <button type="button" class="btn btn-xs btn-outline-primary" (click)="assignInstanceToSelected(inst)">Assign</button>
+                          }
+                        </div>
+                      } @else {
+                        <span class="text-muted small">Unassigned</span>
+                      }
                     }
                     @if (canManage && !inst.is_skipped && inst.frequency !== 'ONE_TIME') {
                       <button type="button" class="btn btn-xs btn-outline-warning mt-1" (click)="skipInstance(inst)">
@@ -956,12 +965,16 @@
                 @for (a of inst.assignments; track a.id) {
                   <div class="d-flex justify-content-between align-items-center border-top pt-2 mt-1 small">
                     <span class="fw-semibold">{{ a.employee_detail?.name }}</span>
-                    <button type="button" class="btn btn-xs btn-outline-primary" (click)="openAssignmentModal(a)">Update</button>
+                    <button type="button" class="btn btn-xs btn-outline-primary" (click)="openAssignmentModal(a)">
+                      {{ isReadOnly ? 'View' : 'Update' }}
+                    </button>
                   </div>
                 } @empty {
-                  <div class="border-top pt-2 mt-1">
-                    <button type="button" class="btn btn-xs btn-primary w-100" (click)="assignInstanceToSelf(inst)">Assign to Me</button>
-                  </div>
+                  @if (!isReadOnly) {
+                    <div class="border-top pt-2 mt-1">
+                      <button type="button" class="btn btn-xs btn-primary w-100" (click)="assignInstanceToSelf(inst)">Assign to Me</button>
+                    </div>
+                  }
                 }
               </div>
             </div>
@@ -1083,47 +1096,49 @@
 
   <!-- ═══ TAB 9: TASK REQUESTS ═══ -->
   @if (activeTab === 'requests') {
-    <div class="card-panel mb-3">
-      <h6 class="fw-bold mb-2">New Inter-Department Task Request</h6>
-      <div class="row g-2">
-        <div class="col-md-4">
-          <input type="text" class="form-control form-control-sm" [(ngModel)]="requestForm.title" placeholder="Request Title *" />
-        </div>
-        <div class="col-md-2">
-          <select
-            class="form-select form-select-sm"
-            [(ngModel)]="requestForm.requesting_department"
-            [disabled]="!canManage && !!currentEmployeeDepartment"
-          >
-            <option value="">From Dept</option>
-            @for (d of departments; track d.name) { <option [value]="d.name">{{ d.name }}</option> }
-          </select>
-        </div>
-        <div class="col-md-2">
-          <select class="form-select form-select-sm" [(ngModel)]="requestForm.requested_department">
-            <option value="">To Dept</option>
-            @for (d of departments; track d.name) { <option [value]="d.name">{{ d.name }}</option> }
-          </select>
-        </div>
-        <div class="col-md-2">
-          <select class="form-select form-select-sm" [(ngModel)]="requestForm.priority">
-            <option value="LOW">Low</option>
-            <option value="MEDIUM">Medium</option>
-            <option value="HIGH">High</option>
-            <option value="URGENT">Urgent</option>
-          </select>
-        </div>
-        <div class="col-md-2">
-          <input type="date" class="form-control form-control-sm" [(ngModel)]="requestForm.required_date" />
-        </div>
-        <div class="col-md-10">
-          <input type="text" class="form-control form-control-sm" [(ngModel)]="requestForm.description" placeholder="Request description..." />
-        </div>
-        <div class="col-md-2">
-          <button type="button" class="btn btn-primary btn-sm w-100" (click)="submitTaskRequest()">Submit Request</button>
+    @if (!isReadOnly) {
+      <div class="card-panel mb-3">
+        <h6 class="fw-bold mb-2">New Inter-Department Task Request</h6>
+        <div class="row g-2">
+          <div class="col-md-4">
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="requestForm.title" placeholder="Request Title *" />
+          </div>
+          <div class="col-md-2">
+            <select
+              class="form-select form-select-sm"
+              [(ngModel)]="requestForm.requesting_department"
+              [disabled]="!canManage && !!currentEmployeeDepartment"
+            >
+              <option value="">From Dept</option>
+              @for (d of departments; track d.name) { <option [value]="d.name">{{ d.name }}</option> }
+            </select>
+          </div>
+          <div class="col-md-2">
+            <select class="form-select form-select-sm" [(ngModel)]="requestForm.requested_department">
+              <option value="">To Dept</option>
+              @for (d of departments; track d.name) { <option [value]="d.name">{{ d.name }}</option> }
+            </select>
+          </div>
+          <div class="col-md-2">
+            <select class="form-select form-select-sm" [(ngModel)]="requestForm.priority">
+              <option value="LOW">Low</option>
+              <option value="MEDIUM">Medium</option>
+              <option value="HIGH">High</option>
+              <option value="URGENT">Urgent</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <input type="date" class="form-control form-control-sm" [(ngModel)]="requestForm.required_date" />
+          </div>
+          <div class="col-md-10">
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="requestForm.description" placeholder="Request description..." />
+          </div>
+          <div class="col-md-2">
+            <button type="button" class="btn btn-primary btn-sm w-100" (click)="submitTaskRequest()">Submit Request</button>
+          </div>
         </div>
       </div>
-    </div>
+    }
 
     <div class="card-panel">
       <h6 class="fw-bold mb-2">Department Task Requests ({{ requests.length }})</h6>
@@ -1180,13 +1195,13 @@
       </div>
     </div>
 
-    @if (canManage && pendingApprovals.length > 0) {
+    @if (canViewAll && pendingApprovals.length > 0) {
       <div class="card-panel mt-3">
         <h6 class="fw-bold mb-2">Pending Deadline Extension Requests ({{ pendingApprovals.length }})</h6>
         <div class="table-responsive">
           <table class="table table-sm align-middle mb-0 task-table-clean">
             <thead>
-              <tr><th>Requested By</th><th>Requested Due Date</th><th>Remarks</th><th>Actions</th></tr>
+              <tr><th>Requested By</th><th>Requested Due Date</th><th>Remarks</th>@if (canManage) { <th>Actions</th> }</tr>
             </thead>
             <tbody>
               @for (ap of pendingApprovals; track ap.id) {
@@ -1194,10 +1209,12 @@
                   <td class="small fw-semibold">{{ ap.requested_by_detail?.name || 'Employee' }}</td>
                   <td class="small">{{ ap.requested_due_date }}</td>
                   <td class="small">{{ ap.remarks || '—' }}</td>
-                  <td>
-                    <button type="button" class="btn btn-xs btn-success me-1" (click)="processExtensionApproval(ap, 'APPROVED')">Approve</button>
-                    <button type="button" class="btn btn-xs btn-danger" (click)="processExtensionApproval(ap, 'REJECTED')">Reject</button>
-                  </td>
+                  @if (canManage) {
+                    <td>
+                      <button type="button" class="btn btn-xs btn-success me-1" (click)="processExtensionApproval(ap, 'APPROVED')">Approve</button>
+                      <button type="button" class="btn btn-xs btn-danger" (click)="processExtensionApproval(ap, 'REJECTED')">Reject</button>
+                    </td>
+                  }
                 </tr>
               }
             </tbody>
@@ -1391,52 +1408,80 @@
           </div>
         }
 
-        <div class="form-section-card mb-3">
-          <div class="row g-2">
-            <div [class.col-md-4]="selectedAssignment.target_units" [class.col-md-6]="!selectedAssignment.target_units">
-              <label class="form-label small fw-semibold">Status</label>
-              <select class="form-select form-select-sm" [(ngModel)]="assignmentUpdate.status">
-                @for (s of statusOptions; track s) { <option [value]="s">{{ s }}</option> }
-              </select>
-            </div>
-            <div [class.col-md-4]="selectedAssignment.target_units" [class.col-md-6]="!selectedAssignment.target_units">
-              <label class="form-label small fw-semibold">Progress %</label>
-              <input type="number" min="0" max="100" class="form-control form-control-sm" [(ngModel)]="assignmentUpdate.progress_percent" />
-            </div>
-            @if (selectedAssignment.target_units) {
+        @if (isReadOnly) {
+          <div class="form-section-card mb-3">
+            <div class="row g-2 small">
               <div class="col-md-4">
-                <label class="form-label small fw-semibold">Units ({{ selectedAssignment.target_units }} target)</label>
-                <input type="number" min="0" class="form-control form-control-sm" [(ngModel)]="assignmentUpdate.completed_units" />
+                <div class="text-muted">Status</div>
+                <span class="badge-pill" [ngClass]="statusBadgeClass(selectedAssignment.status)">{{ selectedAssignment.status }}</span>
               </div>
-            }
-            <div class="col-12">
-              <label class="form-label small fw-semibold">Progress Remarks</label>
-              <input type="text" class="form-control form-control-sm" [(ngModel)]="assignmentUpdate.remarks" placeholder="Add update summary..." />
-            </div>
-            <div class="col-12">
-              <label class="form-label small fw-semibold">Attach Work / Image (Optional)</label>
-              <input type="file" class="form-control form-control-sm" (change)="onSubmissionFileSelected($event)" />
-            </div>
-            <div class="col-md-5">
-              <label class="form-label small fw-semibold">Request Due Extension (Optional)</label>
-              <input type="date" class="form-control form-control-sm" [(ngModel)]="extensionDueDate" />
-            </div>
-            <div class="col-md-7">
-              <label class="form-label small fw-semibold">Extension Reason</label>
-              <input type="text" class="form-control form-control-sm" [(ngModel)]="extensionRemarks" placeholder="Reason for extension..." />
-            </div>
-            <div class="col-12">
-              <label class="form-label small fw-semibold">Comment</label>
-              <input type="text" class="form-control form-control-sm" [(ngModel)]="newCommentText" placeholder="Add progress comment..." />
-            </div>
-            <div class="col-12 d-flex justify-content-end gap-2 mt-2">
-              <button type="button" class="btn btn-outline-secondary btn-sm" (click)="selectedAssignment = null">Cancel</button>
-              <button type="button" class="btn btn-primary btn-sm px-4" [disabled]="loading" (click)="saveAllAssignmentChanges()">
-                <i class="bi bi-check2-circle me-1"></i>Save Update
-              </button>
+              <div class="col-md-4">
+                <div class="text-muted">Progress</div>
+                <strong>{{ selectedAssignment.progress_percent || 0 }}%</strong>
+              </div>
+              @if (selectedAssignment.target_units) {
+                <div class="col-md-4">
+                  <div class="text-muted">Units Completed</div>
+                  <strong>{{ selectedAssignment.completed_units || 0 }} / {{ selectedAssignment.target_units }}</strong>
+                </div>
+              }
+              <div class="col-12">
+                <div class="text-muted">Progress Remarks</div>
+                <div>{{ selectedAssignment.remarks || '—' }}</div>
+              </div>
+              <div class="col-12 d-flex justify-content-end mt-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm" (click)="selectedAssignment = null">Close</button>
+              </div>
             </div>
           </div>
-        </div>
+        } @else {
+          <div class="form-section-card mb-3">
+            <div class="row g-2">
+              <div [class.col-md-4]="selectedAssignment.target_units" [class.col-md-6]="!selectedAssignment.target_units">
+                <label class="form-label small fw-semibold">Status</label>
+                <select class="form-select form-select-sm" [(ngModel)]="assignmentUpdate.status">
+                  @for (s of statusOptions; track s) { <option [value]="s">{{ s }}</option> }
+                </select>
+              </div>
+              <div [class.col-md-4]="selectedAssignment.target_units" [class.col-md-6]="!selectedAssignment.target_units">
+                <label class="form-label small fw-semibold">Progress %</label>
+                <input type="number" min="0" max="100" class="form-control form-control-sm" [(ngModel)]="assignmentUpdate.progress_percent" />
+              </div>
+              @if (selectedAssignment.target_units) {
+                <div class="col-md-4">
+                  <label class="form-label small fw-semibold">Units ({{ selectedAssignment.target_units }} target)</label>
+                  <input type="number" min="0" class="form-control form-control-sm" [(ngModel)]="assignmentUpdate.completed_units" />
+                </div>
+              }
+              <div class="col-12">
+                <label class="form-label small fw-semibold">Progress Remarks</label>
+                <input type="text" class="form-control form-control-sm" [(ngModel)]="assignmentUpdate.remarks" placeholder="Add update summary..." />
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-semibold">Attach Work / Image (Optional)</label>
+                <input type="file" class="form-control form-control-sm" (change)="onSubmissionFileSelected($event)" />
+              </div>
+              <div class="col-md-5">
+                <label class="form-label small fw-semibold">Request Due Extension (Optional)</label>
+                <input type="date" class="form-control form-control-sm" [(ngModel)]="extensionDueDate" />
+              </div>
+              <div class="col-md-7">
+                <label class="form-label small fw-semibold">Extension Reason</label>
+                <input type="text" class="form-control form-control-sm" [(ngModel)]="extensionRemarks" placeholder="Reason for extension..." />
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-semibold">Comment</label>
+                <input type="text" class="form-control form-control-sm" [(ngModel)]="newCommentText" placeholder="Add progress comment..." />
+              </div>
+              <div class="col-12 d-flex justify-content-end gap-2 mt-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm" (click)="selectedAssignment = null">Cancel</button>
+                <button type="button" class="btn btn-primary btn-sm px-4" [disabled]="loading" (click)="saveAllAssignmentChanges()">
+                  <i class="bi bi-check2-circle me-1"></i>Save Update
+                </button>
+              </div>
+            </div>
+          </div>
+        }
 
         @if (selectedAssignment.task_attachments?.length || selectedAssignment.attachments?.length) {
           <div class="mb-3">
