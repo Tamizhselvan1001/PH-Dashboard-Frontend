@@ -30,6 +30,7 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
   activeTab: TaskTab = 'dashboard';
   tasksDropdownOpen = false;
   canManage = false;
+  canEditTasks = false;
   canViewAll = false;
   isReadOnly = false;
   currentEmpId = '';
@@ -236,11 +237,15 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
       this.canManage =
         Boolean(user?.is_superuser || user?.is_staff) ||
         normalized.some((x) => ['admin', 'management', 'manager', 'team lead'].includes(x));
+      this.canEditTasks =
+        Boolean(user?.is_superuser || user?.is_staff) ||
+        normalized.some((x) => ['admin', 'management', 'manager', 'hr'].includes(x));
       const isFinance = normalized.includes('finance');
       this.canViewAll = this.canManage || isFinance;
       this.isReadOnly = isFinance && !this.canManage;
     } catch {
       this.canManage = false;
+      this.canEditTasks = false;
       this.canViewAll = false;
       this.isReadOnly = false;
     }

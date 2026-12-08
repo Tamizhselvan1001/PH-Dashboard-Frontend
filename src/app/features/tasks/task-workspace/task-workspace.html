@@ -922,11 +922,13 @@
                         <span class="text-muted small">Unassigned</span>
                       }
                     }
-                    @if (canManage || !isReadOnly) {
+                    @if (canEditTasks || (canManage && !inst.is_skipped && inst.frequency !== 'ONE_TIME')) {
                       <div class="d-flex flex-wrap gap-1 mt-1">
-                        <button type="button" class="btn btn-xs btn-outline-secondary" (click)="openEditTaskModal(inst)">
-                          <i class="bi bi-pencil me-1"></i>Edit
-                        </button>
+                        @if (canEditTasks) {
+                          <button type="button" class="btn btn-xs btn-outline-secondary" (click)="openEditTaskModal(inst)">
+                            <i class="bi bi-pencil me-1"></i>Edit
+                          </button>
+                        }
                         @if (canManage && !inst.is_skipped && inst.frequency !== 'ONE_TIME') {
                           <button type="button" class="btn btn-xs btn-outline-warning" (click)="skipInstance(inst)">
                             Skip Occurrence
@@ -1088,9 +1090,11 @@
                   @if (canManage) {
                     <td>
                       <div class="d-flex gap-1">
-                        <button type="button" class="btn btn-xs btn-outline-primary" (click)="openEditTaskModal(t)">
-                          <i class="bi bi-pencil me-1"></i>Edit
-                        </button>
+                        @if (canEditTasks) {
+                          <button type="button" class="btn btn-xs btn-outline-primary" (click)="openEditTaskModal(t)">
+                            <i class="bi bi-pencil me-1"></i>Edit
+                          </button>
+                        }
                         <button type="button" class="btn btn-xs btn-outline-secondary" (click)="toggleTemplateActive(t)">
                           {{ t.is_active ? 'Pause' : 'Activate' }}
                         </button>
