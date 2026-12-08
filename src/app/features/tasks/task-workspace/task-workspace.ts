@@ -137,6 +137,41 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
     progress_percent: 0,
     remarks: '',
   };
+
+  // Edit Task Modal
+  showEditModal = false;
+  savingEdit = false;
+  editTaskForm: {
+    task_id: number;
+    instance_id: number | null;
+    task_code: string;
+    title: string;
+    description: string;
+    instructions: string;
+    priority: string;
+    department: string;
+    project: string;
+    due_date: string;
+    estimated_hours: number;
+    is_active: boolean;
+    assigned_by: string;
+    assignee_ids: number[];
+  } = {
+    task_id: 0,
+    instance_id: null,
+    task_code: '',
+    title: '',
+    description: '',
+    instructions: '',
+    priority: 'MEDIUM',
+    department: '',
+    project: '',
+    due_date: '',
+    estimated_hours: 1,
+    is_active: true,
+    assigned_by: '',
+    assignee_ids: [],
+  };
   newCommentText = '';
   extensionDueDate = '';
   extensionRemarks = '';
@@ -999,6 +1034,121 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
   }
 
   // ── Settings (Projects) ──
+  openEditTaskModal(item: any): void {
+    const isInstance = item && item.task !== undefined && item.task_title !== undefined;
+    const taskId = isInstance ? Number(item.task) : Number(item.id);
+    const initialAssignees: number[] = isInstance
+      ? (item.assignments || []).map((a: any) => Number(a.employee)).filter(Boolean)
+      : (item.default_assignees_detail || []).map((e: any) => Number(e.id)).filter(Boolean);
+    this.editTaskForm = {
+      task_id: taskId,
+      instance_id: isInstance ? Number(item.id) : null,
+      task_code: item.task_code || '',
+      title: isInstance ? item.task_title || '' : item.title || '',
+      description: item.description || item.task_description || '',
+      instructions: item.instructions || '',
+      priority: item.priority || 'MEDIUM',
+      department: isInstance ? item.department_name || '' : item.department || '',
+      project: item.project ? String(item.project) : '',
+      due_date: item.due_date || '',
+      estimated_hours: Number(item.estimated_hours || 1),
+      is_active: item.is_active !== undefined ? Boolean(item.is_active) : true,
+      assigned_by: item.assigned_by ? String(item.assigned_by) : '',
+      assignee_ids: initialAssignees,
+    };
+    this.showEditModal = true;
+    this.cdr.detectChanges();
+
+    if (taskId) {
+      this.taskService.getTaskDetail(taskId).subscribe({
+        next: (detail) => {
+          if (!this.showEditModal || this.editTaskForm.task_id !== taskId) return;
+          this.editTaskForm.title = detail?.title ?? this.editTaskForm.title;
+          this.editTaskForm.description = detail?.description ?? this.editTaskForm.description;
+          this.editTaskForm.instructions = detail?.instructions ?? this.editTaskForm.instructions;
+          this.editTaskForm.priority = detail?.priority ?? this.editTaskForm.priority;
+          this.editTaskForm.department = detail?.department ?? this.editTaskForm.department;
+          this.editTaskForm.project = detail?.project ? String(detail.project) : '';
+          if (!this.editTaskForm.due_date && detail?.due_date) {
+            this.editTaskForm.due_date = detail.due_date;
+          }
+          this.editTaskForm.estimated_hours = Number(detail?.estimated_hours ?? this.editTaskForm.estimated_hours);
+          this.editTaskForm.is_active = detail?.is_active !== undefined ? Boolean(detail.is_active) : true;
+          this.editTaskForm.assigned_by = detail?.assigned_by ? String(detail.assigned_by) : this.editTaskForm.assigned_by;
+          if (!this.editTaskForm.assignee_ids.length && Array.isArray(detail?.default_assignees_detail)) {
+            this.editTaskForm.assignee_ids = detail.default_assignees_detail.map((e: any) => Number(e.id)).filter(Boolean);
+          }
+          this.cdr.detectChanges();
+        },
+        error: () => {},
+      });
+    }
+  }
+
+  isEditAssigneeSelected(empId: number): boolean {
+    return this.editTaskForm.assignee_ids.includes(Number(empId));
+  }
+
+  toggleEditAssignee(empId: number): void {
+    const id = Number(empId);
+    if (this.editTaskForm.assignee_ids.includes(id)) {
+      this.editTaskForm.assignee_ids = this.editTaskForm.assignee_ids.filter((x) => x !== id);
+    } else {
+      this.editTaskForm.assignee_ids = [...this.editTaskForm.assignee_ids, id];
+    }
+  }
+
+  closeEditTaskModal(): void {
+    this.showEditModal = false;
+    this.cdr.detectChanges();
+  }
+
+  saveTaskEdit(): void {
+    if (!this.editTaskForm.task_id || !this.editTaskForm.title.trim()) {
+      this.bannerError = 'Task title is required.';
+      this.cdr.detectChanges();
+      return;
+    }
+    this.savingEdit = true;
+    this.bannerError = '';
+    this.cdr.detectChanges();
+
+    const payload: any = {
+      title: this.editTaskForm.title.trim(),
+      description: this.editTaskForm.description,
+      instructions: this.editTaskForm.instructions,
+      priority: this.editTaskForm.priority,
+      department: this.editTaskForm.department,
+      project: this.editTaskForm.project || null,
+      due_date: this.editTaskForm.due_date || null,
+      estimated_hours: this.editTaskForm.estimated_hours,
+      is_active: this.editTaskForm.is_active,
+      assigned_by: this.editTaskForm.assigned_by ? Number(this.editTaskForm.assigned_by) : null,
+      default_assignees: this.editTaskForm.assignee_ids,
+    };
+    if (this.editTaskForm.instance_id) {
+      payload.instance_id = this.editTaskForm.instance_id;
+    }
+
+    this.taskService.updateTask(this.editTaskForm.task_id, payload).subscribe({
+      next: () => {
+        this.savingEdit = false;
+        this.showEditModal = false;
+        this.bannerMessage = 'Task updated successfully.';
+        this.cdr.detectChanges();
+        this.applyCurrentFilters();
+        if (this.activeTab === 'all') {
+          this.loadTemplates();
+        }
+      },
+      error: (err) => {
+        this.savingEdit = false;
+        this.bannerError = err?.error?.detail || 'Failed to update task.';
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
   submitProject(): void {
     if (!this.projectForm.name.trim() || !this.projectForm.code.trim()) return;
     this.taskService.createProject(this.projectForm).subscribe({

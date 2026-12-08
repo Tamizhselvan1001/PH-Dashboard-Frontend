@@ -922,10 +922,17 @@
                         <span class="text-muted small">Unassigned</span>
                       }
                     }
-                    @if (canManage && !inst.is_skipped && inst.frequency !== 'ONE_TIME') {
-                      <button type="button" class="btn btn-xs btn-outline-warning mt-1" (click)="skipInstance(inst)">
-                        Skip Occurrence
-                      </button>
+                    @if (canManage || !isReadOnly) {
+                      <div class="d-flex flex-wrap gap-1 mt-1">
+                        <button type="button" class="btn btn-xs btn-outline-secondary" (click)="openEditTaskModal(inst)">
+                          <i class="bi bi-pencil me-1"></i>Edit
+                        </button>
+                        @if (canManage && !inst.is_skipped && inst.frequency !== 'ONE_TIME') {
+                          <button type="button" class="btn btn-xs btn-outline-warning" (click)="skipInstance(inst)">
+                            Skip Occurrence
+                          </button>
+                        }
+                      </div>
                     }
                   </td>
                 </tr>
@@ -1080,9 +1087,14 @@
                   </td>
                   @if (canManage) {
                     <td>
-                      <button type="button" class="btn btn-xs btn-outline-secondary" (click)="toggleTemplateActive(t)">
-                        {{ t.is_active ? 'Pause' : 'Activate' }}
-                      </button>
+                      <div class="d-flex gap-1">
+                        <button type="button" class="btn btn-xs btn-outline-primary" (click)="openEditTaskModal(t)">
+                          <i class="bi bi-pencil me-1"></i>Edit
+                        </button>
+                        <button type="button" class="btn btn-xs btn-outline-secondary" (click)="toggleTemplateActive(t)">
+                          {{ t.is_active ? 'Pause' : 'Activate' }}
+                        </button>
+                      </div>
                     </td>
                   }
                 </tr>
@@ -1515,6 +1527,110 @@
               <strong>{{ c.author_detail?.name || 'User' }}:</strong> {{ c.comment }}
             </div>
           }
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ═══ EDIT TASK MODAL ═══ -->
+  @if (showEditModal) {
+    <div class="modal-backdrop-custom" (click)="closeEditTaskModal()">
+      <div class="modal-card-custom" style="max-width: 720px;" (click)="$event.stopPropagation()">
+        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+          <h6 class="fw-bold mb-0">
+            <i class="bi bi-pencil-square me-2 text-primary"></i>Edit Task {{ editTaskForm.task_code ? '(' + editTaskForm.task_code + ')' : '' }}
+          </h6>
+          <button type="button" class="btn-close" (click)="closeEditTaskModal()" aria-label="Close"></button>
+        </div>
+
+        <div class="row g-2">
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Task Title *</label>
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="editTaskForm.title" />
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Description</label>
+            <textarea rows="2" class="form-control form-control-sm" [(ngModel)]="editTaskForm.description"></textarea>
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Instructions</label>
+            <textarea rows="2" class="form-control form-control-sm" [(ngModel)]="editTaskForm.instructions"></textarea>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Priority</label>
+            <select class="form-select form-select-sm" [(ngModel)]="editTaskForm.priority">
+              <option value="LOW">Low</option>
+              <option value="MEDIUM">Medium</option>
+              <option value="HIGH">High</option>
+              <option value="URGENT">Urgent</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Department</label>
+            <select class="form-select form-select-sm" [(ngModel)]="editTaskForm.department">
+              <option value="">General</option>
+              @for (d of departments; track d.name) {
+                <option [value]="d.name">{{ d.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Project</label>
+            <select class="form-select form-select-sm" [(ngModel)]="editTaskForm.project">
+              <option value="">None</option>
+              @for (p of projects; track p.id) {
+                <option [value]="p.id">{{ p.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Due Date</label>
+            <input type="date" class="form-control form-control-sm" [(ngModel)]="editTaskForm.due_date" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Estimated Hours</label>
+            <input type="number" min="0.25" step="0.25" class="form-control form-control-sm" [(ngModel)]="editTaskForm.estimated_hours" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Reporter</label>
+            <select class="form-select form-select-sm" [(ngModel)]="editTaskForm.assigned_by">
+              <option value="">Select Reporter...</option>
+              @for (e of employees; track e.id) {
+                <option [value]="e.id">{{ e.emp_id }} - {{ e.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Assign To Employees ({{ editTaskForm.assignee_ids.length }})</label>
+            <div class="border rounded p-2 d-flex flex-wrap gap-2 bg-light" style="max-height: 130px; overflow-y: auto;">
+              @for (e of employees; track e.id) {
+                <label class="small d-flex align-items-center gap-1 mb-0 bg-white border rounded px-2 py-1" style="cursor: pointer;">
+                  <input
+                    type="checkbox"
+                    [checked]="isEditAssigneeSelected(e.id)"
+                    (change)="toggleEditAssignee(e.id)"
+                  />
+                  <span>{{ e.emp_id }} - {{ e.name }}</span>
+                </label>
+              }
+            </div>
+          </div>
+          <div class="col-12 d-flex justify-content-between align-items-center mt-3 pt-2 border-top">
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input" type="checkbox" [(ngModel)]="editTaskForm.is_active" />
+              <label class="form-check-label small fw-semibold">Active</label>
+            </div>
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="savingEdit" (click)="closeEditTaskModal()">Cancel</button>
+              <button type="button" class="btn btn-primary btn-sm px-4" [disabled]="savingEdit" (click)="saveTaskEdit()">
+                @if (savingEdit) {
+                  <span class="spinner-border spinner-border-sm me-1" role="status"></span>Saving...
+                } @else {
+                  <i class="bi bi-check2-circle me-1"></i>Save Changes
+                }
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>

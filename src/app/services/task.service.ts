@@ -49,6 +49,14 @@ export class TaskService {
     return this.http.patch<any>(`${this.baseUrl}${taskId}/`, { is_active });
   }
 
+  getTaskDetail(taskId: number): Observable<any> {
+    return this.http.get<any>(`${this.baseUrl}${taskId}/`);
+  }
+
+  updateTask(taskId: number, payload: any): Observable<any> {
+    return this.http.patch<any>(`${this.baseUrl}${taskId}/`, payload);
+  }
+
   generateRecurring(frequency?: string, forceToday = true): Observable<any> {
     return this.http.post<any>(`${this.baseUrl}generate-recurring/`, {
       frequency,
