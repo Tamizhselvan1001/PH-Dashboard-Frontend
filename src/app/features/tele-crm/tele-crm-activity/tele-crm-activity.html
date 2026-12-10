@@ -1,0 +1,249 @@
+<div class="tcrm-page">
+  <div class="tcrm-hero-card mb-3">
+    <div>
+      <h4><i class="bi bi-telephone-fill me-2"></i>Call History &amp; Telecaller Activity</h4>
+      <div class="small opacity-75">
+        Admin &amp; Management only — all outbound &amp; inbound return calls, number ownership, idle/non-calling time, and spot checks.
+      </div>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <input type="date" class="form-control form-control-sm" style="width: auto;" [(ngModel)]="dateFrom" />
+      <input type="date" class="form-control form-control-sm" style="width: auto;" [(ngModel)]="dateTo" />
+      <button type="button" class="btn btn-light btn-sm fw-semibold" (click)="loadHistory(true); loadOverview(); loadIntegrity()">
+        Refresh
+      </button>
+    </div>
+  </div>
+
+  <!-- 3-Tab Switcher -->
+  <div class="tcrm-panel mb-3">
+    <div class="btn-group btn-group-sm">
+      <button type="button" class="btn" [class.btn-primary]="activeTab === 'history'" [class.btn-outline-primary]="activeTab !== 'history'" (click)="activeTab = 'history'">
+        All Call History ({{ historyTotal }})
+      </button>
+      <button type="button" class="btn" [class.btn-primary]="activeTab === 'telemetry'" [class.btn-outline-primary]="activeTab !== 'telemetry'" (click)="activeTab = 'telemetry'">
+        Telecaller Live Activity &amp; Idle Time
+      </button>
+      <button type="button" class="btn" [class.btn-primary]="activeTab === 'integrity'" [class.btn-outline-primary]="activeTab !== 'integrity'" (click)="activeTab = 'integrity'">
+        Quality &amp; Spot Checks
+      </button>
+    </div>
+  </div>
+
+  <!-- TAB 1: GLOBAL CALL HISTORY -->
+  @if (activeTab === 'history') {
+    <div class="tcrm-panel mb-3">
+      <div class="row g-2 align-items-end">
+        <div class="col-12 col-md-4">
+          <label class="form-label x-small fw-bold">Search Phone / Name / Lead / Notes</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="searchQuery" placeholder="e.g. 98400 or LD-..." (keyup.enter)="loadHistory(true)" />
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="form-label x-small fw-bold">Telecaller</label>
+          <select class="form-select form-select-sm" [(ngModel)]="callerId" (change)="loadHistory(true)">
+            <option value="">All Telecallers</option>
+            @for (c of callers; track c.caller_id) { <option [value]="c.caller_id">{{ c.full_name }}</option> }
+          </select>
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="form-label x-small fw-bold">Disposition</label>
+          <select class="form-select form-select-sm" [(ngModel)]="disposition" (change)="loadHistory(true)">
+            <option value="">All Outcomes</option>
+            @for (d of dispositionOptions; track d.code) { <option [value]="d.code">{{ d.label }}</option> }
+          </select>
+        </div>
+        <div class="col-12 col-md-2 d-flex gap-2 align-items-center">
+          <label class="x-small"><input type="checkbox" class="form-check-input me-1" [(ngModel)]="quickSaveOnly" (change)="loadHistory(true)" />Quick-Save</label>
+          <button type="button" class="btn btn-sm btn-primary ms-auto" (click)="loadHistory(true)">Go</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tcrm-table-card">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr><th>Time</th><th>Direction</th><th>Lead &amp; Type</th><th>Contact &amp; Phone</th><th>Assigned To</th><th>Called By</th><th>Disposition</th><th>Duration</th><th>Notes</th><th></th></tr>
+          </thead>
+          <tbody>
+            @for (r of historyRecords; track r.id) {
+              <tr>
+                <td class="x-small text-muted">{{ r.started_at | date:'short' }}</td>
+                <td>
+                  @if (r.call_direction === 'inbound_return') {
+                    <span class="badge bg-info-subtle text-dark">Inbound Return</span>
+                  } @else {
+                    <span class="badge bg-light text-dark border">Outbound</span>
+                  }
+                </td>
+                <td>
+                  <div class="fw-semibold">{{ r.lead_code }}</div>
+                  <span class="x-small text-muted">{{ r.contact_type_label || r.contact_type }}</span>
+                </td>
+                <td>
+                  <div class="fw-semibold">{{ r.contact_name }}</div>
+                  <div class="text-primary fw-semibold">{{ r.phone || '--' }}</div>
+                </td>
+                <td>{{ r.assigned_to_name || 'Unassigned' }}</td>
+                <td>{{ r.caller_name }}</td>
+                <td>
+                  <span class="badge bg-secondary">{{ r.disposition_label || 'Active' }}</span>
+                  @if (r.sub_reason) { <div class="x-small text-muted">{{ r.sub_reason }}</div> }
+                </td>
+                <td>
+                  {{ r.call_duration_seconds }}s
+                  @if (r.is_quick_save) { <span class="badge bg-danger ms-1">Quick</span> }
+                </td>
+                <td class="x-small" style="max-width: 220px;">{{ r.notes || '--' }}</td>
+                <td><button type="button" class="btn btn-sm btn-outline-primary" (click)="openLeadTrail(r)">Lead Trail</button></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="10" class="text-center py-4 text-muted">No call records found.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  <!-- TAB 2: TELECALLER LIVE ACTIVITY & IDLE TIME -->
+  @if (activeTab === 'telemetry') {
+    <div class="row g-3 mb-3">
+      <div class="col-6 col-md-2"><div class="tcrm-kpi-card"><div class="kpi-label">On Call Now</div><div class="kpi-val text-success">{{ summary.on_call_now || 0 }}</div></div></div>
+      <div class="col-6 col-md-2"><div class="tcrm-kpi-card"><div class="kpi-label">Between Calls</div><div class="kpi-val text-primary">{{ summary.active_between_calls_now || 0 }}</div></div></div>
+      <div class="col-6 col-md-2"><div class="tcrm-kpi-card"><div class="kpi-label">Idle / Hidden</div><div class="kpi-val text-warning">{{ summary.idle_or_hidden_now || 0 }}</div></div></div>
+      <div class="col-6 col-md-2"><div class="tcrm-kpi-card"><div class="kpi-label">Offline</div><div class="kpi-val text-secondary">{{ summary.offline_now || 0 }}</div></div></div>
+      <div class="col-6 col-md-2"><div class="tcrm-kpi-card"><div class="kpi-label">Total Calls</div><div class="kpi-val">{{ summary.total_calls || 0 }}</div></div></div>
+      <div class="col-6 col-md-2"><div class="tcrm-kpi-card"><div class="kpi-label">Quick Saves</div><div class="kpi-val text-danger">{{ summary.total_quick_saves || 0 }}</div></div></div>
+    </div>
+
+    <div class="tcrm-table-card">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr><th>Telecaller</th><th>Live Status</th><th>Calls (Conn/Pledges)</th><th>Avg Call Time</th><th>Total On-Call</th><th>Time Without Calls</th><th>Avg / Longest Gap</th><th>Idle / Hidden</th><th>Since Last Call</th><th></th></tr>
+          </thead>
+          <tbody>
+            @for (c of callers; track c.caller_id) {
+              <tr>
+                <td><div class="fw-semibold">{{ c.full_name }}</div><div class="x-small text-muted">Queue: {{ c.assigned_open_count }}</div></td>
+                <td><span class="tcrm-badge" [ngClass]="statusBadgeClass(c.live_status)">{{ c.live_status }}</span></td>
+                <td><strong>{{ c.calls_count }}</strong> ({{ c.connected_count }} / {{ c.pledged_count }})</td>
+                <td>{{ formatDuration(c.avg_call_seconds) }}</td>
+                <td>{{ formatDuration(c.total_on_call_seconds) }}</td>
+                <td class="fw-semibold text-danger">{{ formatDuration(c.non_calling_seconds) }}</td>
+                <td>{{ formatDuration(c.avg_gap_seconds) }} / {{ formatDuration(c.longest_gap_seconds) }}</td>
+                <td>{{ formatDuration(c.idle_tab_hidden_seconds) }}</td>
+                <td>{{ formatDuration(c.seconds_since_last_call) }}</td>
+                <td><button type="button" class="btn btn-sm btn-outline-primary" (click)="openTimeline(c)">Movement Log</button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  <!-- TAB 3: QUALITY & SPOT CHECKS -->
+  @if (activeTab === 'integrity' && integrityReport) {
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-md-4"><div class="tcrm-kpi-card"><div class="kpi-label">Team Avg No-Answer Rate</div><div class="kpi-val">{{ integrityReport.team_benchmarks?.team_avg_no_answer_rate_percent }}%</div></div></div>
+      <div class="col-12 col-md-4"><div class="tcrm-kpi-card"><div class="kpi-label">Team Avg Wrong-Number Rate</div><div class="kpi-val">{{ integrityReport.team_benchmarks?.team_avg_wrong_number_rate_percent }}%</div></div></div>
+      <div class="col-12 col-md-4"><div class="tcrm-kpi-card"><div class="kpi-label">Quick-Save Flags</div><div class="kpi-val text-danger">{{ integrityReport.team_benchmarks?.total_quick_saves }}</div></div></div>
+    </div>
+
+    <div class="tcrm-table-card">
+      <div class="p-3 border-bottom fw-bold">Supervisor Spot-Check Queue (Not Interested &amp; Wrong Number)</div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0 small">
+          <thead class="table-light"><tr><th>Lead</th><th>Contact &amp; Phone</th><th>Caller</th><th>Outcome</th><th>Status</th><th>Audit Action</th></tr></thead>
+          <tbody>
+            @for (s of integrityReport.spot_checks; track s.attempt_id) {
+              <tr>
+                <td>{{ s.lead_code }}</td>
+                <td>{{ s.contact_name }} <div class="x-small text-muted">{{ s.phone }}</div></td>
+                <td>{{ s.caller_name }}</td>
+                <td>{{ s.disposition }} <div class="x-small text-muted">{{ s.sub_reason }}</div></td>
+                <td><span class="badge bg-secondary">{{ s.spot_check_status }}</span></td>
+                <td class="d-flex gap-1 align-items-center">
+                  <input type="text" class="form-control form-control-sm" style="max-width: 140px;" [(ngModel)]="spotNotes[s.attempt_id]" placeholder="Notes" />
+                  <button type="button" class="btn btn-sm btn-outline-success" (click)="markSpotCheck(s, 'verified_accurate')">Accurate</button>
+                  <button type="button" class="btn btn-sm btn-outline-danger" (click)="markSpotCheck(s, 'flagged_mismatch')">Mismatch</button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="text-center py-3 text-muted">No spot-check candidates.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>
+
+<!-- Movement Timeline Drawer -->
+@if (selectedTimeline) {
+  <div class="tcrm-drawer-backdrop" (click)="selectedTimeline = null">
+    <div class="tcrm-drawer-panel" (click)="$event.stopPropagation()">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h5 class="fw-bold mb-0">{{ selectedTimeline.caller?.full_name }} — Movement Timeline</h5>
+          <div class="x-small text-muted">Date: {{ selectedTimeline.date || dateTo }}</div>
+        </div>
+        <button type="button" class="btn-close" (click)="selectedTimeline = null"></button>
+      </div>
+      @if (timelineLoading) {
+        <div class="text-center py-4 text-muted">Loading movement timeline...</div>
+      } @else {
+        <div class="list-group list-group-flush">
+          @for (item of selectedTimeline.timeline; track $index) {
+            <div class="list-group-item px-2 py-2 small" [class.bg-warning-subtle]="item.kind === 'gap_without_call'">
+              <div class="d-flex justify-content-between">
+                <strong>{{ item.label }}</strong>
+                <span class="x-small text-muted">{{ item.timestamp | date:'shortTime' }}</span>
+              </div>
+              @if (item.detail) { <div class="x-small text-muted mt-1">{{ item.detail }}</div> }
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+}
+
+<!-- Lead Trail Drawer -->
+@if (selectedTaskDetail) {
+  <div class="tcrm-drawer-backdrop" (click)="selectedTaskDetail = null">
+    <div class="tcrm-drawer-panel" (click)="$event.stopPropagation()">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h5 class="fw-bold mb-0">{{ selectedTaskDetail.lead_code }} — {{ selectedTaskDetail.contact_name }}</h5>
+          <div class="small text-muted">
+            Phone: <strong>{{ selectedTaskDetail.phone || '--' }}</strong> · Assigned: <strong>{{ selectedTaskDetail.assigned_to_name || 'Unassigned' }}</strong>
+          </div>
+        </div>
+        <button type="button" class="btn-close" (click)="selectedTaskDetail = null"></button>
+      </div>
+      @if (detailLoading) {
+        <div class="text-center py-4 text-muted small">Loading trail...</div>
+      } @else {
+        <h6 class="fw-bold small mb-2">Call Attempts</h6>
+        <ul class="list-group list-group-flush mb-3 small">
+          @for (att of selectedTaskDetail.call_attempts; track att.id) {
+            <li class="list-group-item px-0">
+              <div class="d-flex justify-content-between">
+                <div>
+                  <strong>{{ att.disposition_label || 'Active' }}</strong>
+                  @if (att.call_direction === 'inbound_return') { <span class="badge bg-info-subtle text-dark ms-1">Inbound Return</span> }
+                </div>
+                <span class="x-small text-muted">{{ att.started_at | date:'short' }} · {{ att.call_duration_seconds }}s</span>
+              </div>
+              <div class="x-small text-muted">Caller: {{ att.caller_name }}</div>
+              @if (att.notes) { <div>{{ att.notes }}</div> }
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  </div>
+}

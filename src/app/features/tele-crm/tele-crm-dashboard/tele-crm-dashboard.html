@@ -1,0 +1,200 @@
+<div class="tcrm-page">
+  <div class="tcrm-hero-card mb-3">
+    <div>
+      <h4><i class="bi bi-graph-up-arrow me-2"></i>Telecalling CRM &amp; Fundraising Dashboard</h4>
+      <div class="small opacity-75">
+        Conversion funnel, verified vs pledged totals, campaign ROI, and SLA compliance.
+      </div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap align-items-center">
+      <input type="date" class="form-control form-control-sm" style="width: auto;" [(ngModel)]="dateFrom" />
+      <input type="date" class="form-control form-control-sm" style="width: auto;" [(ngModel)]="dateTo" />
+      <select class="form-select form-select-sm" style="width: auto;" [(ngModel)]="projectId">
+        <option value="">All Projects</option>
+        @for (p of projects; track p.id) {
+          <option [value]="p.id">{{ p.name }}</option>
+        }
+      </select>
+      <select class="form-select form-select-sm" style="width: auto;" [(ngModel)]="campaignId">
+        <option value="">All Campaigns</option>
+        @for (c of campaigns; track c.id) {
+          <option [value]="c.id">{{ c.name }}</option>
+        }
+      </select>
+      <button type="button" class="btn btn-light btn-sm fw-semibold" (click)="loadDashboard()">Apply</button>
+    </div>
+  </div>
+
+  @if (data?.metric_disclaimer) {
+    <div class="alert alert-light border small py-2 mb-3">
+      <i class="bi bi-info-circle me-1 text-primary"></i>{{ data.metric_disclaimer }}
+    </div>
+  }
+
+  @if (data?.kpis; as k) {
+    <div class="row g-3 mb-3">
+      <div class="col-6 col-md-3">
+        <div class="tcrm-kpi-card">
+          <div class="kpi-label">Leads Received</div>
+          <div class="kpi-val">{{ k.leads_received }}</div>
+          <div class="kpi-sub">Unassigned: {{ k.leads_unassigned }} · Attempted: {{ k.leads_attempted }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="tcrm-kpi-card">
+          <div class="kpi-label">Contact Rate</div>
+          <div class="kpi-val">{{ k.contact_rate_percent }}%</div>
+          <div class="kpi-sub">{{ k.leads_connected }} connected / {{ k.leads_attempted }} attempted</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="tcrm-kpi-card">
+          <div class="kpi-label">Pledged (Unverified)</div>
+          <div class="kpi-val text-primary">₹{{ k.pledged_amount | number:'1.0-0' }}</div>
+          <div class="kpi-sub">Manual Call Attempts: {{ k.total_manual_attempts }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="tcrm-kpi-card">
+          <div class="kpi-label">Interested Later / Other Lang</div>
+          <div class="kpi-val text-info">{{ data.interested_later_count || 0 }} <span class="fs-6 text-muted">/ {{ data.other_language_count || 0 }}</span></div>
+          <div class="kpi-sub">Warm 1-2 wk list / Language queue</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4 Contact Types Breakdown -->
+    @if ((data.by_contact_type || []).length > 0) {
+      <div class="row g-2 mb-3">
+        @for (ct of data.by_contact_type; track ct.contact_type) {
+          <div class="col-6 col-md-3">
+            <div class="tcrm-panel py-2 px-3 d-flex justify-content-between align-items-center">
+              <span class="small fw-semibold">{{ ct.label }}</span>
+              <span class="badge bg-primary-subtle text-primary fs-6">{{ ct.leads }}</span>
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Funnel & SLA -->
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-lg-7">
+        <div class="tcrm-panel h-100">
+          <h6 class="fw-bold mb-3">Conversion Funnel</h6>
+          @for (stage of data.funnel; track stage.stage) {
+            <div class="mb-2">
+              <div class="d-flex justify-content-between small mb-1">
+                <span>{{ stage.stage }}</span>
+                <strong>{{ stage.count }}</strong>
+              </div>
+              <div class="progress" style="height: 10px;">
+                <div
+                  class="progress-bar bg-primary"
+                  [style.width.%]="k.leads_received ? (stage.count / k.leads_received) * 100 : 0"
+                ></div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+      <div class="col-12 col-lg-5">
+        <div class="tcrm-panel h-100">
+          <h6 class="fw-bold mb-3">Operations &amp; SLA Health</h6>
+          <div class="d-flex justify-content-between py-2 border-bottom small">
+            <span>First-Contact SLA Compliance</span>
+            <strong>{{ k.sla_compliance_percent }}%</strong>
+          </div>
+          <div class="d-flex justify-content-between py-2 border-bottom small">
+            <span>SLA Breached Leads</span>
+            <strong class="text-danger">{{ k.sla_breached_count }}</strong>
+          </div>
+          <div class="d-flex justify-content-between py-2 border-bottom small">
+            <span>Overdue Callbacks</span>
+            <strong class="text-warning">{{ k.overdue_callbacks }}</strong>
+          </div>
+          <div class="d-flex justify-content-between py-2 border-bottom small">
+            <span>Active Leads Without Next Action</span>
+            <strong>{{ k.active_without_next_action }}</strong>
+          </div>
+          <div class="d-flex justify-content-between py-2 small">
+            <span>Repeat Contribution Rate</span>
+            <strong>{{ k.repeat_contribution_rate_percent }}%</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Campaign ROI Table -->
+    <div class="tcrm-table-card mb-3">
+      <div class="p-3 border-bottom fw-bold">Campaign Collections &amp; ROI</div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr>
+              <th>Campaign</th>
+              <th>Project</th>
+              <th>Leads</th>
+              <th>Pledged</th>
+              <th>Verified Collected</th>
+              <th>Cost Spent</th>
+              <th>Cost / Acquired</th>
+              <th>Yield / 100 Leads</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of data.by_campaign; track c.campaign_id) {
+              <tr>
+                <td><strong>{{ c.campaign_name }}</strong> <span class="text-muted">({{ c.campaign_code }})</span></td>
+                <td>{{ c.project_name }}</td>
+                <td>{{ c.leads }}</td>
+                <td>₹{{ c.pledged_amount | number:'1.0-0' }}</td>
+                <td class="text-success fw-semibold">₹{{ c.verified_amount | number:'1.0-0' }}</td>
+                <td>₹{{ c.cost_spent | number:'1.0-0' }}</td>
+                <td>{{ c.cost_per_acquired_contributor !== null ? ('₹' + c.cost_per_acquired_contributor) : '--' }}</td>
+                <td>₹{{ c.yield_per_100_leads | number:'1.0-0' }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="8" class="text-center py-3 text-muted">No campaign activity in selected period.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Caller Summary -->
+    <div class="tcrm-table-card">
+      <div class="p-3 border-bottom fw-bold">Caller Activity Summary (Manually Logged Attempts)</div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr>
+              <th>Caller</th>
+              <th>Manual Call Attempts</th>
+              <th>Unique Leads</th>
+              <th>Connected</th>
+              <th>Avg Duration</th>
+              <th>Pledges Created</th>
+              <th>Pledged Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (cs of data.caller_summary; track cs.caller_id) {
+              <tr>
+                <td class="fw-semibold">{{ cs.caller__full_name }}</td>
+                <td>{{ cs.manual_call_attempts }}</td>
+                <td>{{ cs.unique_leads_attempted }}</td>
+                <td>{{ cs.connected_calls }}</td>
+                <td>{{ cs.avg_duration_seconds }}s</td>
+                <td>{{ cs.pledges_created }}</td>
+                <td>₹{{ cs.pledged_amount | number:'1.0-0' }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7" class="text-center py-3 text-muted">No calls logged in selected period.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>

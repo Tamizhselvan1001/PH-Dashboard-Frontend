@@ -1,0 +1,189 @@
+<div class="tcrm-page">
+  <div class="tcrm-hero-card mb-3">
+    <div>
+      <h4><i class="bi bi-person-lines-fill me-2"></i>Contacts Directory &amp; DNC Registry</h4>
+      <div class="small opacity-75">
+        Deduplicated contact base (phone numbers masked in lists), manual lead entry, and global Do-Not-Call suppression.
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      <button type="button" class="btn btn-light btn-sm fw-semibold" (click)="showCreateModal = true">
+        + Manual Lead
+      </button>
+    </div>
+  </div>
+
+  <div class="tcrm-panel mb-3">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+      <div class="btn-group btn-group-sm">
+        <button type="button" class="btn" [class.btn-primary]="activeTab === 'contacts'" [class.btn-outline-primary]="activeTab !== 'contacts'" (click)="activeTab = 'contacts'">
+          Contacts
+        </button>
+        <button type="button" class="btn" [class.btn-primary]="activeTab === 'dnc'" [class.btn-outline-primary]="activeTab !== 'dnc'" (click)="activeTab = 'dnc'">
+          Do-Not-Call List ({{ dncEntries.length }})
+        </button>
+      </div>
+
+      <div class="d-flex gap-2">
+        <input type="text" class="form-control form-control-sm" [(ngModel)]="searchQuery" placeholder="Search name, code, city..." (keyup.enter)="activeTab === 'contacts' ? loadContacts() : loadDnc()" />
+        <button type="button" class="btn btn-sm btn-outline-primary" (click)="activeTab === 'contacts' ? loadContacts() : loadDnc()">Search</button>
+      </div>
+    </div>
+
+    @if (activeTab === 'contacts') {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr><th>Code</th><th>Name</th><th>Phone</th><th>Language</th><th>City</th><th>Owner</th><th>DNC</th><th></th></tr>
+          </thead>
+          <tbody>
+            @for (c of contacts; track c.id) {
+              <tr>
+                <td class="fw-semibold">{{ c.contact_code }}</td>
+                <td>{{ c.full_name }}</td>
+                <td>{{ c.phone || c.masked_phone || '--' }}</td>
+                <td>{{ c.language }}</td>
+                <td>{{ c.city || '--' }}</td>
+                <td>{{ c.owner_caller_name || '--' }}</td>
+                <td><span class="badge" [class.bg-danger]="c.is_dnc" [class.bg-success]="!c.is_dnc">{{ c.is_dnc ? 'DNC' : 'OK' }}</span></td>
+                <td><button type="button" class="btn btn-sm btn-outline-primary" (click)="openContact(c)">360° View</button></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="8" class="text-center py-3 text-muted">No contacts found.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="row g-2 mb-3">
+        <div class="col-12 col-md-4"><input type="text" class="form-control form-control-sm" [(ngModel)]="dncPhone" placeholder="Phone (+91 or 10 digits)" /></div>
+        <div class="col-12 col-md-5"><input type="text" class="form-control form-control-sm" [(ngModel)]="dncReason" placeholder="Suppression reason" /></div>
+        <div class="col-12 col-md-3"><button type="button" class="btn btn-sm btn-danger w-100" (click)="addDnc()">Add to DNC</button></div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0 small">
+          <thead class="table-light"><tr><th>Phone</th><th>Reason</th><th>Source</th><th>Added By</th><th>Date</th><th></th></tr></thead>
+          <tbody>
+            @for (d of dncEntries; track d.id) {
+              <tr>
+                <td class="fw-semibold">{{ d.phone }}</td>
+                <td>{{ d.reason }}</td>
+                <td>{{ d.source }}</td>
+                <td>{{ d.added_by_name || '--' }}</td>
+                <td>{{ d.added_at | date:'short' }}</td>
+                <td>
+                  @if (d.is_active) {
+                    <button type="button" class="btn btn-sm btn-outline-secondary" (click)="deactivateDnc(d)">Deactivate</button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="text-center py-3 text-muted">No active DNC entries.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
+
+@if (showCreateModal) {
+  <div class="tcrm-modal-backdrop" (click)="showCreateModal = false">
+    <div class="tcrm-modal-card" (click)="$event.stopPropagation()">
+      <h5 class="fw-bold mb-3">Create Manual Lead</h5>
+      <div class="row g-2">
+        <div class="col-12 col-md-6"><label class="form-label small">Full Name *</label><input type="text" class="form-control form-control-sm" [(ngModel)]="newLead.full_name" /></div>
+        <div class="col-12 col-md-6"><label class="form-label small">Phone *</label><input type="text" class="form-control form-control-sm" [(ngModel)]="newLead.phone" /></div>
+        <div class="col-12 col-md-4"><label class="form-label small">Email</label><input type="email" class="form-control form-control-sm" [(ngModel)]="newLead.email" /></div>
+        <div class="col-12 col-md-4"><label class="form-label small">Language</label><input type="text" class="form-control form-control-sm" [(ngModel)]="newLead.language" /></div>
+        <div class="col-12 col-md-4"><label class="form-label small">City</label><input type="text" class="form-control form-control-sm" [(ngModel)]="newLead.city" /></div>
+        <div class="col-12 col-md-6">
+          <label class="form-label small">Project</label>
+          <select class="form-select form-select-sm" [(ngModel)]="newLead.project_id">
+            <option value="">-- Optional --</option>
+            @for (p of projects; track p.id) { <option [value]="p.id">{{ p.name }}</option> }
+          </select>
+        </div>
+        <div class="col-12 col-md-6">
+          <label class="form-label small">Campaign</label>
+          <select class="form-select form-select-sm" [(ngModel)]="newLead.campaign_id">
+            <option value="">-- Optional --</option>
+            @for (c of campaigns; track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+          </select>
+        </div>
+      </div>
+      <div class="d-flex justify-content-end gap-2 mt-3">
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="showCreateModal = false">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm" (click)="createLead()">Create Lead</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (selectedContact) {
+  <div class="tcrm-drawer-backdrop" (click)="selectedContact = null">
+    <div class="tcrm-drawer-panel" (click)="$event.stopPropagation()">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h5 class="fw-bold mb-0">{{ selectedContact.full_name }}</h5>
+          <div class="x-small text-muted">{{ selectedContact.contact_code }} · {{ selectedContact.phone || selectedContact.masked_phone }}</div>
+        </div>
+        <button type="button" class="btn-close" (click)="selectedContact = null"></button>
+      </div>
+      <div class="small mb-3">
+        <div>Email: {{ selectedContact.email || '--' }} · City: {{ selectedContact.city || '--' }}</div>
+        <div>Language: {{ selectedContact.language }} · Consent: {{ selectedContact.consent_status }}</div>
+        <div>Relationship Owner: <strong>{{ selectedContact.owner_caller_name || 'Unassigned' }}</strong></div>
+      </div>
+
+      <h6 class="fw-bold small">Assigned Leads / Tasks ({{ (selectedContact.call_tasks || []).length }})</h6>
+      <ul class="list-group list-group-flush mb-3 small">
+        @for (t of selectedContact.call_tasks; track t.id) {
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <span><strong>{{ t.lead_code }}</strong> · {{ t.campaign_name || t.source_type }}</span>
+            <span>{{ t.assigned_to_name || 'Unassigned' }} (<span class="text-muted">{{ t.status }}</span>)</span>
+          </li>
+        } @empty {
+          <li class="list-group-item px-0 text-muted">No leads created yet.</li>
+        }
+      </ul>
+
+      <h6 class="fw-bold small">Call History ({{ (selectedContact.call_attempts || []).length }})</h6>
+      <ul class="list-group list-group-flush mb-3 small">
+        @for (a of selectedContact.call_attempts; track a.id) {
+          <li class="list-group-item px-0">
+            <div class="d-flex justify-content-between">
+              <strong>{{ a.disposition_label || 'Active' }}</strong>
+              <span class="x-small text-muted">{{ a.started_at | date:'short' }} · {{ a.call_duration_seconds }}s</span>
+            </div>
+            <div class="x-small text-muted">Caller: {{ a.caller_name }} · Lead: {{ a.lead_code }}</div>
+            @if (a.notes) { <div>{{ a.notes }}</div> }
+          </li>
+        } @empty {
+          <li class="list-group-item px-0 text-muted">No calls logged yet.</li>
+        }
+      </ul>
+      <h6 class="fw-bold small">Acquisition Sources</h6>
+      <ul class="list-group list-group-flush mb-3 small">
+        @for (s of selectedContact.sources; track s.id) {
+          <li class="list-group-item px-0">{{ s.source_type }} ({{ s.first_seen | date:'short' }})</li>
+        }
+      </ul>
+      <h6 class="fw-bold small">Interactions Timeline</h6>
+      <ul class="list-group list-group-flush mb-3 small">
+        @for (i of selectedContact.interactions; track i.id) {
+          <li class="list-group-item px-0">
+            <strong>{{ i.channel }}</strong>: {{ i.summary }}
+            <div class="x-small text-muted">{{ i.created_at | date:'short' }}</div>
+          </li>
+        }
+      </ul>
+      @if (!selectedContact.anonymized_at) {
+        <button type="button" class="btn btn-outline-danger btn-sm" (click)="anonymize(selectedContact)">
+          DPDP Anonymize PII
+        </button>
+      }
+    </div>
+  </div>
+}

@@ -1,0 +1,129 @@
+<div class="tcrm-page">
+  <div class="tcrm-hero-card mb-3">
+    <div>
+      <h4><i class="bi bi-gear me-2"></i>CRM Setup</h4>
+      <div class="small opacity-75">Manage campaigns &amp; call scripts, Telecaller languages &amp; capacity, and exports/audit logs.</div>
+    </div>
+    <div class="btn-group btn-group-sm">
+      <button type="button" class="btn" [class.btn-light]="activeTab === 'campaigns'" [class.btn-outline-light]="activeTab !== 'campaigns'" (click)="activeTab = 'campaigns'">Campaigns &amp; Scripts</button>
+      <button type="button" class="btn" [class.btn-light]="activeTab === 'callers'" [class.btn-outline-light]="activeTab !== 'callers'" (click)="activeTab = 'callers'">Telecallers</button>
+      <button type="button" class="btn" [class.btn-light]="activeTab === 'audit'" [class.btn-outline-light]="activeTab !== 'audit'" (click)="activeTab = 'audit'">Exports &amp; Audit</button>
+    </div>
+  </div>
+
+  @if (activeTab === 'campaigns') {
+    <div class="tcrm-panel mb-3">
+      <h6 class="fw-bold mb-2">New Campaign &amp; Call Script</h6>
+      <div class="row g-2">
+        <div class="col-6 col-md-3"><label class="form-label x-small">Code *</label><input type="text" class="form-control form-control-sm" [(ngModel)]="newCampaign.code" placeholder="FOOD-2026" /></div>
+        <div class="col-6 col-md-3"><label class="form-label x-small">Name *</label><input type="text" class="form-control form-control-sm" [(ngModel)]="newCampaign.name" placeholder="Food Drive" /></div>
+        <div class="col-6 col-md-3">
+          <label class="form-label x-small">Initiative *</label>
+          <select class="form-select form-select-sm" [(ngModel)]="newCampaign.project">
+            @for (p of projects; track p.id) { <option [value]="p.id">{{ p.name }}</option> }
+          </select>
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="form-label x-small">Type</label>
+          <select class="form-select form-select-sm" [(ngModel)]="newCampaign.campaign_type">
+            <option value="new_lead">New Lead</option>
+            <option value="renewal">Renewal</option>
+            <option value="lapsed">Lapsed</option>
+            <option value="chat_followup">Chat Follow-up</option>
+          </select>
+        </div>
+        <div class="col-12"><label class="form-label x-small">Call Script</label><textarea class="form-control form-control-sm" rows="2" [(ngModel)]="newCampaign.script"></textarea></div>
+        <div class="col-12 text-end"><button type="button" class="btn btn-sm btn-primary" (click)="createCampaign()">Save Campaign</button></div>
+      </div>
+    </div>
+
+    <div class="tcrm-table-card">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light"><tr><th>Code</th><th>Name</th><th>Initiative</th><th>Retries</th><th>SLA</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            @for (c of campaigns; track c.id) {
+              <tr>
+                <td class="fw-semibold">{{ c.code }}</td>
+                <td>{{ c.name }}</td>
+                <td>{{ c.project_name }}</td>
+                <td>{{ c.max_retry_attempts }}</td>
+                <td>{{ c.sla_first_contact_minutes }}m</td>
+                <td><span class="badge" [class.bg-success]="c.is_active" [class.bg-secondary]="!c.is_active">{{ c.is_active ? 'Active' : 'Paused' }}</span></td>
+                <td><button type="button" class="btn btn-sm btn-outline-secondary" (click)="toggleCampaignActive(c)">{{ c.is_active ? 'Pause' : 'Activate' }}</button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  @if (activeTab === 'callers') {
+    <div class="tcrm-table-card">
+      <div class="p-3 border-bottom fw-bold">Telecaller Languages &amp; Daily Capacity (Telecaller Role Only)</div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0 small">
+          <thead class="table-light"><tr><th>Telecaller</th><th>Languages (comma separated)</th><th>Daily Capacity</th><th>Available</th><th></th></tr></thead>
+          <tbody>
+            @for (c of callers; track c.user) {
+              <tr>
+                <td class="fw-semibold">{{ c.full_name }}</td>
+                <td><input type="text" class="form-control form-control-sm" [(ngModel)]="langTextMap[c.user]" placeholder="English, Tamil" /></td>
+                <td style="max-width: 110px;"><input type="number" class="form-control form-control-sm" [(ngModel)]="c.daily_capacity" /></td>
+                <td><input type="checkbox" class="form-check-input" [(ngModel)]="c.is_available" /></td>
+                <td><button type="button" class="btn btn-sm btn-primary" (click)="saveCaller(c)">Save</button></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5" class="text-center py-3 text-muted">No Telecaller accounts found.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  @if (activeTab === 'audit') {
+    <div class="tcrm-panel mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div class="small fw-bold">Daily Outbound CSV Exports (Admin &amp; Management Only)</div>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-sm btn-outline-primary" (click)="downloadExport('updated_contacts')">Export Contacts</button>
+        <button type="button" class="btn btn-sm btn-outline-primary" (click)="downloadExport('pledges')">Export Pledges</button>
+        <button type="button" class="btn btn-sm btn-outline-danger" (click)="downloadExport('dnc_list')">Export DNC</button>
+      </div>
+    </div>
+
+    <div class="tcrm-table-card">
+      <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+        <span class="fw-bold">Immutable Security Audit Log</span>
+        <select class="form-select form-select-sm" style="width: auto;" [(ngModel)]="auditActionFilter" (change)="loadAuditLogs()">
+          <option value="">All Actions</option>
+          <option value="number_reveal">Number Reveal</option>
+          <option value="export">Data Export</option>
+          <option value="reassignment">Reassignment</option>
+          <option value="rollback">Import Rollback</option>
+          <option value="dnc_add">DNC Added</option>
+          <option value="dpdp_anonymize">DPDP Anonymize</option>
+        </select>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0 small">
+          <thead class="table-light"><tr><th>Timestamp</th><th>Actor</th><th>Action</th><th>Object</th><th>Details</th></tr></thead>
+          <tbody>
+            @for (a of auditLogs; track a.id) {
+              <tr>
+                <td>{{ a.created_at | date:'short' }}</td>
+                <td>{{ a.actor_name || 'System' }}</td>
+                <td><span class="badge bg-dark">{{ a.action }}</span></td>
+                <td>{{ a.object_type }}:{{ a.object_id }}</td>
+                <td class="x-small text-muted">{{ a.after_data | json }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5" class="text-center py-3 text-muted">No audit logs recorded.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>

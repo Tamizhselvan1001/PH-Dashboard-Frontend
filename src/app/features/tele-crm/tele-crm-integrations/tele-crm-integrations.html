@@ -1,0 +1,90 @@
+<div class="tcrm-page">
+  <div class="tcrm-hero-card mb-3">
+    <div>
+      <h4><i class="bi bi-plug me-2"></i>Integrations &amp; Webhook Health</h4>
+      <div class="small opacity-75">Meta Lead Ads &amp; Tawk.to real-time webhook diagnostics, raw payload replay, and phone-less chat resolution.</div>
+    </div>
+    <button type="button" class="btn btn-light btn-sm fw-semibold" (click)="pullMeta()">
+      <i class="bi bi-cloud-download me-1"></i>Run Meta Safety-Net Pull
+    </button>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-12 col-md-6">
+      <div class="tcrm-kpi-card">
+        <div class="kpi-label">Meta Lead Ads Webhook</div>
+        <div class="small">Last Event: <strong>{{ health.meta?.last_received_at ? (health.meta.last_received_at | date:'short') : 'Never' }}</strong></div>
+        <div class="small text-danger">Failed Events: {{ health.meta?.failed_count || 0 }}</div>
+        <div class="x-small text-muted mt-1">Endpoint: <code>/tele-crm/webhooks/meta/</code></div>
+      </div>
+    </div>
+    <div class="col-12 col-md-6">
+      <div class="tcrm-kpi-card">
+        <div class="kpi-label">Tawk.to Webchat Webhook</div>
+        <div class="small">Last Event: <strong>{{ health.tawk?.last_received_at ? (health.tawk.last_received_at | date:'short') : 'Never' }}</strong></div>
+        <div class="small text-warning">Needs Contact Info: {{ health.tawk?.needs_contact_info_count || 0 }} · Failed: {{ health.tawk?.failed_count || 0 }}</div>
+        <div class="x-small text-muted mt-1">Endpoint: <code>/tele-crm/webhooks/tawk/</code></div>
+      </div>
+    </div>
+  </div>
+
+  @if (needsInfoTasks.length > 0) {
+    <div class="tcrm-table-card mb-3">
+      <div class="p-3 border-bottom fw-bold text-warning">Needs Contact Info Bucket (Chats Without Phone)</div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0 small">
+          <thead class="table-light"><tr><th>Lead</th><th>Name</th><th>Source</th><th>Attach Phone</th></tr></thead>
+          <tbody>
+            @for (t of needsInfoTasks; track t.id) {
+              <tr>
+                <td>{{ t.lead_code }}</td>
+                <td>{{ t.contact_name }}</td>
+                <td>{{ t.source_type }}</td>
+                <td class="d-flex gap-2">
+                  <input type="text" class="form-control form-control-sm" style="max-width: 180px;" [(ngModel)]="phoneFixMap[t.id]" placeholder="10-digit phone" />
+                  <button type="button" class="btn btn-sm btn-primary" (click)="resolvePhone(t)">Attach &amp; Queue</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  <div class="tcrm-table-card">
+    <div class="p-3 border-bottom fw-bold">Raw Webhook Event Log</div>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0 small">
+        <thead class="table-light"><tr><th>Provider</th><th>External ID</th><th>Status</th><th>Received</th><th>Error</th><th></th></tr></thead>
+        <tbody>
+          @for (e of events; track e.id) {
+            <tr>
+              <td class="text-uppercase fw-semibold">{{ e.provider }}</td>
+              <td>{{ e.external_id }}</td>
+              <td><span class="badge bg-secondary">{{ e.status }}</span></td>
+              <td>{{ e.received_at | date:'short' }}</td>
+              <td class="text-danger">{{ e.error || '--' }}</td>
+              <td class="d-flex gap-1">
+                <button type="button" class="btn btn-sm btn-outline-secondary" (click)="selectedPayload = e.payload">JSON</button>
+                <button type="button" class="btn btn-sm btn-outline-primary" (click)="replay(e)">Replay</button>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6" class="text-center py-3 text-muted">No webhook events received yet.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+@if (selectedPayload) {
+  <div class="tcrm-modal-backdrop" (click)="selectedPayload = null">
+    <div class="tcrm-modal-card" (click)="$event.stopPropagation()">
+      <h6 class="fw-bold mb-2">Raw Webhook Payload</h6>
+      <pre class="bg-light p-2 rounded small" style="max-height: 400px; overflow: auto;">{{ selectedPayload | json }}</pre>
+      <div class="text-end"><button type="button" class="btn btn-sm btn-secondary" (click)="selectedPayload = null">Close</button></div>
+    </div>
+  </div>
+}

@@ -1,0 +1,332 @@
+<div class="tcrm-page">
+  <div class="tcrm-hero-card mb-3">
+    <div>
+      <h4><i class="bi bi-cloud-arrow-up me-2"></i>Upload &amp; Sources</h4>
+      <div class="small opacity-75">
+        Upload CSV/Excel for any of the 4 Contact Types, download sample templates, or inspect live Meta &amp; Tawk.to webhooks.
+      </div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <div class="btn-group btn-group-sm">
+        <button type="button" class="btn" [class.btn-light]="activeTab === 'upload'" [class.btn-outline-light]="activeTab !== 'upload'" (click)="activeTab = 'upload'">
+          Upload CSV / Excel
+        </button>
+        <button type="button" class="btn" [class.btn-light]="activeTab === 'webhooks'" [class.btn-outline-light]="activeTab !== 'webhooks'" (click)="activeTab = 'webhooks'">
+          Live Webhooks
+        </button>
+      </div>
+      @if (activeTab === 'upload' && step > 1) {
+        <button type="button" class="btn btn-outline-light btn-sm" (click)="resetWizard()">New Upload</button>
+      }
+    </div>
+  </div>
+
+  @if (activeTab === 'upload') {
+    <!-- Guided Wizard -->
+    <div class="tcrm-panel mb-4">
+      <div class="d-flex gap-2 flex-wrap mb-3 small">
+        <span class="badge" [class.bg-primary]="step === 1" [class.bg-secondary]="step !== 1">1. Select Type &amp; Upload</span>
+        <span class="badge" [class.bg-primary]="step === 2" [class.bg-secondary]="step !== 2">2. Map Columns</span>
+        <span class="badge" [class.bg-primary]="step === 3" [class.bg-secondary]="step !== 3">3. Preview &amp; Validate</span>
+        <span class="badge" [class.bg-success]="step === 4" [class.bg-secondary]="step !== 4">4. Committed</span>
+      </div>
+
+      @if (step === 1) {
+        <!-- 4 Fixed Contact Type Selector -->
+        <label class="form-label small fw-bold">Choose Contact Type *</label>
+        <div class="row g-2 mb-3">
+          @for (ct of contactTypes; track ct.code) {
+            <div class="col-6 col-md-3">
+              <div
+                class="border rounded p-2 h-100"
+                style="cursor: pointer;"
+                [class.border-primary]="contactType === ct.code"
+                [class.bg-light]="contactType === ct.code"
+                (click)="onContactTypeChange(ct.code)"
+              >
+                <div class="fw-bold small text-primary">{{ ct.label }}</div>
+                <div class="x-small text-muted">{{ ct.desc }}</div>
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="row g-3">
+          <div class="col-12 col-md-4">
+            <label class="form-label small fw-semibold">Saved Mapping Template</label>
+            <select class="form-select form-select-sm" [(ngModel)]="mappingTemplateId">
+              <option value="">Auto-detect Headers</option>
+              @for (t of templates; track t.id) {
+                <option [value]="t.id">{{ t.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label small fw-semibold">Default Campaign</label>
+            <select class="form-select form-select-sm" [(ngModel)]="campaignId">
+              <option value="">-- Optional --</option>
+              @for (c of campaigns; track c.id) {
+                <option [value]="c.id">{{ c.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label small fw-semibold">Select CSV / XLSX File *</label>
+            <input type="file" class="form-control form-control-sm" accept=".csv,.xlsx,.xlsm" (change)="onFileSelected($event)" />
+          </div>
+        </div>
+
+        <div class="mt-3 text-end">
+          <button type="button" class="btn btn-primary" [disabled]="!selectedFile || busy" (click)="uploadFile()">
+            {{ busy ? 'Staging...' : 'Stage File & Continue' }}
+          </button>
+        </div>
+
+        <!-- Dual Sample Reference Downloads -->
+        <div class="mt-4 pt-3 border-top">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+            <div>
+              <h6 class="fw-bold mb-0"><i class="bi bi-file-earmark-spreadsheet me-1 text-primary"></i>Sample Reference Files</h6>
+              <div class="x-small text-muted">Download the exact sample format for either simple Leads or rich Previous Contributors (multiple rows per contact).</div>
+            </div>
+            <button type="button" class="btn btn-link btn-sm text-decoration-none" (click)="showSampleFormat = !showSampleFormat">
+              {{ showSampleFormat ? 'Hide Preview' : 'Show Preview' }}
+            </button>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-12 col-lg-6">
+              <div class="border rounded p-3 bg-light h-100">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                  <strong class="small">1. Sample Leads (Web Chat / Website / Meta)</strong>
+                  <div class="d-flex gap-1">
+                    <a href="/samples/tele-crm-sample-leads.csv" download="tele-crm-sample-leads.csv" class="btn btn-outline-primary btn-sm py-0 px-2">CSV</a>
+                    <a href="/samples/tele-crm-sample-leads.xlsx" download="tele-crm-sample-leads.xlsx" class="btn btn-outline-success btn-sm py-0 px-2">Excel</a>
+                  </div>
+                </div>
+                @if (showSampleFormat) {
+                  <table class="table table-sm table-bordered mb-0 x-small bg-white">
+                    <thead><tr><th>Name</th><th>Mobile</th><th>Email</th><th>Sub Source</th><th>Interested Campaign</th></tr></thead>
+                    <tbody>
+                      @for (r of sampleLeadsRows; track r.mobile) {
+                        <tr><td>{{ r.name }}</td><td>{{ r.mobile }}</td><td>{{ r.email }}</td><td>{{ r.subSource }}</td><td>{{ r.interest }}</td></tr>
+                      }
+                    </tbody>
+                  </table>
+                }
+              </div>
+            </div>
+
+            <div class="col-12 col-lg-6">
+              <div class="border rounded p-3 bg-light h-100">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                  <strong class="small">2. Sample Previous Contributors (Multi-Contribution)</strong>
+                  <div class="d-flex gap-1">
+                    <a href="/samples/tele-crm-sample-contributors.csv" download="tele-crm-sample-contributors.csv" class="btn btn-outline-primary btn-sm py-0 px-2">CSV</a>
+                    <a href="/samples/tele-crm-sample-contributors.xlsx" download="tele-crm-sample-contributors.xlsx" class="btn btn-outline-success btn-sm py-0 px-2">Excel</a>
+                  </div>
+                </div>
+                @if (showSampleFormat) {
+                  <table class="table table-sm table-bordered mb-0 x-small bg-white">
+                    <thead><tr><th>Name</th><th>Mobile</th><th>Special Date</th><th>Occasion</th><th>Amount</th><th>Campaign</th></tr></thead>
+                    <tbody>
+                      @for (r of sampleContributorRows; track $index) {
+                        <tr><td>{{ r.name }}</td><td>{{ r.mobile }}</td><td>{{ r.specialDate }}</td><td>{{ r.occasion }}</td><td>₹{{ r.amount }}</td><td>{{ r.campaign }}</td></tr>
+                      }
+                    </tbody>
+                  </table>
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+
+      @if (step === 2 && currentBatch) {
+        <p class="small text-muted">
+          Batch <strong>{{ currentBatch.batch_code }}</strong> ({{ currentBatch.contact_type_label }}) staged <strong>{{ currentBatch.total_rows }}</strong> rows.
+        </p>
+        <div class="row g-2 mb-3">
+          @for (h of currentBatch.headers; track h) {
+            <div class="col-12 col-md-4">
+              <div class="border rounded p-2 bg-light">
+                <div class="x-small fw-bold text-truncate mb-1">{{ h }}</div>
+                <select class="form-select form-select-sm" [(ngModel)]="columnMap[h]">
+                  <option value="">-- Ignore Column --</option>
+                  @for (cf of canonicalFields; track cf) {
+                    <option [value]="cf">{{ cf }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+          }
+        </div>
+        <div class="row g-2 align-items-end">
+          <div class="col-12 col-md-5">
+            <label class="form-label small fw-semibold">Save as Reusable Template (Optional)</label>
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="saveTemplateName" placeholder="e.g., Previous Contributors Sheet" />
+          </div>
+          <div class="col-12 col-md-7 text-end">
+            <button type="button" class="btn btn-primary" [disabled]="busy" (click)="runPreview()">
+              {{ busy ? 'Validating...' : 'Validate & Preview' }}
+            </button>
+          </div>
+        </div>
+      }
+
+      @if (step === 3 && currentBatch) {
+        <div class="row g-2 mb-3 text-center">
+          <div class="col-4 col-md-2"><div class="border rounded p-2"><div class="x-small text-muted">Total</div><div class="fw-bold fs-5">{{ currentBatch.total_rows }}</div></div></div>
+          <div class="col-4 col-md-2"><div class="border rounded p-2"><div class="x-small text-success">New</div><div class="fw-bold fs-5 text-success">{{ currentBatch.new_count }}</div></div></div>
+          <div class="col-4 col-md-2"><div class="border rounded p-2"><div class="x-small text-primary">Merged</div><div class="fw-bold fs-5 text-primary">{{ currentBatch.merged_count }}</div></div></div>
+          <div class="col-4 col-md-2"><div class="border rounded p-2"><div class="x-small text-warning">Review</div><div class="fw-bold fs-5 text-warning">{{ currentBatch.review_count }}</div></div></div>
+          <div class="col-4 col-md-2"><div class="border rounded p-2"><div class="x-small text-danger">Invalid</div><div class="fw-bold fs-5 text-danger">{{ currentBatch.invalid_count }}</div></div></div>
+          <div class="col-4 col-md-2"><div class="border rounded p-2"><div class="x-small text-dark">DNC</div><div class="fw-bold fs-5">{{ currentBatch.dnc_count }}</div></div></div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <label class="small">
+            <input type="checkbox" class="form-check-input me-1" [(ngModel)]="autoAllocate" />Auto-allocate to available Telecallers
+          </label>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm" (click)="downloadErrors(currentBatch)">Error CSV</button>
+            <button type="button" class="btn btn-success" [disabled]="busy" (click)="confirmCommit()">
+              {{ busy ? 'Committing...' : 'Confirm & Commit Batch' }}
+            </button>
+          </div>
+        </div>
+        <div class="table-responsive" style="max-height: 240px;">
+          <table class="table table-sm table-bordered small mb-0">
+            <thead class="table-light"><tr><th>Row</th><th>Status</th><th>Tier</th><th>Preview</th><th>Errors</th></tr></thead>
+            <tbody>
+              @for (r of sampleRows; track r.id) {
+                <tr>
+                  <td>{{ r.row_number }}</td>
+                  <td><span class="badge bg-secondary">{{ r.status }}</span></td>
+                  <td>{{ r.match_tier }}</td>
+                  <td>{{ r.normalized_data?.full_name }} ({{ r.normalized_data?.normalized_phone || 'invalid' }})</td>
+                  <td class="text-danger">{{ (r.validation_errors || []).join(', ') }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      @if (step === 4 && currentBatch) {
+        <div class="alert alert-success mb-0">
+          Batch <strong>{{ currentBatch.batch_code }}</strong> committed! New: {{ currentBatch.new_count }}, Merged: {{ currentBatch.merged_count }}, Review Queue: {{ currentBatch.review_count }}.
+        </div>
+      }
+    </div>
+
+    <!-- Batch History -->
+    <div class="tcrm-table-card">
+      <div class="p-3 border-bottom fw-bold">Upload Batch History &amp; Rollback</div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light"><tr><th>Batch</th><th>File</th><th>Contact Type</th><th>Status</th><th>Counts (New/Merge/Rev/Inv/DNC)</th><th>By</th><th></th></tr></thead>
+          <tbody>
+            @for (b of batches; track b.id) {
+              <tr>
+                <td class="fw-semibold">{{ b.batch_code }}</td>
+                <td>{{ b.original_filename }}</td>
+                <td><span class="badge bg-primary-subtle text-primary">{{ b.contact_type_label || b.contact_type }}</span></td>
+                <td><span class="badge bg-secondary">{{ b.status }}</span></td>
+                <td>{{ b.new_count }} / {{ b.merged_count }} / {{ b.review_count }} / {{ b.invalid_count }} / {{ b.dnc_count }}</td>
+                <td>{{ b.uploaded_by_name }}</td>
+                <td class="d-flex gap-1">
+                  <button type="button" class="btn btn-outline-secondary btn-sm" (click)="downloadErrors(b)">Errors</button>
+                  @if (b.status === 'completed' && b.can_rollback) {
+                    <button type="button" class="btn btn-outline-danger btn-sm" (click)="rollback(b)">Rollback</button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7" class="text-center py-3 text-muted">No uploads yet.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  } @else {
+    <!-- TAB 2: LIVE WEBHOOKS -->
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-md-6">
+        <div class="tcrm-kpi-card">
+          <div class="d-flex justify-content-between">
+            <div class="kpi-label">Meta Lead Ads Webhook</div>
+            <button type="button" class="btn btn-sm btn-outline-primary py-0" (click)="pullMeta()">Pull Missed Leads</button>
+          </div>
+          <div class="small">Last Event: <strong>{{ health.meta?.last_received_at ? (health.meta.last_received_at | date:'short') : 'Never' }}</strong></div>
+          <div class="x-small text-muted">Endpoint: <code>/tele-crm/webhooks/meta/</code></div>
+        </div>
+      </div>
+      <div class="col-12 col-md-6">
+        <div class="tcrm-kpi-card">
+          <div class="kpi-label">Tawk.to Webchat Webhook</div>
+          <div class="small">Last Event: <strong>{{ health.tawk?.last_received_at ? (health.tawk.last_received_at | date:'short') : 'Never' }}</strong></div>
+          <div class="x-small text-muted">Needs Phone: {{ health.tawk?.needs_contact_info_count || 0 }} · Endpoint: <code>/tele-crm/webhooks/tawk/</code></div>
+        </div>
+      </div>
+    </div>
+
+    @if (needsInfoTasks.length > 0) {
+      <div class="tcrm-table-card mb-3">
+        <div class="p-3 border-bottom fw-bold text-warning">Chats Missing Phone Number</div>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0 small">
+            <thead class="table-light"><tr><th>Lead</th><th>Name</th><th>Attach Phone</th></tr></thead>
+            <tbody>
+              @for (t of needsInfoTasks; track t.id) {
+                <tr>
+                  <td>{{ t.lead_code }}</td>
+                  <td>{{ t.contact_name }}</td>
+                  <td class="d-flex gap-2">
+                    <input type="text" class="form-control form-control-sm" style="max-width: 180px;" [(ngModel)]="phoneFixMap[t.id]" placeholder="10-digit phone" />
+                    <button type="button" class="btn btn-sm btn-primary" (click)="resolvePhone(t)">Attach &amp; Queue</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+
+    <div class="tcrm-table-card">
+      <div class="p-3 border-bottom fw-bold">Raw Webhook Event Log</div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0 small">
+          <thead class="table-light"><tr><th>Provider</th><th>External ID</th><th>Status</th><th>Received</th><th>Error</th><th></th></tr></thead>
+          <tbody>
+            @for (e of webhookEvents; track e.id) {
+              <tr>
+                <td class="text-uppercase fw-semibold">{{ e.provider }}</td>
+                <td>{{ e.external_id }}</td>
+                <td><span class="badge bg-secondary">{{ e.status }}</span></td>
+                <td>{{ e.received_at | date:'short' }}</td>
+                <td class="text-danger">{{ e.error || '--' }}</td>
+                <td class="d-flex gap-1">
+                  <button type="button" class="btn btn-sm btn-outline-secondary" (click)="selectedPayload = e.payload">JSON</button>
+                  <button type="button" class="btn btn-sm btn-outline-primary" (click)="replayWebhook(e)">Replay</button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="text-center py-3 text-muted">No webhook events yet.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>
+
+@if (selectedPayload) {
+  <div class="tcrm-modal-backdrop" (click)="selectedPayload = null">
+    <div class="tcrm-modal-card" (click)="$event.stopPropagation()">
+      <h6 class="fw-bold mb-2">Raw Webhook Payload</h6>
+      <pre class="bg-light p-2 rounded small" style="max-height: 400px; overflow: auto;">{{ selectedPayload | json }}</pre>
+      <div class="text-end"><button type="button" class="btn btn-sm btn-secondary" (click)="selectedPayload = null">Close</button></div>
+    </div>
+  </div>
+}

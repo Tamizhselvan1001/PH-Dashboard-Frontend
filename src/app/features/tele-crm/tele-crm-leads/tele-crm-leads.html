@@ -1,0 +1,439 @@
+<div class="tcrm-page">
+  <div class="tcrm-hero-card mb-3">
+    <div>
+      <h4><i class="bi bi-people-fill me-2"></i>Leads &amp; Contacts</h4>
+      <div class="small opacity-75">
+        4 Contact Types, warm Interested Later follow-ups, Other Language queue, duplicates, and DNC suppression.
+      </div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <button type="button" class="btn btn-outline-light btn-sm" (click)="runAutoAllocate()">
+        <i class="bi bi-magic me-1"></i>Auto-Allocate ({{ workload.unassigned_count }})
+      </button>
+      <button type="button" class="btn btn-light btn-sm fw-semibold" (click)="showAddModal = true">
+        + Add Lead
+      </button>
+    </div>
+  </div>
+
+  <!-- Telecaller Workload Strip (Click to filter All Leads by Telecaller) -->
+  <div class="row g-2 mb-3">
+    @for (c of workload.callers; track c.user_id) {
+      <div class="col-6 col-md-3">
+        <div
+          class="tcrm-kpi-card"
+          style="cursor: pointer;"
+          [class.border-primary]="filterAssignedTo === ('' + c.user_id) && activeTab === 'all'"
+          (click)="filterByCaller(c.user_id)"
+        >
+          <div class="d-flex justify-content-between">
+            <div class="fw-semibold small">{{ c.full_name }}</div>
+            <span class="badge" [class.bg-success]="c.is_available" [class.bg-secondary]="!c.is_available">
+              {{ c.is_available ? 'Avail' : 'Away' }}
+            </span>
+          </div>
+          <div class="kpi-val mt-1">{{ c.open_tasks }} <span class="fs-6 fw-normal text-muted">/ {{ c.daily_capacity }}</span></div>
+          <div class="x-small text-muted">{{ (c.languages || []).join(', ') || 'Any' }} · Click to filter</div>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- 5-Tab Bar -->
+  <div class="tcrm-panel mb-3">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+      <div class="btn-group btn-group-sm flex-wrap">
+        <button type="button" class="btn" [class.btn-primary]="activeTab === 'all'" [class.btn-outline-primary]="activeTab !== 'all'" (click)="activeTab = 'all'">
+          All Leads ({{ tasks.length }})
+        </button>
+        <button type="button" class="btn" [class.btn-info]="activeTab === 'interested_later'" [class.btn-outline-info]="activeTab !== 'interested_later'" (click)="activeTab = 'interested_later'">
+          Interested Later ({{ laterTasks.length }})
+        </button>
+        <button type="button" class="btn" [class.btn-warning]="activeTab === 'other_language'" [class.btn-outline-warning]="activeTab !== 'other_language'" (click)="activeTab = 'other_language'">
+          Other Language ({{ otherLangTasks.length }})
+        </button>
+        <button type="button" class="btn" [class.btn-primary]="activeTab === 'duplicates'" [class.btn-outline-primary]="activeTab !== 'duplicates'" (click)="activeTab = 'duplicates'">
+          Duplicates ({{ duplicates.length }})
+        </button>
+        <button type="button" class="btn" [class.btn-danger]="activeTab === 'dnc'" [class.btn-outline-danger]="activeTab !== 'dnc'" (click)="activeTab = 'dnc'">
+          DNC List ({{ dncEntries.length }})
+        </button>
+      </div>
+
+      <div class="input-group input-group-sm" style="max-width: 280px;">
+        <input
+          type="text"
+          class="form-control"
+          [(ngModel)]="searchQuery"
+          placeholder="Search phone, name, sub-source..."
+          (keyup.enter)="loadTasks(); loadInterestedLater(); loadDnc()"
+        />
+        <button type="button" class="btn btn-outline-primary" (click)="loadTasks(); loadInterestedLater(); loadDnc()">Search</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: ALL LEADS -->
+    @if (activeTab === 'all') {
+      <div class="row g-2 align-items-end mb-3">
+        <div class="col-6 col-md-2">
+          <label class="form-label x-small fw-bold">Contact Type</label>
+          <select class="form-select form-select-sm" [(ngModel)]="filterContactType" (change)="loadTasks()">
+            <option value="">All 4 Types</option>
+            @for (ct of contactTypeOptions; track ct.code) {
+              <option [value]="ct.code">{{ ct.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label x-small fw-bold">Status</label>
+          <select class="form-select form-select-sm" [(ngModel)]="filterStatus" (change)="loadTasks()">
+            <option value="">All</option>
+            <option value="new">New</option>
+            <option value="assigned">Assigned</option>
+            <option value="in_progress">In Progress</option>
+            <option value="follow_up">Follow-up</option>
+            <option value="interested_later">Interested Later</option>
+            <option value="other_language">Other Language</option>
+            <option value="committed">Committed</option>
+            <option value="converted">Converted</option>
+          </select>
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label x-small fw-bold">Telecaller</label>
+          <select class="form-select form-select-sm" [(ngModel)]="filterAssignedTo" (change)="loadTasks()">
+            <option value="">All Callers</option>
+            @for (c of workload.callers; track c.user_id) {
+              <option [value]="c.user_id">{{ c.full_name }}</option>
+            }
+          </select>
+        </div>
+        <div class="col-6 col-md-2">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="unassLeads" [(ngModel)]="filterUnassigned" (change)="loadTasks()" />
+            <label class="form-check-label small" for="unassLeads">Unassigned Only</label>
+          </div>
+        </div>
+        <div class="col-12 col-md-4 d-flex gap-2 justify-content-md-end align-items-center">
+          <select class="form-select form-select-sm" style="max-width: 150px;" [(ngModel)]="targetCallerId">
+            <option [ngValue]="null">Unassign</option>
+            @for (c of workload.callers; track c.user_id) {
+              <option [ngValue]="c.user_id">{{ c.full_name }}</option>
+            }
+          </select>
+          <button type="button" class="btn btn-sm btn-primary" [disabled]="selectedTaskIds.size === 0" (click)="reassignSelected()">
+            Assign ({{ selectedTaskIds.size }})
+          </button>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr>
+              <th><input type="checkbox" class="form-check-input" (change)="toggleAllTasks($any($event.target).checked)" /></th>
+              <th>Lead</th>
+              <th>Contact &amp; Type</th>
+              <th>Phone</th>
+              <th>Source / Sub-Source / Interest</th>
+              <th>Assigned To</th>
+              <th>Status &amp; Outcome</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (t of tasks; track t.id) {
+              <tr>
+                <td><input type="checkbox" class="form-check-input" [checked]="selectedTaskIds.has(t.id)" (change)="toggleTask(t.id)" /></td>
+                <td class="fw-semibold">{{ t.lead_code }}</td>
+                <td>
+                  <div class="fw-semibold">{{ t.contact_name }}</div>
+                  <span class="badge bg-primary-subtle text-primary x-small">{{ t.contact_type_label || t.contact_type }}</span>
+                </td>
+                <td class="fw-semibold">{{ t.phone || t.masked_phone || '--' }}</td>
+                <td class="x-small">
+                  <div>{{ t.source_type }} @if (t.sub_source) { · <strong>{{ t.sub_source }}</strong> }</div>
+                  @if (t.interested_campaign) { <div class="text-primary">{{ t.interested_campaign }}</div> }
+                </td>
+                <td>{{ t.assigned_to_name || 'Unassigned' }}</td>
+                <td>
+                  <span class="badge bg-secondary">{{ t.status }}</span>
+                  @if (t.latest_disposition_label) {
+                    <div class="x-small text-muted mt-1">{{ t.latest_disposition_label }}</div>
+                  }
+                </td>
+                <td><button type="button" class="btn btn-sm btn-outline-primary" (click)="openLeadDrawer(t)">360° Trail</button></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="8" class="text-center py-4 text-muted">No leads found.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <!-- TAB 2: INTERESTED LATER (Separate 1-2 Week List) -->
+    @if (activeTab === 'interested_later') {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr><th>Lead</th><th>Contact</th><th>Phone</th><th>Type &amp; Interest</th><th>Follow-Up Date</th><th>Assigned To</th><th></th></tr>
+          </thead>
+          <tbody>
+            @for (t of laterTasks; track t.id) {
+              <tr>
+                <td class="fw-semibold">{{ t.lead_code }}</td>
+                <td>{{ t.contact_name }}</td>
+                <td class="fw-semibold">{{ t.phone || t.masked_phone || '--' }}</td>
+                <td>
+                  <span class="badge bg-primary-subtle text-primary x-small me-1">{{ t.contact_type_label }}</span>
+                  <span class="x-small">{{ t.interested_campaign || t.campaign_name || '--' }}</span>
+                </td>
+                <td class="fw-bold text-info">{{ t.follow_up_date || '--' }}</td>
+                <td>{{ t.assigned_to_name || 'Unassigned' }}</td>
+                <td><button type="button" class="btn btn-sm btn-outline-primary" (click)="openLeadDrawer(t)">360° Trail</button></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7" class="text-center py-4 text-muted">No leads in the Interested Later list.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <!-- TAB 3: OTHER LANGUAGE QUEUE -->
+    @if (activeTab === 'other_language') {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr><th>Lead</th><th>Contact</th><th>Phone</th><th>Preferred Language</th><th>Type &amp; Interest</th><th>Assign to Language Telecaller</th><th></th></tr>
+          </thead>
+          <tbody>
+            @for (t of otherLangTasks; track t.id) {
+              <tr>
+                <td class="fw-semibold">{{ t.lead_code }}</td>
+                <td>{{ t.contact_name }}</td>
+                <td class="fw-semibold">{{ t.phone || t.masked_phone || '--' }}</td>
+                <td><span class="badge bg-warning text-dark">{{ t.language }}</span></td>
+                <td class="x-small">{{ t.contact_type_label }} · {{ t.interested_campaign || '--' }}</td>
+                <td class="d-flex gap-2 align-items-center">
+                  <select class="form-select form-select-sm" style="max-width: 210px;" [(ngModel)]="otherLangAssignMap[t.id]">
+                    <option [ngValue]="null">-- Pick Telecaller --</option>
+                    @for (c of workload.callers; track c.user_id) {
+                      <option [ngValue]="c.user_id">{{ c.full_name }} ({{ (c.languages || []).join(', ') }})</option>
+                    }
+                  </select>
+                  <button type="button" class="btn btn-sm btn-primary" [disabled]="!otherLangAssignMap[t.id]" (click)="assignOtherLanguageTask(t)">
+                    Assign
+                  </button>
+                </td>
+                <td><button type="button" class="btn btn-sm btn-outline-secondary" (click)="openLeadDrawer(t)">Trail</button></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7" class="text-center py-4 text-muted">No leads waiting in Other Language queue.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <!-- TAB 4: DUPLICATE REVIEW -->
+    @if (activeTab === 'duplicates') {
+      <div class="row g-3">
+        @for (item of duplicates; track item.id) {
+          <div class="col-12">
+            <div class="border rounded p-3">
+              <div class="d-flex justify-content-between mb-2">
+                <span class="badge bg-warning-subtle text-dark">{{ item.match_reason }}</span>
+                <span class="x-small text-muted">{{ item.batch_code || 'Manual' }}</span>
+              </div>
+              <div class="row g-2 small mb-2">
+                <div class="col-12 col-md-6 bg-light p-2 rounded">
+                  <strong>Incoming:</strong> {{ item.incoming_data?.full_name }} ({{ item.incoming_data?.normalized_phone || item.incoming_data?.phone }})
+                </div>
+                <div class="col-12 col-md-6 bg-light p-2 rounded">
+                  <strong>Existing ({{ item.candidate_detail?.contact_code }}):</strong> {{ item.candidate_detail?.full_name }} ({{ item.candidate_detail?.phone || item.candidate_detail?.masked_phone }})
+                </div>
+              </div>
+              <div class="d-flex gap-2 flex-wrap">
+                <input type="text" class="form-control form-control-sm" style="max-width: 240px;" [(ngModel)]="dupNotesMap[item.id]" placeholder="Notes (optional)" />
+                <button type="button" class="btn btn-sm btn-primary" (click)="resolveDuplicate(item, 'merge')">Merge &amp; Keep History</button>
+                <button type="button" class="btn btn-sm btn-outline-success" (click)="resolveDuplicate(item, 'create_new')">Create Separate</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" (click)="resolveDuplicate(item, 'skip')">Skip</button>
+              </div>
+            </div>
+          </div>
+        } @empty {
+          <div class="col-12 text-center py-4 text-muted small">No pending duplicate review items.</div>
+        }
+      </div>
+    }
+
+    <!-- TAB 5: DNC LIST -->
+    @if (activeTab === 'dnc') {
+      <div class="row g-2 mb-3">
+        <div class="col-12 col-md-4"><input type="text" class="form-control form-control-sm" [(ngModel)]="dncPhone" placeholder="Phone (+91 or 10 digits)" /></div>
+        <div class="col-12 col-md-5"><input type="text" class="form-control form-control-sm" [(ngModel)]="dncReason" placeholder="Suppression reason" /></div>
+        <div class="col-12 col-md-3"><button type="button" class="btn btn-sm btn-danger w-100" (click)="addDnc()">Add to DNC</button></div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0 small">
+          <thead class="table-light"><tr><th>Phone</th><th>Reason</th><th>Source</th><th>Added By</th><th>Date</th><th></th></tr></thead>
+          <tbody>
+            @for (d of dncEntries; track d.id) {
+              <tr>
+                <td class="fw-semibold">{{ d.phone }}</td>
+                <td>{{ d.reason }}</td>
+                <td>{{ d.source }}</td>
+                <td>{{ d.added_by_name || '--' }}</td>
+                <td>{{ d.added_at | date:'short' }}</td>
+                <td>@if (d.is_active) { <button type="button" class="btn btn-sm btn-outline-secondary" (click)="deactivateDnc(d)">Deactivate</button> }</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="text-center py-3 text-muted">No active DNC entries.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
+
+<!-- Add Lead Modal -->
+@if (showAddModal) {
+  <div class="tcrm-modal-backdrop" (click)="showAddModal = false">
+    <div class="tcrm-modal-card" (click)="$event.stopPropagation()">
+      <h5 class="fw-bold mb-3">Add Contact / Lead</h5>
+      <div class="row g-2">
+        <div class="col-12 col-md-6">
+          <label class="form-label small fw-semibold">Contact Type *</label>
+          <select class="form-select form-select-sm" [(ngModel)]="newLead.contact_type">
+            @for (ct of contactTypeOptions; track ct.code) { <option [value]="ct.code">{{ ct.label }}</option> }
+          </select>
+        </div>
+        <div class="col-12 col-md-6"><label class="form-label small fw-semibold">Full Name *</label><input type="text" class="form-control form-control-sm" [(ngModel)]="newLead.full_name" /></div>
+        <div class="col-12 col-md-6"><label class="form-label small fw-semibold">Phone *</label><input type="text" class="form-control form-control-sm" [(ngModel)]="newLead.phone" /></div>
+        <div class="col-12 col-md-6"><label class="form-label small">Email</label><input type="email" class="form-control form-control-sm" [(ngModel)]="newLead.email" /></div>
+        <div class="col-12 col-md-4"><label class="form-label small">Sub Source</label><input type="text" class="form-control form-control-sm" [(ngModel)]="newLead.sub_source" placeholder="adset / popup" /></div>
+        <div class="col-12 col-md-4"><label class="form-label small">Interested Campaign</label><input type="text" class="form-control form-control-sm" [(ngModel)]="newLead.interested_campaign" placeholder="Food / Toy Gift" /></div>
+        <div class="col-12 col-md-4"><label class="form-label small">Language</label><input type="text" class="form-control form-control-sm" [(ngModel)]="newLead.language" /></div>
+
+        @if (newLead.contact_type === 'previous_contributor') {
+          <div class="col-6 col-md-4"><label class="form-label small">Special Date</label><input type="date" class="form-control form-control-sm" [(ngModel)]="newLead.special_date" /></div>
+          <div class="col-6 col-md-4">
+            <label class="form-label small">Occasion / Reason</label>
+            <input type="text" class="form-control form-control-sm" list="occasionSuggestions" [(ngModel)]="newLead.special_occasion" placeholder="Birthday, Memorial Day, Housewarming..." />
+            <datalist id="occasionSuggestions">
+              <option value="Birthday"></option>
+              <option value="Wedding Anniversary"></option>
+              <option value="Memorial Day"></option>
+              <option value="Job Promotion"></option>
+              <option value="Housewarming"></option>
+              <option value="Baby Naming"></option>
+              <option value="Retirement"></option>
+              <option value="Thanksgiving / Festival"></option>
+            </datalist>
+          </div>
+          <div class="col-12 col-md-4"><label class="form-label small">Special Note</label><input type="text" class="form-control form-control-sm" [(ngModel)]="newLead.special_note" placeholder="Optional details" /></div>
+          <div class="col-6"><label class="form-label small">Past Amount (₹)</label><input type="number" class="form-control form-control-sm" [(ngModel)]="newLead.contribution_amount" /></div>
+          <div class="col-6"><label class="form-label small">Past Contribution Date</label><input type="date" class="form-control form-control-sm" [(ngModel)]="newLead.contribution_date" /></div>
+        }
+      </div>
+      <div class="d-flex justify-content-end gap-2 mt-3">
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="showAddModal = false">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm" (click)="createManualLead()">Save Lead</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- 360 Lead & Contact Drawer -->
+@if (selectedTaskDetail) {
+  <div class="tcrm-drawer-backdrop" (click)="selectedTaskDetail = null">
+    <div class="tcrm-drawer-panel" (click)="$event.stopPropagation()">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h5 class="fw-bold mb-0">{{ selectedTaskDetail.lead_code }} — {{ selectedTaskDetail.contact_name }}</h5>
+          <div class="small text-muted">
+            Phone: <strong>{{ selectedTaskDetail.phone || selectedTaskDetail.masked_phone || '--' }}</strong> ·
+            Assigned: <strong>{{ selectedTaskDetail.assigned_to_name || 'Unassigned' }}</strong>
+          </div>
+        </div>
+        <button type="button" class="btn-close" (click)="selectedTaskDetail = null"></button>
+      </div>
+
+      @if (detailLoading) {
+        <div class="text-center py-4 text-muted small">Loading 360° trail...</div>
+      } @else {
+        <div class="mb-3 small">
+          <span class="badge bg-primary-subtle text-primary me-1">{{ selectedTaskDetail.contact_type_label }}</span>
+          <span class="badge bg-light text-dark border me-1">{{ selectedTaskDetail.source_type }} @if (selectedTaskDetail.sub_source) { / {{ selectedTaskDetail.sub_source }} }</span>
+          @if (selectedTaskDetail.interested_campaign) {
+            <span class="badge bg-info-subtle text-dark">{{ selectedTaskDetail.interested_campaign }}</span>
+          }
+          @if ((selectedTaskDetail.contact_detail?.special_dates || []).length > 0 || selectedTaskDetail.contact_detail?.special_day_note) {
+            <div class="mt-2 p-2 rounded bg-warning-subtle d-flex flex-wrap gap-3">
+              @for (sd of (selectedTaskDetail.contact_detail?.special_dates || []); track sd.id) {
+                <span>
+                  <strong>{{ sd.occasion }}:</strong> {{ sd.special_date || '--' }}
+                  @if (sd.notes) { <span class="text-muted">({{ sd.notes }})</span> }
+                </span>
+              }
+              @if ((selectedTaskDetail.contact_detail?.special_dates || []).length === 0 && selectedTaskDetail.contact_detail?.special_day_note) {
+                <span>{{ selectedTaskDetail.contact_detail.special_day_note }}</span>
+              }
+            </div>
+          }
+        </div>
+
+        @if ((selectedTaskDetail.contact_detail?.past_contributions || []).length > 0) {
+          <h6 class="fw-bold small mb-1">Past Contributions</h6>
+          <table class="table table-sm table-bordered mb-3 x-small">
+            <thead class="table-light"><tr><th>Date</th><th>Amount</th><th>Campaign</th><th>Occasion</th><th>Ref</th></tr></thead>
+            <tbody>
+              @for (pc of selectedTaskDetail.contact_detail.past_contributions; track pc.id) {
+                <tr><td>{{ pc.contribution_date || '--' }}</td><td class="fw-bold">₹{{ pc.amount }}</td><td>{{ pc.campaign_name || '--' }}</td><td>{{ pc.occasion || '--' }}</td><td>{{ pc.receipt_ref || '--' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        }
+
+        <h6 class="fw-bold small mb-2">Call History ({{ (selectedTaskDetail.call_attempts || []).length }})</h6>
+        <ul class="list-group list-group-flush mb-3 small">
+          @for (att of selectedTaskDetail.call_attempts; track att.id) {
+            <li class="list-group-item px-0">
+              <div class="d-flex justify-content-between">
+                <div>
+                  <strong>{{ att.disposition_label || 'Active' }}</strong>
+                  @if (att.call_direction === 'inbound_return') {
+                    <span class="badge bg-info-subtle text-dark ms-1">Inbound Return</span>
+                  }
+                </div>
+                <span class="x-small text-muted">{{ att.started_at | date:'short' }} · {{ att.call_duration_seconds }}s</span>
+              </div>
+              <div class="x-small text-muted">Caller: {{ att.caller_name }} @if (att.sub_reason) { · {{ att.sub_reason }} }</div>
+              @if (att.notes) { <div>{{ att.notes }}</div> }
+            </li>
+          } @empty {
+            <li class="list-group-item px-0 text-muted">No call attempts logged yet.</li>
+          }
+        </ul>
+
+        <h6 class="fw-bold small mb-2">Assignment Trail</h6>
+        <ul class="list-group list-group-flush mb-3 small">
+          @for (ah of selectedTaskDetail.assignment_history; track ah.id) {
+            <li class="list-group-item px-0">
+              <strong>{{ ah.previous_owner_name || 'Unassigned' }}</strong> → <strong>{{ ah.new_owner_name || 'Unassigned' }}</strong>
+              <div class="x-small text-muted">{{ ah.created_at | date:'short' }} @if (ah.reason) { · {{ ah.reason }} }</div>
+            </li>
+          }
+        </ul>
+
+        @if (selectedTaskDetail.phone && !selectedTaskDetail.contact_detail?.anonymized_at) {
+          <button type="button" class="btn btn-outline-danger btn-sm" (click)="anonymizeContact(selectedTaskDetail.contact, selectedTaskDetail.contact_name)">
+            DPDP Anonymize PII
+          </button>
+        }
+      }
+    </div>
+  </div>
+}

@@ -66,6 +66,12 @@ export class DashboardLayoutComponent implements OnInit, OnDestroy {
     'payroll/lop-approvals': { title: 'LOP Approvals', category: 'Payroll & Payslips' },
     'payroll/bank-details': { title: 'Bank & Statutory Details', category: 'Payroll & Payslips' },
     'payroll/my-payslips': { title: 'My Payslips & Bank Details', category: 'Payroll & Payslips' },
+    'tele-crm/dashboard': { title: 'Overview', category: 'Telecalling CRM' },
+    'tele-crm/workspace': { title: 'Telecaller Workspace', category: 'Telecalling CRM' },
+    'tele-crm/leads': { title: 'Leads & Contacts', category: 'Telecalling CRM' },
+    'tele-crm/imports': { title: 'Upload & Sources', category: 'Telecalling CRM' },
+    'tele-crm/activity': { title: 'Call History & Activity', category: 'Telecalling CRM' },
+    'tele-crm/settings': { title: 'CRM Setup', category: 'Telecalling CRM' },
   };
 
   constructor(

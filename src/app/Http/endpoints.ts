@@ -230,4 +230,8 @@ export class EndPoints {
   get hrTimesheetMatrixExport() {
     return this.serverUrl + 'hr/timesheet/hr/matrix/export/';
   }
+
+  get teleCrmBase() {
+    return this.serverUrl + 'tele-crm/';
+  }
 }

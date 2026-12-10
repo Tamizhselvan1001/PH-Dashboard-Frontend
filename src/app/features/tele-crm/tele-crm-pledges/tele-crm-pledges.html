@@ -1,0 +1,120 @@
+<div class="tcrm-page">
+  <div class="tcrm-hero-card mb-3">
+    <div>
+      <h4><i class="bi bi-currency-rupee me-2"></i>Pledges, Verification &amp; Outbound Exports</h4>
+      <div class="small opacity-75">
+        Admin &amp; Management only — verify commitments against finance receipts and download daily NGO outbound bundles.
+      </div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <button type="button" class="btn btn-outline-light btn-sm" (click)="markLapsed()">Mark Overdue Lapsed</button>
+      <button type="button" class="btn btn-light btn-sm fw-semibold" (click)="downloadExport('pledges')">Export Pledges</button>
+      <button type="button" class="btn btn-light btn-sm fw-semibold" (click)="downloadExport('updated_contacts')">Export Contacts</button>
+      <button type="button" class="btn btn-light btn-sm fw-semibold" (click)="downloadExport('dnc_list')">Export DNC</button>
+    </div>
+  </div>
+
+  <div class="tcrm-panel mb-3">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+      <h6 class="fw-bold mb-0">Captured Pledges</h6>
+      <select class="form-select form-select-sm" style="width: auto;" [(ngModel)]="statusFilter" (change)="loadPledges()">
+        <option value="">All Statuses</option>
+        <option value="pledged">Pledged (Open)</option>
+        <option value="reported_paid">Reported Paid (Unverified)</option>
+        <option value="verified_paid">Verified Paid</option>
+        <option value="lapsed">Lapsed</option>
+      </select>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 small">
+        <thead class="table-light">
+          <tr>
+            <th>Code</th>
+            <th>Contact</th>
+            <th>Project / Campaign</th>
+            <th>Amount</th>
+            <th>Frequency / Mode</th>
+            <th>Caller</th>
+            <th>Status</th>
+            <th>Due Date</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of pledges; track p.id) {
+            <tr>
+              <td class="fw-semibold">{{ p.pledge_code }}</td>
+              <td>{{ p.contact_name }} <div class="x-small text-muted">{{ p.masked_phone }}</div></td>
+              <td>{{ p.project_name || '--' }} <div class="x-small text-muted">{{ p.campaign_name || '' }}</div></td>
+              <td class="fw-bold">₹{{ p.amount }}</td>
+              <td>{{ p.frequency }} / {{ p.payment_mode }}</td>
+              <td>{{ p.caller_name || '--' }}</td>
+              <td><span class="badge bg-secondary">{{ p.status }}</span></td>
+              <td>{{ p.due_date || '--' }}</td>
+              <td>
+                @if (p.status === 'pledged' || p.status === 'reported_paid' || p.status === 'lapsed') {
+                  <button type="button" class="btn btn-sm btn-success" (click)="openVerify(p)">Verify</button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="9" class="text-center py-3 text-muted">No pledges recorded.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="tcrm-table-card">
+    <div class="p-3 border-bottom fw-bold">Verified Contributions (Official Totals Source)</div>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0 small">
+        <thead class="table-light">
+          <tr><th>Code</th><th>Contact</th><th>Project</th><th>Amount</th><th>Receipt ID</th><th>Source</th><th>Verified By</th><th>Date</th></tr>
+        </thead>
+        <tbody>
+          @for (v of verifiedContributions; track v.id) {
+            <tr>
+              <td class="fw-semibold">{{ v.contribution_code }}</td>
+              <td>{{ v.contact_name }}</td>
+              <td>{{ v.project_name || '--' }}</td>
+              <td class="text-success fw-bold">₹{{ v.amount }}</td>
+              <td>{{ v.external_receipt_id || '--' }}</td>
+              <td>{{ v.source }}</td>
+              <td>{{ v.verified_by_name || 'System' }}</td>
+              <td>{{ v.contributed_at | date:'short' }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="8" class="text-center py-3 text-muted">No verified contributions yet.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+@if (verifyModalPledge) {
+  <div class="tcrm-modal-backdrop" (click)="verifyModalPledge = null">
+    <div class="tcrm-modal-card" (click)="$event.stopPropagation()">
+      <h5 class="fw-bold mb-3">Verify Contribution — {{ verifyModalPledge.pledge_code }}</h5>
+      <div class="mb-2 small text-muted">Contact: {{ verifyModalPledge.contact_name }}</div>
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Verified Amount (₹)</label>
+        <input type="number" class="form-control form-control-sm" [(ngModel)]="verifyAmount" />
+      </div>
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Finance Receipt / Transaction ID</label>
+        <input type="text" class="form-control form-control-sm" [(ngModel)]="receiptId" />
+      </div>
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Verification Notes</label>
+        <textarea class="form-control form-control-sm" rows="2" [(ngModel)]="verifyNotes"></textarea>
+      </div>
+      <div class="d-flex justify-content-end gap-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="verifyModalPledge = null">Cancel</button>
+        <button type="button" class="btn btn-success btn-sm" (click)="submitVerify()">Confirm Verified Paid</button>
+      </div>
+    </div>
+  </div>
+}

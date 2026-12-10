@@ -1,0 +1,296 @@
+<div class="tcrm-page">
+  <div class="tcrm-hero-card mb-3">
+    <div>
+      <h4><i class="bi bi-diagram-3 me-2"></i>Queue &amp; Allocation Manager</h4>
+      <div class="small opacity-75">
+        Hybrid routing (relationship ownership + language/project rules + round-robin) with full reassignment history.
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      <button type="button" class="btn btn-light btn-sm fw-semibold" (click)="runAutoAllocate()">
+        <i class="bi bi-magic me-1"></i>Auto-Allocate Pool ({{ workload.unassigned_count }})
+      </button>
+      <button type="button" class="btn btn-outline-light btn-sm" (click)="showRuleForm = !showRuleForm">
+        + New Routing Rule
+      </button>
+    </div>
+  </div>
+
+  <!-- Caller Workload Strip (click a Telecaller to view all numbers assigned to them) -->
+  <div class="row g-2 mb-3">
+    @for (c of workload.callers; track c.user_id) {
+      <div class="col-6 col-md-3">
+        <div
+          class="tcrm-kpi-card"
+          style="cursor: pointer;"
+          [class.border-primary]="filterAssignedTo === ('' + c.user_id)"
+          (click)="filterByCaller(c.user_id)"
+        >
+          <div class="d-flex justify-content-between">
+            <div class="fw-semibold small">{{ c.full_name }}</div>
+            <span class="badge" [class.bg-success]="c.is_available" [class.bg-secondary]="!c.is_available">
+              {{ c.is_available ? 'Avail' : 'Away' }}
+            </span>
+          </div>
+          <div class="kpi-val mt-1">{{ c.open_tasks }} <span class="fs-6 fw-normal text-muted">/ {{ c.daily_capacity }}</span></div>
+          <div class="x-small text-muted">Lang: {{ (c.languages || []).join(', ') || 'Any' }} · Click to filter</div>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- New Rule Form -->
+  @if (showRuleForm) {
+    <div class="tcrm-panel mb-3">
+      <h6 class="fw-bold mb-2">Create Hybrid Routing Rule</h6>
+      <div class="row g-2">
+        <div class="col-12 col-md-3">
+          <label class="form-label x-small fw-bold">Rule Name *</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="ruleName" />
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label x-small fw-bold">Priority Order</label>
+          <input type="number" class="form-control form-control-sm" [(ngModel)]="rulePriority" />
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label x-small fw-bold">Language</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="ruleLanguage" placeholder="Tamil / English" />
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label x-small fw-bold">Segment</label>
+          <select class="form-select form-select-sm" [(ngModel)]="ruleSegment">
+            <option value="all">All</option>
+            <option value="existing">Existing Contributors</option>
+            <option value="new">New Enquiries</option>
+          </select>
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="form-label x-small fw-bold">Project</label>
+          <select class="form-select form-select-sm" [(ngModel)]="ruleProjectId">
+            <option [ngValue]="null">Any</option>
+            @for (p of projects; track p.id) {
+              <option [ngValue]="p.id">{{ p.name }}</option>
+            }
+          </select>
+        </div>
+        <div class="col-12">
+          <label class="form-label x-small fw-bold">Eligible Callers</label>
+          <div class="d-flex flex-wrap gap-2">
+            @for (c of workload.callers; track c.user_id) {
+              <label class="border rounded px-2 py-1 small">
+                <input type="checkbox" class="form-check-input me-1" [checked]="ruleCallerIds.includes(c.user_id)" (change)="toggleRuleCaller(c.user_id)" />
+                {{ c.full_name }}
+              </label>
+            }
+          </div>
+        </div>
+      </div>
+      <div class="mt-2 text-end">
+        <button type="button" class="btn btn-sm btn-primary" (click)="createRule()">Save Rule</button>
+      </div>
+    </div>
+  }
+
+  <!-- Reassignment Toolbar + Task Table -->
+  <div class="tcrm-panel mb-3">
+    <div class="row g-2 align-items-end mb-3">
+      <div class="col-12 col-md-3">
+        <label class="form-label x-small fw-bold">Search Phone / Name / Lead</label>
+        <div class="input-group input-group-sm">
+          <input
+            type="text"
+            class="form-control"
+            [(ngModel)]="searchQuery"
+            placeholder="Phone, name, lead code..."
+            (keyup.enter)="loadTasks()"
+          />
+          <button type="button" class="btn btn-outline-primary" (click)="loadTasks()">Go</button>
+        </div>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label x-small fw-bold">Filter Status</label>
+        <select class="form-select form-select-sm" [(ngModel)]="filterStatus" (change)="loadTasks()">
+          <option value="">All</option>
+          <option value="new">New</option>
+          <option value="assigned">Assigned</option>
+          <option value="in_progress">In Progress</option>
+          <option value="follow_up">Follow-up</option>
+          <option value="committed">Committed</option>
+          <option value="converted">Converted</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label x-small fw-bold">Assigned To</label>
+        <select class="form-select form-select-sm" [(ngModel)]="filterAssignedTo" (change)="loadTasks()">
+          <option value="">All Callers</option>
+          @for (c of workload.callers; track c.user_id) {
+            <option [value]="c.user_id">{{ c.full_name }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" id="unass" [(ngModel)]="filterUnassigned" (change)="loadTasks()" />
+          <label class="form-check-label small" for="unass">Unassigned Only</label>
+        </div>
+      </div>
+      <div class="col-12 col-md-3 d-flex gap-2 flex-wrap justify-content-md-end align-items-center">
+        <select class="form-select form-select-sm" style="max-width: 150px;" [(ngModel)]="targetCallerId">
+          <option [ngValue]="null">Unassign</option>
+          @for (c of workload.callers; track c.user_id) {
+            <option [ngValue]="c.user_id">{{ c.full_name }}</option>
+          }
+        </select>
+        <input type="text" class="form-control form-control-sm" style="max-width: 120px;" [(ngModel)]="reassignReason" placeholder="Reason" />
+        <label class="small">
+          <input type="checkbox" class="form-check-input me-1" [(ngModel)]="transferCallbacks" />CBs
+        </label>
+        <button type="button" class="btn btn-sm btn-primary" [disabled]="selectedTaskIds.size === 0" (click)="reassignSelected()">
+          Assign ({{ selectedTaskIds.size }})
+        </button>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 small">
+        <thead class="table-light">
+          <tr>
+            <th><input type="checkbox" class="form-check-input" (change)="toggleAllTasks($any($event.target).checked)" /></th>
+            <th>Lead Code</th>
+            <th>Contact</th>
+            <th>Phone Number</th>
+            <th>Source / Campaign</th>
+            <th>Assigned To</th>
+            <th>Status &amp; Outcome</th>
+            <th>Attempts</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (t of tasks; track t.id) {
+            <tr>
+              <td><input type="checkbox" class="form-check-input" [checked]="selectedTaskIds.has(t.id)" (change)="toggleTask(t.id)" /></td>
+              <td class="fw-semibold">{{ t.lead_code }}</td>
+              <td>{{ t.contact_name }} <span class="x-small text-muted">({{ t.language }})</span></td>
+              <td class="fw-semibold">{{ t.phone || t.masked_phone || '--' }}</td>
+              <td>{{ t.source_type }} <div class="x-small text-muted">{{ t.campaign_name || '--' }}</div></td>
+              <td>{{ t.assigned_to_name || 'Unassigned' }}</td>
+              <td>
+                <span class="badge bg-secondary">{{ t.status }}</span>
+                @if (t.latest_disposition_label) {
+                  <div class="x-small text-muted mt-1">{{ t.latest_disposition_label }}</div>
+                }
+              </td>
+              <td>{{ t.attempts_count }}</td>
+              <td>
+                <button type="button" class="btn btn-sm btn-outline-primary" (click)="openTaskHistory(t)">
+                  History
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="9" class="text-center py-3 text-muted">No leads found.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Routing Rules Table -->
+  <div class="tcrm-table-card">
+    <div class="p-3 border-bottom fw-bold">Active Hybrid Routing Rules</div>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0 small">
+        <thead class="table-light">
+          <tr><th>Order</th><th>Rule</th><th>Language</th><th>Segment</th><th>Project</th><th>Callers</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (r of rules; track r.id) {
+            <tr>
+              <td>{{ r.priority_order }}</td>
+              <td class="fw-semibold">{{ r.name }}</td>
+              <td>{{ r.language || 'Any' }}</td>
+              <td>{{ r.segment }}</td>
+              <td>{{ r.project_name || 'Any' }}</td>
+              <td>{{ (r.eligible_caller_names || []).length }} caller(s)</td>
+              <td><button type="button" class="btn btn-sm btn-outline-danger" (click)="deleteRule(r)">Delete</button></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="7" class="text-center py-2 text-muted">No routing rules configured.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Lead Assignment & Call History Drawer -->
+@if (selectedTaskDetail) {
+  <div class="tcrm-drawer-backdrop" (click)="selectedTaskDetail = null">
+    <div class="tcrm-drawer-panel" (click)="$event.stopPropagation()">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h5 class="fw-bold mb-0">{{ selectedTaskDetail.lead_code }} — {{ selectedTaskDetail.contact_name }}</h5>
+          <div class="small text-muted">
+            Phone: <strong>{{ selectedTaskDetail.phone || selectedTaskDetail.masked_phone || '--' }}</strong> ·
+            Assigned: <strong>{{ selectedTaskDetail.assigned_to_name || 'Unassigned' }}</strong>
+          </div>
+        </div>
+        <button type="button" class="btn-close" (click)="selectedTaskDetail = null"></button>
+      </div>
+
+      @if (detailLoading) {
+        <div class="text-center py-4 text-muted small">Loading history...</div>
+      } @else {
+        <h6 class="fw-bold small mb-2">Call History ({{ (selectedTaskDetail.call_attempts || []).length }})</h6>
+        <ul class="list-group list-group-flush mb-3 small">
+          @for (att of selectedTaskDetail.call_attempts; track att.id) {
+            <li class="list-group-item px-0">
+              <div class="d-flex justify-content-between">
+                <strong>{{ att.disposition_label || 'Active / Unsaved' }}</strong>
+                <span class="x-small text-muted">{{ att.started_at | date:'short' }} · {{ att.call_duration_seconds }}s</span>
+              </div>
+              <div class="x-small text-muted">
+                Called by: {{ att.caller_name }}
+                @if (att.sub_reason) { · Reason: {{ att.sub_reason }} }
+                @if (att.is_quick_save) { · <span class="text-danger fw-bold">Quick-Save</span> }
+              </div>
+              @if (att.notes) { <div class="mt-1">{{ att.notes }}</div> }
+            </li>
+          } @empty {
+            <li class="list-group-item px-0 text-muted">No call attempts logged yet.</li>
+          }
+        </ul>
+
+        <h6 class="fw-bold small mb-2">Assignment &amp; Reassignment Trail ({{ (selectedTaskDetail.assignment_history || []).length }})</h6>
+        <ul class="list-group list-group-flush mb-3 small">
+          @for (ah of selectedTaskDetail.assignment_history; track ah.id) {
+            <li class="list-group-item px-0">
+              <div>
+                <strong>{{ ah.previous_owner_name || 'Unassigned' }}</strong> → <strong>{{ ah.new_owner_name || 'Unassigned' }}</strong>
+                <span class="badge bg-light text-dark ms-1">{{ ah.assignment_mode }}</span>
+              </div>
+              <div class="x-small text-muted">
+                By {{ ah.assigned_by_name || 'System' }} on {{ ah.created_at | date:'short' }}
+                @if (ah.reason) { · {{ ah.reason }} }
+              </div>
+            </li>
+          } @empty {
+            <li class="list-group-item px-0 text-muted">No assignment records.</li>
+          }
+        </ul>
+
+        @if ((selectedTaskDetail.pledges || []).length > 0) {
+          <h6 class="fw-bold small mb-2">Pledges</h6>
+          <ul class="list-group list-group-flush small">
+            @for (p of selectedTaskDetail.pledges; track p.id) {
+              <li class="list-group-item px-0">
+                <strong>{{ p.pledge_code }}</strong>: ₹{{ p.amount }} ({{ p.status }})
+              </li>
+            }
+          </ul>
+        }
+      }
+    </div>
+  </div>
+}

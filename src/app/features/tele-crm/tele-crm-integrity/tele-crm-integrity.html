@@ -1,0 +1,96 @@
+<div class="tcrm-page">
+  <div class="tcrm-hero-card mb-3">
+    <div>
+      <h4><i class="bi bi-shield-check me-2"></i>Manual Calling Data Integrity &amp; Spot Checks</h4>
+      <div class="small opacity-75">
+        Quick-save flags, caller outlier detection against team benchmarks, and supervisor callback spot-checks.
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      <input type="date" class="form-control form-control-sm" style="width: auto;" [(ngModel)]="dateFrom" />
+      <input type="date" class="form-control form-control-sm" style="width: auto;" [(ngModel)]="dateTo" />
+      <button type="button" class="btn btn-light btn-sm fw-semibold" (click)="loadReport()">Refresh</button>
+    </div>
+  </div>
+
+  @if (report) {
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-md-4"><div class="tcrm-kpi-card"><div class="kpi-label">Team Avg No-Answer Rate</div><div class="kpi-val">{{ report.team_benchmarks?.team_avg_no_answer_rate_percent }}%</div></div></div>
+      <div class="col-12 col-md-4"><div class="tcrm-kpi-card"><div class="kpi-label">Team Avg Wrong-Number Rate</div><div class="kpi-val">{{ report.team_benchmarks?.team_avg_wrong_number_rate_percent }}%</div></div></div>
+      <div class="col-12 col-md-4"><div class="tcrm-kpi-card"><div class="kpi-label">Quick-Save Flags</div><div class="kpi-val text-danger">{{ report.team_benchmarks?.total_quick_saves }}</div></div></div>
+    </div>
+
+    <div class="tcrm-table-card mb-3">
+      <div class="p-3 border-bottom fw-bold">Caller Outlier Comparison</div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0 small">
+          <thead class="table-light"><tr><th>Caller</th><th>Total Calls</th><th>No-Answer %</th><th>Wrong-Number %</th><th>Quick Saves</th><th>Flag</th></tr></thead>
+          <tbody>
+            @for (o of report.caller_outliers; track o.caller_id) {
+              <tr>
+                <td class="fw-semibold">{{ o.caller_name }}</td>
+                <td>{{ o.total_calls }}</td>
+                <td>{{ o.no_answer_rate_percent }}% ({{ o.no_answer_calls }})</td>
+                <td>{{ o.wrong_number_rate_percent }}% ({{ o.wrong_number_calls }})</td>
+                <td>{{ o.quick_saves }}</td>
+                <td><span class="badge" [class.bg-danger]="o.is_outlier" [class.bg-success]="!o.is_outlier">{{ o.is_outlier ? 'Outlier' : 'Normal' }}</span></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="text-center py-3 text-muted">No call attempts in period.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tcrm-table-card mb-3">
+      <div class="p-3 border-bottom fw-bold">Quick-Save Attempts (Saved Within Seconds of Start Call)</div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0 small">
+          <thead class="table-light"><tr><th>Lead</th><th>Caller</th><th>Contact</th><th>Disposition</th><th>Duration</th><th>Time</th></tr></thead>
+          <tbody>
+            @for (q of report.quick_saves; track q.attempt_id) {
+              <tr>
+                <td>{{ q.lead_code }}</td>
+                <td>{{ q.caller_name }}</td>
+                <td>{{ q.contact_name }} ({{ q.masked_phone }})</td>
+                <td>{{ q.disposition }}</td>
+                <td class="text-danger fw-bold">{{ q.call_duration_seconds }}s</td>
+                <td>{{ q.started_at | date:'short' }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="text-center py-3 text-muted">No quick-save flags.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tcrm-table-card">
+      <div class="p-3 border-bottom fw-bold">Supervisor Spot-Check Queue (Not Interested &amp; Wrong Number)</div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0 small">
+          <thead class="table-light"><tr><th>Lead</th><th>Contact &amp; Phone</th><th>Caller</th><th>Outcome</th><th>Status</th><th>Audit Action</th></tr></thead>
+          <tbody>
+            @for (s of report.spot_checks; track s.attempt_id) {
+              <tr>
+                <td>{{ s.lead_code }}</td>
+                <td>{{ s.contact_name }} <div class="x-small text-muted">{{ s.phone }}</div></td>
+                <td>{{ s.caller_name }}</td>
+                <td>{{ s.disposition }} <div class="x-small text-muted">{{ s.sub_reason }}</div></td>
+                <td><span class="badge bg-secondary">{{ s.spot_check_status }}</span></td>
+                <td class="d-flex gap-1 align-items-center">
+                  <input type="text" class="form-control form-control-sm" style="max-width: 140px;" [(ngModel)]="spotNotes[s.attempt_id]" placeholder="Notes" />
+                  <button type="button" class="btn btn-sm btn-outline-success" (click)="markSpotCheck(s, 'verified_accurate')">Accurate</button>
+                  <button type="button" class="btn btn-sm btn-outline-danger" (click)="markSpotCheck(s, 'flagged_mismatch')">Mismatch</button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="text-center py-3 text-muted">No spot-check candidates.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>

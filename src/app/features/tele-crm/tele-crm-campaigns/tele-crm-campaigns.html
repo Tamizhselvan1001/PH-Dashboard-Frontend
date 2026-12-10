@@ -1,0 +1,86 @@
+<div class="tcrm-page">
+  <div class="tcrm-hero-card mb-3">
+    <div>
+      <h4><i class="bi bi-megaphone me-2"></i>Projects &amp; Campaigns</h4>
+      <div class="small opacity-75">Configure NGO programmes, calling scripts, retry limits, cool-off windows, and SLA targets.</div>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-12 col-lg-5">
+      <div class="tcrm-panel h-100">
+        <h6 class="fw-bold mb-2">Create Project</h6>
+        <div class="row g-2 mb-3">
+          <div class="col-5"><input type="text" class="form-control form-control-sm" [(ngModel)]="newProject.code" placeholder="Code (EDU-01)" /></div>
+          <div class="col-7"><input type="text" class="form-control form-control-sm" [(ngModel)]="newProject.name" placeholder="Project Name" /></div>
+          <div class="col-12"><input type="text" class="form-control form-control-sm" [(ngModel)]="newProject.description" placeholder="Description" /></div>
+          <div class="col-12 text-end"><button type="button" class="btn btn-sm btn-primary" (click)="createProject()">Add Project</button></div>
+        </div>
+        <ul class="list-group list-group-flush small">
+          @for (p of projects; track p.id) {
+            <li class="list-group-item px-0 d-flex justify-content-between">
+              <span><strong>{{ p.code }}</strong> — {{ p.name }}</span>
+              <span class="badge bg-success-subtle text-success">{{ p.is_active ? 'Active' : 'Inactive' }}</span>
+            </li>
+          }
+        </ul>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-7">
+      <div class="tcrm-panel h-100">
+        <h6 class="fw-bold mb-2">Create Campaign</h6>
+        <div class="row g-2">
+          <div class="col-6 col-md-4"><label class="form-label x-small">Code *</label><input type="text" class="form-control form-control-sm" [(ngModel)]="newCampaign.code" /></div>
+          <div class="col-6 col-md-4"><label class="form-label x-small">Name *</label><input type="text" class="form-control form-control-sm" [(ngModel)]="newCampaign.name" /></div>
+          <div class="col-12 col-md-4">
+            <label class="form-label x-small">Project *</label>
+            <select class="form-select form-select-sm" [(ngModel)]="newCampaign.project">
+              <option value="">-- Select --</option>
+              @for (p of projects; track p.id) { <option [value]="p.id">{{ p.name }}</option> }
+            </select>
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label x-small">Type</label>
+            <select class="form-select form-select-sm" [(ngModel)]="newCampaign.campaign_type">
+              <option value="new_lead">New Lead</option>
+              <option value="renewal">Renewal</option>
+              <option value="lapsed">Lapsed</option>
+              <option value="chat_followup">Chat Follow-up</option>
+              <option value="general">General</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-3"><label class="form-label x-small">Max Retries</label><input type="number" class="form-control form-control-sm" [(ngModel)]="newCampaign.max_retry_attempts" /></div>
+          <div class="col-6 col-md-3"><label class="form-label x-small">SLA (mins)</label><input type="number" class="form-control form-control-sm" [(ngModel)]="newCampaign.sla_first_contact_minutes" /></div>
+          <div class="col-6 col-md-3"><label class="form-label x-small">Ad Spend (₹)</label><input type="number" class="form-control form-control-sm" [(ngModel)]="newCampaign.cost_spent" /></div>
+          <div class="col-12"><label class="form-label x-small">Call Script</label><textarea class="form-control form-control-sm" rows="2" [(ngModel)]="newCampaign.script"></textarea></div>
+          <div class="col-12 text-end"><button type="button" class="btn btn-sm btn-primary" (click)="createCampaign()">Add Campaign</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tcrm-table-card">
+    <div class="p-3 border-bottom fw-bold">Configured Campaigns</div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 small">
+        <thead class="table-light"><tr><th>Code</th><th>Name</th><th>Project</th><th>Type</th><th>Retries</th><th>SLA</th><th>Spend</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          @for (c of campaigns; track c.id) {
+            <tr>
+              <td class="fw-semibold">{{ c.code }}</td>
+              <td>{{ c.name }}</td>
+              <td>{{ c.project_name }}</td>
+              <td>{{ c.campaign_type }}</td>
+              <td>{{ c.max_retry_attempts }}</td>
+              <td>{{ c.sla_first_contact_minutes }}m</td>
+              <td>₹{{ c.cost_spent }}</td>
+              <td><span class="badge" [class.bg-success]="c.is_active" [class.bg-secondary]="!c.is_active">{{ c.is_active ? 'Active' : 'Paused' }}</span></td>
+              <td><button type="button" class="btn btn-sm btn-outline-secondary" (click)="toggleCampaignActive(c)">{{ c.is_active ? 'Pause' : 'Activate' }}</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

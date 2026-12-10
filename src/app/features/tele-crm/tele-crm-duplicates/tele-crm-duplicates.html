@@ -1,0 +1,74 @@
+<div class="tcrm-page">
+  <div class="tcrm-hero-card mb-3">
+    <div>
+      <h4><i class="bi bi-people me-2"></i>Duplicate Review Queue</h4>
+      <div class="small opacity-75">
+        Uncertain matches routed safely for human review without discarding campaign or source attribution.
+      </div>
+    </div>
+    <select class="form-select form-select-sm" style="width: auto;" [(ngModel)]="statusFilter" (change)="loadItems()">
+      <option value="pending">Pending Review</option>
+      <option value="merged">Merged</option>
+      <option value="created_new">Created New</option>
+      <option value="skipped">Skipped</option>
+    </select>
+  </div>
+
+  <div class="row g-3">
+    @for (item of items; track item.id) {
+      <div class="col-12">
+        <div class="tcrm-panel">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="badge bg-warning-subtle text-dark">{{ item.match_reason }}</span>
+            <span class="x-small text-muted">Batch: {{ item.batch_code || 'Manual' }} · {{ item.created_at | date:'short' }}</span>
+          </div>
+          <div class="row g-3">
+            <div class="col-12 col-md-6">
+              <div class="border rounded p-3 bg-light h-100 small">
+                <div class="fw-bold text-primary mb-1">Incoming Record</div>
+                <div>Name: <strong>{{ item.incoming_data?.full_name }}</strong></div>
+                <div>Phone: {{ item.incoming_data?.normalized_phone || item.incoming_data?.phone }}</div>
+                <div>Email: {{ item.incoming_data?.email || '--' }}</div>
+                <div>City: {{ item.incoming_data?.city || '--' }} · Language: {{ item.incoming_data?.language || '--' }}</div>
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="border rounded p-3 bg-light h-100 small">
+                <div class="fw-bold text-dark mb-1">Existing Candidate ({{ item.candidate_detail?.contact_code }})</div>
+                <div>Name: <strong>{{ item.candidate_detail?.full_name }}</strong></div>
+                <div>Phone: {{ item.candidate_detail?.masked_phone }}</div>
+                <div>Email: {{ item.candidate_detail?.email || '--' }}</div>
+                <div>City: {{ item.candidate_detail?.city || '--' }} · Language: {{ item.candidate_detail?.language || '--' }}</div>
+              </div>
+            </div>
+          </div>
+
+          @if (item.status === 'pending') {
+            <div class="d-flex gap-2 align-items-center flex-wrap mt-3">
+              <input
+                type="text"
+                class="form-control form-control-sm"
+                style="max-width: 280px;"
+                [(ngModel)]="notesMap[item.id]"
+                placeholder="Resolution notes (optional)"
+              />
+              <button type="button" class="btn btn-sm btn-primary" (click)="resolve(item, 'merge')">
+                Merge &amp; Keep Attribution
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-success" (click)="resolve(item, 'create_new')">
+                Create Separate Contact
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="resolve(item, 'skip')">
+                Skip
+              </button>
+            </div>
+          }
+        </div>
+      </div>
+    } @empty {
+      <div class="col-12">
+        <div class="tcrm-panel text-center py-5 text-muted">No duplicate review items in this status.</div>
+      </div>
+    }
+  </div>
+</div>

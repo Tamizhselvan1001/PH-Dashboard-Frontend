@@ -303,6 +303,58 @@ export const routes: Routes = [
             (m) => m.MyPayslipsComponent
           ),
       },
+      // Telecalling CRM (Simplified 6-Screen System)
+      {
+        path: 'tele-crm/dashboard',
+        loadComponent: () =>
+          import('./features/tele-crm/tele-crm-dashboard/tele-crm-dashboard').then(
+            (m) => m.TeleCrmDashboardComponent
+          ),
+      },
+      {
+        path: 'tele-crm/workspace',
+        loadComponent: () =>
+          import('./features/tele-crm/tele-crm-workspace/tele-crm-workspace').then(
+            (m) => m.TeleCrmWorkspaceComponent
+          ),
+      },
+      {
+        path: 'tele-crm/leads',
+        loadComponent: () =>
+          import('./features/tele-crm/tele-crm-leads/tele-crm-leads').then(
+            (m) => m.TeleCrmLeadsComponent
+          ),
+      },
+      {
+        path: 'tele-crm/imports',
+        loadComponent: () =>
+          import('./features/tele-crm/tele-crm-imports/tele-crm-imports').then(
+            (m) => m.TeleCrmImportsComponent
+          ),
+      },
+      {
+        path: 'tele-crm/activity',
+        loadComponent: () =>
+          import('./features/tele-crm/tele-crm-activity/tele-crm-activity').then(
+            (m) => m.TeleCrmActivityComponent
+          ),
+      },
+      {
+        path: 'tele-crm/settings',
+        loadComponent: () =>
+          import('./features/tele-crm/tele-crm-settings/tele-crm-settings').then(
+            (m) => m.TeleCrmSettingsComponent
+          ),
+      },
+      // Friendly redirects from legacy sub-routes into consolidated 6 screens
+      { path: 'tele-crm/allocation', redirectTo: 'tele-crm/leads', pathMatch: 'full' },
+      { path: 'tele-crm/contacts', redirectTo: 'tele-crm/leads', pathMatch: 'full' },
+      { path: 'tele-crm/duplicates', redirectTo: 'tele-crm/leads', pathMatch: 'full' },
+      { path: 'tele-crm/integrations', redirectTo: 'tele-crm/imports', pathMatch: 'full' },
+      { path: 'tele-crm/call-history', redirectTo: 'tele-crm/activity', pathMatch: 'full' },
+      { path: 'tele-crm/integrity', redirectTo: 'tele-crm/activity', pathMatch: 'full' },
+      { path: 'tele-crm/campaigns', redirectTo: 'tele-crm/settings', pathMatch: 'full' },
+      { path: 'tele-crm/pledges', redirectTo: 'tele-crm/dashboard', pathMatch: 'full' },
     ],
   },
   // Fallback

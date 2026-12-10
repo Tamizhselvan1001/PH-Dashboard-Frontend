@@ -1,0 +1,176 @@
+<div class="tcrm-page">
+  <div class="tcrm-hero-card mb-3">
+    <div>
+      <h4><i class="bi bi-telephone-fill me-2"></i>Global Call History &amp; Number Ownership</h4>
+      <div class="small opacity-75">
+        Admin &amp; Management only — inspect every manually logged call, full phone number, assigned telecaller, disposition, and full lead trail.
+      </div>
+    </div>
+    <span class="badge bg-light text-dark fs-6">{{ totalCount }} Call Records</span>
+  </div>
+
+  <div class="tcrm-panel mb-3">
+    <div class="row g-2 align-items-end">
+      <div class="col-12 col-md-3">
+        <label class="form-label x-small fw-bold">Search Phone / Name / Lead / Notes</label>
+        <input
+          type="text"
+          class="form-control form-control-sm"
+          [(ngModel)]="searchQuery"
+          placeholder="e.g. 98400 or LD-..."
+          (keyup.enter)="loadHistory(true)"
+        />
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label x-small fw-bold">Telecaller</label>
+        <select class="form-select form-select-sm" [(ngModel)]="callerId" (change)="loadHistory(true)">
+          <option value="">All Telecallers</option>
+          @for (c of callers; track c.user) {
+            <option [value]="c.user">{{ c.full_name }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label x-small fw-bold">Disposition</label>
+        <select class="form-select form-select-sm" [(ngModel)]="disposition" (change)="loadHistory(true)">
+          <option value="">All Outcomes</option>
+          @for (d of dispositionOptions; track d.code) {
+            <option [value]="d.code">{{ d.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label x-small fw-bold">From</label>
+        <input type="date" class="form-control form-control-sm" [(ngModel)]="dateFrom" (change)="loadHistory(true)" />
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label x-small fw-bold">To</label>
+        <input type="date" class="form-control form-control-sm" [(ngModel)]="dateTo" (change)="loadHistory(true)" />
+      </div>
+      <div class="col-12 col-md-1 d-flex flex-column gap-1">
+        <label class="x-small">
+          <input type="checkbox" class="form-check-input me-1" [(ngModel)]="quickSaveOnly" (change)="loadHistory(true)" />Quick
+        </label>
+        <button type="button" class="btn btn-sm btn-primary" (click)="loadHistory(true)">Filter</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tcrm-table-card">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 small">
+        <thead class="table-light">
+          <tr>
+            <th>Time</th>
+            <th>Lead</th>
+            <th>Contact &amp; Phone</th>
+            <th>Assigned To</th>
+            <th>Called By</th>
+            <th>Campaign</th>
+            <th>Disposition</th>
+            <th>Duration</th>
+            <th>Notes</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of records; track r.id) {
+            <tr>
+              <td class="x-small text-muted">{{ r.started_at | date:'short' }}</td>
+              <td>
+                <div class="fw-semibold">{{ r.lead_code }}</div>
+                <span class="badge bg-light text-dark x-small">{{ r.task_status }}</span>
+              </td>
+              <td>
+                <div class="fw-semibold">{{ r.contact_name }}</div>
+                <div class="text-primary fw-semibold">{{ r.phone || '--' }}</div>
+              </td>
+              <td>{{ r.assigned_to_name || 'Unassigned' }}</td>
+              <td>{{ r.caller_name }}</td>
+              <td>{{ r.campaign_name || '--' }}</td>
+              <td>
+                <span class="badge bg-secondary">{{ r.disposition_label || 'Active' }}</span>
+                @if (r.sub_reason) {
+                  <div class="x-small text-muted">{{ r.sub_reason }}</div>
+                }
+              </td>
+              <td>
+                {{ r.call_duration_seconds }}s
+                @if (r.is_quick_save) {
+                  <span class="badge bg-danger ms-1">Quick</span>
+                }
+              </td>
+              <td class="x-small" style="max-width: 220px;">{{ r.notes || '--' }}</td>
+              <td>
+                <button type="button" class="btn btn-sm btn-outline-primary" (click)="openLeadTrail(r)">
+                  Lead Trail
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="10" class="text-center py-4 text-muted">
+                {{ loading ? 'Loading call history...' : 'No call records match these filters.' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (totalCount > 50) {
+      <div class="p-2 border-top d-flex justify-content-between align-items-center small">
+        <span>Page {{ page }}</span>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="page <= 1" (click)="prevPage()">Prev</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="page * 50 >= totalCount" (click)="nextPage()">Next</button>
+        </div>
+      </div>
+    }
+  </div>
+</div>
+
+@if (selectedTaskDetail) {
+  <div class="tcrm-drawer-backdrop" (click)="selectedTaskDetail = null">
+    <div class="tcrm-drawer-panel" (click)="$event.stopPropagation()">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h5 class="fw-bold mb-0">{{ selectedTaskDetail.lead_code }} — {{ selectedTaskDetail.contact_name }}</h5>
+          <div class="small text-muted">
+            Phone: <strong>{{ selectedTaskDetail.phone || selectedTaskDetail.masked_phone || '--' }}</strong> ·
+            Assigned: <strong>{{ selectedTaskDetail.assigned_to_name || 'Unassigned' }}</strong>
+          </div>
+        </div>
+        <button type="button" class="btn-close" (click)="selectedTaskDetail = null"></button>
+      </div>
+
+      @if (detailLoading) {
+        <div class="text-center py-4 text-muted small">Loading full lead trail...</div>
+      } @else {
+        <h6 class="fw-bold small mb-2">All Call Attempts ({{ (selectedTaskDetail.call_attempts || []).length }})</h6>
+        <ul class="list-group list-group-flush mb-3 small">
+          @for (att of selectedTaskDetail.call_attempts; track att.id) {
+            <li class="list-group-item px-0">
+              <div class="d-flex justify-content-between">
+                <strong>{{ att.disposition_label || 'Active' }}</strong>
+                <span class="x-small text-muted">{{ att.started_at | date:'short' }} · {{ att.call_duration_seconds }}s</span>
+              </div>
+              <div class="x-small text-muted">Caller: {{ att.caller_name }} @if (att.sub_reason) { · {{ att.sub_reason }} }</div>
+              @if (att.notes) { <div>{{ att.notes }}</div> }
+            </li>
+          }
+        </ul>
+
+        <h6 class="fw-bold small mb-2">Assignment &amp; Reassignment History</h6>
+        <ul class="list-group list-group-flush small">
+          @for (ah of selectedTaskDetail.assignment_history; track ah.id) {
+            <li class="list-group-item px-0">
+              <strong>{{ ah.previous_owner_name || 'Unassigned' }}</strong> → <strong>{{ ah.new_owner_name || 'Unassigned' }}</strong>
+              <span class="badge bg-light text-dark ms-1">{{ ah.assignment_mode }}</span>
+              <div class="x-small text-muted">By {{ ah.assigned_by_name || 'System' }} on {{ ah.created_at | date:'short' }} @if (ah.reason) { · {{ ah.reason }} }</div>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  </div>
+}

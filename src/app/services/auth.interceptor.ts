@@ -36,7 +36,10 @@ export class AuthInterceptor implements HttpInterceptor {
     }
 
     const isMutating = ['POST', 'PATCH', 'PUT', 'DELETE'].includes(request.method);
-    const skipToast = isLoginRequest || request.url.includes('generate-recurring');
+    const skipToast =
+      isLoginRequest ||
+      request.url.includes('generate-recurring') ||
+      request.url.includes('/tele-crm/telemetry/');
 
     return next.handle(request).pipe(
       tap((event) => {

@@ -1,0 +1,446 @@
+import { CommonModule } from '@angular/common';
+import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { TeleCrmService } from '../../../services/tele-crm.service';
+import { ToastService } from '../../../services/toast.service';
+
+@Component({
+  selector: 'app-tele-crm-workspace',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  templateUrl: './tele-crm-workspace.html',
+  styleUrls: ['../tele-crm-shared.scss'],
+})
+export class TeleCrmWorkspaceComponent implements OnInit, OnDestroy {
+  activeQueue = 'new';
+  queueCounts: Record<string, number> = {
+    new: 0,
+    due_today: 0,
+    overdue: 0,
+    interested_later: 0,
+    recently_worked: 0,
+  };
+  queueItems: any[] = [];
+  activeLock: any = null;
+
+  currentTask: any = null;
+  activeAttempt: any = null;
+  isLockedActiveCall = false;
+  revealedPhone: string | null = null;
+  revealedAltPhone: string | null = null;
+
+  loading = false;
+  savingDisposition = false;
+  startingCall = false;
+  canDial = true;
+
+  projects: any[] = [];
+  elapsedSeconds = 0;
+  private callTimer: any = null;
+
+  // Silent telemetry timers
+  private heartbeatTimer: any = null;
+  private idleCheckTimer: any = null;
+  private lastUserInteractionAt = Date.now();
+  private isIdle = false;
+
+  // Disposition form
+  selectedDisposition = '';
+  subReason = '';
+  preferredLanguage = 'Hindi';
+  notes = '';
+  durationBucket = '';
+  manualDurationSeconds: number | null = null;
+  callbackScheduledFor = '';
+  followUpDate = '';
+  pledgeAmount: number | null = null;
+  pledgeFrequency = 'one_time';
+  pledgePaymentMode = 'upi';
+  pledgeProjectId: number | null = null;
+  pledgeDueDate = '';
+  externalReference = '';
+
+  // Return Call Modal state
+  showReturnCallModal = false;
+  returnLookupQuery = '';
+  returnCandidates: any[] = [];
+  returnSelectedTask: any = null;
+  returnDisposition = 'connected_callback';
+  returnNotes = '';
+  returnSubReason = '';
+  returnPreferredLanguage = 'Hindi';
+  returnCallbackAt = '';
+  returnFollowUpDate = '';
+  returnDurationSeconds = 120;
+  savingReturnCall = false;
+
+  readonly languageOptions = ['Tamil', 'Hindi', 'Telugu', 'Malayalam', 'Kannada', 'English', 'Other'];
+
+  readonly dispositions = [
+    { code: 'connected_callback', label: 'Interested - Call Back Soon' },
+    { code: 'connected_interested_later', label: 'Interested Later (1-2 Weeks)' },
+    { code: 'other_language', label: 'Other Language' },
+    { code: 'connected_pledged', label: 'Committed / Pledged' },
+    { code: 'connected_already_contributed', label: 'Already Contributed' },
+    { code: 'connected_not_interested', label: 'Not Interested' },
+    { code: 'no_answer', label: 'No Answer' },
+    { code: 'busy', label: 'Busy' },
+    { code: 'switched_off', label: 'Switched Off / Not Reachable' },
+    { code: 'wrong_number', label: 'Wrong Number' },
+    { code: 'dnc_requested', label: 'Do Not Contact (DNC)' },
+  ];
+
+  constructor(
+    private crm: TeleCrmService,
+    private toast: ToastService,
+    private cdr: ChangeDetectorRef
+  ) {}
+
+  ngOnInit(): void {
+    this.crm.logTelemetryEvent('workspace_opened');
+    this.loadProjects();
+    this.loadNextCall();
+    this.loadQueues(this.activeQueue);
+    this.startSilentTelemetry();
+  }
+
+  ngOnDestroy(): void {
+    this.stopCallTimer();
+    if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
+    if (this.idleCheckTimer) clearInterval(this.idleCheckTimer);
+  }
+
+  @HostListener('document:mousemove')
+  @HostListener('document:keydown')
+  @HostListener('document:click')
+  onUserActivity(): void {
+    this.lastUserInteractionAt = Date.now();
+    if (this.isIdle) {
+      this.isIdle = false;
+      this.crm.logTelemetryEvent('idle_resumed', this.currentTask?.id ?? null, this.activeAttempt?.id ?? null);
+    }
+  }
+
+  @HostListener('document:visibilitychange')
+  onVisibilityChange(): void {
+    const evt = document.hidden ? 'tab_hidden' : 'tab_visible';
+    this.crm.logTelemetryEvent(evt, this.currentTask?.id ?? null, this.activeAttempt?.id ?? null);
+  }
+
+  private startSilentTelemetry(): void {
+    this.heartbeatTimer = setInterval(() => {
+      if (!document.hidden && !this.isIdle) {
+        this.crm.logTelemetryEvent('heartbeat', this.currentTask?.id ?? null, this.activeAttempt?.id ?? null);
+      }
+    }, 30000);
+
+    this.idleCheckTimer = setInterval(() => {
+      const idleMs = Date.now() - this.lastUserInteractionAt;
+      if (!this.isIdle && idleMs >= 180000 && !this.isLockedActiveCall) {
+        this.isIdle = true;
+        this.crm.logTelemetryEvent('idle_detected', this.currentTask?.id ?? null);
+      }
+    }, 15000);
+  }
+
+  private loadProjects(): void {
+    this.crm.getProjects(true).subscribe({
+      next: (res) => {
+        this.projects = res || [];
+        this.cdr.detectChanges();
+      },
+      error: () => {},
+    });
+  }
+
+  loadNextCall(): void {
+    this.loading = true;
+    this.crm.getNextCall().subscribe({
+      next: (res) => {
+        this.loading = false;
+        this.applyTaskPayload(res);
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.loading = false;
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  loadQueues(queueName: string): void {
+    this.activeQueue = queueName;
+    this.crm.logTelemetryEvent('queue_viewed', null, null, { queue: queueName });
+    this.crm.getWorkspaceQueues(queueName).subscribe({
+      next: (res) => {
+        if (typeof res?.can_dial === 'boolean') this.canDial = res.can_dial;
+        this.queueCounts = res?.counts || this.queueCounts;
+        this.queueItems = res?.items || [];
+        this.activeLock = res?.active_lock || null;
+        this.cdr.detectChanges();
+      },
+      error: () => {},
+    });
+  }
+
+  openTaskFromQueue(item: any): void {
+    const targetTaskId = item.task || item.id;
+    if (this.isLockedActiveCall && this.currentTask && targetTaskId !== this.currentTask.id) {
+      this.toast.error(
+        `Finish mandatory disposition for ${this.currentTask.lead_code} before opening another lead.`
+      );
+      return;
+    }
+    this.loading = true;
+    this.crm.getTaskDetail(targetTaskId).subscribe({
+      next: (res) => {
+        this.loading = false;
+        this.applyTaskPayload(res);
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.loading = false;
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  private applyTaskPayload(res: any): void {
+    if (typeof res?.can_dial === 'boolean') this.canDial = res.can_dial;
+    this.currentTask = res?.task || null;
+    this.activeAttempt = res?.active_attempt || null;
+    this.isLockedActiveCall = Boolean(res?.is_locked_active_call && this.activeAttempt);
+    this.revealedPhone = res?.revealed_phone || null;
+    this.revealedAltPhone = res?.revealed_alt_phone || null;
+    this.resetDispositionForm();
+
+    if (this.currentTask?.project) {
+      this.pledgeProjectId = this.currentTask.project;
+    }
+
+    if (this.activeAttempt?.started_at) {
+      this.startCallTimer(this.activeAttempt.started_at);
+    } else {
+      this.stopCallTimer();
+    }
+  }
+
+  startCall(): void {
+    if (!this.currentTask || this.startingCall || !this.canDial) return;
+    this.startingCall = true;
+    this.crm.startCall(this.currentTask.id).subscribe({
+      next: (res) => {
+        this.startingCall = false;
+        this.revealedPhone = res.phone;
+        this.revealedAltPhone = res.alt_phone || null;
+        this.activeAttempt = {
+          id: res.attempt_id,
+          task: res.task_id,
+          started_at: res.started_at,
+        };
+        this.isLockedActiveCall = true;
+        this.startCallTimer(res.started_at);
+        this.loadQueues(this.activeQueue);
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.startingCall = false;
+        if (err?.status === 409 && err?.error?.active_task_id) {
+          this.loadNextCall();
+        }
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  copyRevealedPhone(): void {
+    if (!this.revealedPhone) return;
+    navigator.clipboard?.writeText(this.revealedPhone);
+    this.crm.logTelemetryEvent('number_copied', this.currentTask?.id ?? null, this.activeAttempt?.id ?? null);
+    this.toast.success('Phone number copied to clipboard.');
+  }
+
+  onTelClick(): void {
+    this.crm.logTelemetryEvent('tel_clicked', this.currentTask?.id ?? null, this.activeAttempt?.id ?? null);
+  }
+
+  setFollowUpDays(days: number, forReturnModal = false): void {
+    const dt = new Date();
+    dt.setDate(dt.getDate() + days);
+    const iso = dt.toISOString().slice(0, 10);
+    if (forReturnModal) this.returnFollowUpDate = iso;
+    else this.followUpDate = iso;
+  }
+
+  submitDisposition(): void {
+    if (!this.currentTask || !this.activeAttempt || !this.selectedDisposition || this.savingDisposition) {
+      return;
+    }
+    const payload: any = {
+      disposition: this.selectedDisposition,
+      sub_reason: this.subReason,
+      notes: this.notes,
+      duration_bucket: this.durationBucket,
+      manual_duration_seconds: this.manualDurationSeconds,
+    };
+
+    if (this.selectedDisposition === 'other_language') {
+      payload.preferred_language = this.preferredLanguage;
+      payload.sub_reason = this.preferredLanguage;
+    } else if (this.selectedDisposition === 'connected_interested_later') {
+      payload.follow_up_date = this.followUpDate;
+    } else if (this.selectedDisposition === 'connected_pledged') {
+      payload.pledge_amount = this.pledgeAmount;
+      payload.pledge_frequency = this.pledgeFrequency;
+      payload.pledge_payment_mode = this.pledgePaymentMode;
+      payload.pledge_project_id = this.pledgeProjectId;
+      payload.pledge_due_date = this.pledgeDueDate || null;
+      payload.external_reference = this.externalReference;
+    } else if (this.selectedDisposition === 'connected_already_contributed') {
+      if (this.pledgeAmount) payload.pledge_amount = this.pledgeAmount;
+      payload.pledge_payment_mode = this.pledgePaymentMode;
+      payload.external_reference = this.externalReference;
+    } else if (
+      ['connected_callback', 'connected_interested', 'connected_info_sent'].includes(
+        this.selectedDisposition
+      ) &&
+      this.callbackScheduledFor
+    ) {
+      payload.callback_scheduled_for = this.callbackScheduledFor;
+    }
+
+    this.savingDisposition = true;
+    this.crm.submitDisposition(this.currentTask.id, payload).subscribe({
+      next: () => {
+        this.savingDisposition = false;
+        this.stopCallTimer();
+        this.isLockedActiveCall = false;
+        this.activeAttempt = null;
+        this.revealedPhone = null;
+        this.revealedAltPhone = null;
+        this.resetDispositionForm();
+        this.loadQueues(this.activeQueue);
+        this.loadNextCall();
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.savingDisposition = false;
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  // Return Call Modal flows
+  openReturnCallModal(preselectedTask: any = null): void {
+    if (this.isLockedActiveCall) {
+      this.toast.error('Please save the active call disposition first.');
+      return;
+    }
+    this.showReturnCallModal = true;
+    this.returnSelectedTask = preselectedTask;
+    this.returnDisposition = 'connected_callback';
+    this.returnNotes = '';
+    this.returnSubReason = '';
+    this.returnCallbackAt = '';
+    this.returnFollowUpDate = '';
+    this.returnDurationSeconds = 120;
+    if (!preselectedTask) {
+      this.searchReturnCandidates();
+    }
+  }
+
+  searchReturnCandidates(): void {
+    this.crm.lookupRecentLeads(this.returnLookupQuery).subscribe({
+      next: (res) => {
+        this.returnCandidates = res || [];
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  submitReturnCall(): void {
+    if (!this.returnSelectedTask || !this.returnDisposition || this.savingReturnCall) return;
+    const payload: any = {
+      disposition: this.returnDisposition,
+      notes: this.returnNotes,
+      sub_reason: this.returnSubReason,
+      manual_duration_seconds: this.returnDurationSeconds,
+    };
+    if (this.returnDisposition === 'other_language') {
+      payload.preferred_language = this.returnPreferredLanguage;
+      payload.sub_reason = this.returnPreferredLanguage;
+    } else if (this.returnDisposition === 'connected_interested_later') {
+      payload.follow_up_date = this.returnFollowUpDate;
+    } else if (['connected_callback', 'connected_interested'].includes(this.returnDisposition)) {
+      payload.callback_scheduled_for = this.returnCallbackAt;
+    }
+
+    this.savingReturnCall = true;
+    this.crm.logReturnCall(this.returnSelectedTask.id, payload).subscribe({
+      next: () => {
+        this.savingReturnCall = false;
+        this.showReturnCallModal = false;
+        this.loadQueues(this.activeQueue);
+        if (this.currentTask?.id === this.returnSelectedTask.id) {
+          this.openTaskFromQueue(this.currentTask);
+        }
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.savingReturnCall = false;
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  private resetDispositionForm(): void {
+    this.selectedDisposition = '';
+    this.subReason = '';
+    this.preferredLanguage = 'Hindi';
+    this.notes = '';
+    this.durationBucket = '';
+    this.manualDurationSeconds = null;
+    this.callbackScheduledFor = '';
+    this.followUpDate = '';
+    this.pledgeAmount = null;
+    this.pledgeFrequency = 'one_time';
+    this.pledgePaymentMode = 'upi';
+    this.pledgeDueDate = '';
+    this.externalReference = '';
+  }
+
+  private startCallTimer(startedAtIso: string): void {
+    this.stopCallTimer();
+    const startMs = new Date(startedAtIso).getTime();
+    const update = () => {
+      this.elapsedSeconds = Math.max(0, Math.floor((Date.now() - startMs) / 1000));
+    };
+    update();
+    this.callTimer = setInterval(() => {
+      update();
+      this.cdr.detectChanges();
+    }, 1000);
+  }
+
+  private stopCallTimer(): void {
+    if (this.callTimer) {
+      clearInterval(this.callTimer);
+      this.callTimer = null;
+    }
+    this.elapsedSeconds = 0;
+  }
+
+  formatDuration(secs: number): string {
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  get needsCallbackInput(): boolean {
+    return ['connected_callback', 'connected_interested'].includes(this.selectedDisposition);
+  }
+
+  get needsReasonInput(): boolean {
+    return ['connected_not_interested', 'dnc_requested'].includes(this.selectedDisposition);
+  }
+}
