@@ -31,7 +31,7 @@ export class TeleCrmImportsComponent implements OnInit {
   sampleRows: any[] = [];
   autoAllocate = true;
   busy = false;
-  showSampleFormat = true;
+  showSampleFormat = false;
 
   // Webhooks tab
   health: any = {};

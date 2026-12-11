@@ -90,7 +90,7 @@
 
     <nav class="sidebar-nav">
       <!-- HRMS Section -->
-      @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer', 'Marketing', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Support Executive', 'Employee', 'Finance'])) {
+      @if (hasRole(['Admin', 'Management', 'HR', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Employee', 'Finance'])) {
         <div class="nav-group">
           <div class="nav-section-title">
             <i class="bi bi-people-fill"></i>
@@ -98,7 +98,7 @@
           </div>
 
           <div class="nav-submenu">
-              @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer', 'Marketing', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Support Executive', 'Employee', 'Finance'])) {
+              @if (hasRole(['Admin', 'Management', 'HR', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Employee', 'Finance'])) {
                 <a
                   routerLink="/dashboard/hr-dashboard"
                   routerLinkActive="active"
@@ -109,7 +109,7 @@
                   <span>HR Dashboard</span>
                 </a>
               }
-              @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer', 'Marketing', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Support Executive', 'Employee'])) {
+              @if (hasRole(['Admin', 'Management', 'HR', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Employee'])) {
                 <a
                   routerLink="/dashboard/hr-attendance"
                   routerLinkActive="active"
@@ -120,7 +120,7 @@
                   <span>Attendance Matrix</span>
                 </a>
               }
-              @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer'])) {
+              @if (hasRole(['Admin', 'Management', 'HR'])) {
                 <a
                   routerLink="/dashboard/hr-checkinout"
                   routerLinkActive="active"
@@ -131,7 +131,7 @@
                   <span>Check In/Out List</span>
                 </a>
               }
-              @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer'])) {
+              @if (hasRole(['Admin', 'Management', 'HR'])) {
                 <a
                   routerLink="/dashboard/hr-holidays"
                   routerLinkActive="active"
@@ -153,7 +153,7 @@
                   <span>Announcements</span>
                 </a>
               }
-              @if (hasRole(['Admin', 'Management', 'Manager', 'HR'])) {
+              @if (hasRole(['Admin', 'Management', 'HR'])) {
                 <a
                   routerLink="/dashboard/hr-admin"
                   routerLinkActive="active"
@@ -164,7 +164,7 @@
                   <span>Admin Actions</span>
                 </a>
               }
-              @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer'])) {
+              @if (hasRole(['Admin', 'Management', 'HR'])) {
                 <a
                   routerLink="/dashboard/hr-monitoring"
                   routerLinkActive="active"
@@ -175,7 +175,7 @@
                   <span>Daily Monitoring</span>
                 </a>
               }
-              @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer'])) {
+              @if (hasRole(['Admin', 'Management', 'HR'])) {
                 <a
                   routerLink="/dashboard/hr-break-monitoring"
                   routerLinkActive="active"
@@ -186,7 +186,7 @@
                   <span>Break Monitoring</span>
                 </a>
               }
-              @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer', 'Marketing', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Support Executive', 'Employee'])) {
+              @if (hasRole(['Admin', 'Management', 'HR', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Employee'])) {
                 <a
                   routerLink="/dashboard/leave-request"
                   routerLinkActive="active"
@@ -197,7 +197,7 @@
                   <span>Leave Request</span>
                 </a>
               }
-              @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer', 'Marketing', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Support Executive', 'Employee'])) {
+              @if (hasRole(['Admin', 'Management', 'HR', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Employee'])) {
                 <a
                   routerLink="/dashboard/wfh-request"
                   routerLinkActive="active"
@@ -208,7 +208,7 @@
                   <span>WFH Request</span>
                 </a>
               }
-              @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer'])) {
+              @if (hasRole(['Admin', 'Management', 'HR'])) {
                 <a
                   routerLink="/dashboard/approvals"
                   routerLinkActive="active"
@@ -219,7 +219,7 @@
                   <span>Approvals</span>
                 </a>
               }
-              @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer', 'Marketing'])) {
+              @if (hasRole(['Admin', 'Management', 'HR'])) {
                 <a
                   routerLink="/dashboard/hr-employee-create"
                   routerLinkActive="active"
@@ -230,7 +230,7 @@
                   <span>Employee Directory</span>
                 </a>
               }
-              @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer', 'Marketing', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Support Executive', 'Employee', 'Finance'])) {
+              @if (hasRole(['Admin', 'Management', 'HR', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Employee', 'Finance'])) {
                 <a
                   routerLink="/dashboard/profile"
                   routerLinkActive="active"
@@ -246,7 +246,7 @@
       }
 
       <!-- Asset Management Section -->
-      @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer', 'Marketing', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Support Executive', 'Employee', 'Asset Manager'])) {
+      @if (hasRole(['Admin', 'Management', 'HR', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Employee', 'Asset Manager'])) {
         <div class="nav-group">
           <div class="nav-section-title">
             <i class="bi bi-pc-display-horizontal"></i>
@@ -333,7 +333,7 @@
       </div>
 
       <!-- Telecalling CRM Section (Simplified 6-Screen Menu) -->
-      @if (hasRole(['Admin', 'Management', 'Manager', 'Team Lead', 'Telecaller', 'Data Uploader', 'Digital Marketing', 'Marketing'])) {
+      @if (hasRole(['Admin', 'Management', 'Team Lead', 'Telecaller', 'Data Uploader', 'Digital Marketing'])) {
         <div class="nav-group">
           <div class="nav-section-title">
             <i class="bi bi-telephone-inbound-fill"></i>
@@ -341,7 +341,7 @@
           </div>
 
           <div class="nav-submenu">
-            @if (hasRole(['Admin', 'Management', 'Manager', 'Team Lead', 'Marketing', 'Digital Marketing'])) {
+            @if (hasRole(['Admin', 'Management', 'Team Lead', 'Digital Marketing'])) {
               <a routerLink="/dashboard/tele-crm/dashboard" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
                 <i class="bi bi-graph-up-arrow"></i><span>Overview</span>
               </a>
@@ -351,12 +351,12 @@
                 <i class="bi bi-headset"></i><span>Telecaller Workspace</span>
               </a>
             }
-            @if (hasRole(['Admin', 'Management', 'Manager', 'Team Lead'])) {
+            @if (hasRole(['Admin', 'Management', 'Team Lead'])) {
               <a routerLink="/dashboard/tele-crm/leads" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
                 <i class="bi bi-people-fill"></i><span>Leads &amp; Contacts</span>
               </a>
             }
-            @if (hasRole(['Admin', 'Management', 'Manager', 'Data Uploader', 'Digital Marketing'])) {
+            @if (hasRole(['Admin', 'Management', 'Data Uploader', 'Digital Marketing'])) {
               <a routerLink="/dashboard/tele-crm/imports" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
                 <i class="bi bi-cloud-arrow-up"></i><span>Upload &amp; Sources</span>
               </a>
@@ -366,7 +366,7 @@
                 <i class="bi bi-telephone-fill"></i><span>Call History &amp; Activity</span>
               </a>
             }
-            @if (hasRole(['Admin', 'Management', 'Manager'])) {
+            @if (hasRole(['Admin', 'Management'])) {
               <a routerLink="/dashboard/tele-crm/settings" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
                 <i class="bi bi-gear"></i><span>CRM Setup</span>
               </a>
@@ -376,7 +376,7 @@
       }
 
       <!-- Task Management Section -->
-      @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer', 'Marketing', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Support Executive', 'Employee', 'Finance'])) {
+      @if (hasRole(['Admin', 'Management', 'HR', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Employee', 'Finance'])) {
         <div class="nav-group">
           <div class="nav-section-title">
             <i class="bi bi-check2-circle"></i>
