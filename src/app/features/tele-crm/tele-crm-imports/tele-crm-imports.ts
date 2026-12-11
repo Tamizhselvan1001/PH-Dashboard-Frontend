@@ -14,6 +14,7 @@ export class TeleCrmImportsComponent implements OnInit {
   activeTab: 'upload' | 'webhooks' = 'upload';
   step = 1;
   selectedFile: File | null = null;
+  uploadMode: 'previous_contributor' | 'web_chat' | 'website' | 'meta' | 'failed_payments' = 'previous_contributor';
   contactType: 'previous_contributor' | 'web_chat' | 'website' | 'meta' = 'previous_contributor';
   importPurpose = 'existing_records';
   mappingTemplateId = '';
@@ -44,6 +45,7 @@ export class TeleCrmImportsComponent implements OnInit {
     { code: 'web_chat', label: 'Web Chat Leads', desc: 'Tawk.to / Chat leads (Name, Phone, Email, Campaign)' },
     { code: 'website', label: 'Website Leads', desc: 'Website enquiry forms (Name, Phone, Email, Sub-Source)' },
     { code: 'meta', label: 'Meta Leads', desc: 'Facebook / Instagram leads (Name, Phone, Email, Adset)' },
+    { code: 'failed_payments', label: 'Failed / Incomplete Payments', desc: 'Daily morning failed/abandoned checkout export (auto-skips paid rows)' },
   ] as const;
 
   readonly sampleLeadsRows = [
@@ -57,6 +59,12 @@ export class TeleCrmImportsComponent implements OnInit {
     { name: 'Vikram Malhotra', mobile: '9840011005', specialDate: '2025-10-12', occasion: 'Job Promotion', amount: '15000', campaign: 'School Kits' },
   ];
 
+  readonly sampleFailedPaymentRows = [
+    { name: 'Arjun Subramanian', mobile: '9840011001', amount: '5000', campaign: 'Food Distribution', reason: 'UPI Timeout', status: 'failed' },
+    { name: 'Kavitha Ramesh', mobile: '9840099881', amount: '2500', campaign: 'Toy Gift Drive', reason: 'Dropped at Checkout', status: 'abandoned' },
+    { name: 'Meenakshi Sundaram', mobile: '9840011006', amount: '4000', campaign: 'School Kits', reason: 'Completed on retry', status: 'paid' },
+  ];
+
   constructor(private crm: TeleCrmService, private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void {
@@ -66,9 +74,15 @@ export class TeleCrmImportsComponent implements OnInit {
     this.loadWebhooks();
   }
 
-  onContactTypeChange(code: 'previous_contributor' | 'web_chat' | 'website' | 'meta'): void {
-    this.contactType = code;
-    this.importPurpose = code === 'previous_contributor' ? 'existing_records' : 'new_leads';
+  onContactTypeChange(code: 'previous_contributor' | 'web_chat' | 'website' | 'meta' | 'failed_payments'): void {
+    this.uploadMode = code;
+    if (code === 'failed_payments') {
+      this.contactType = 'website';
+      this.importPurpose = 'failed_payments';
+    } else {
+      this.contactType = code;
+      this.importPurpose = code === 'previous_contributor' ? 'existing_records' : 'new_leads';
+    }
   }
 
   loadTemplates(): void {
@@ -118,6 +132,7 @@ export class TeleCrmImportsComponent implements OnInit {
     fd.append('file', this.selectedFile);
     fd.append('contact_type', this.contactType);
     fd.append('import_purpose', this.importPurpose);
+    if (this.uploadMode === 'failed_payments') fd.append('source_type', 'failed_payment');
     if (this.mappingTemplateId) fd.append('mapping_template_id', this.mappingTemplateId);
     if (this.campaignId) fd.append('default_campaign_id', this.campaignId);
 

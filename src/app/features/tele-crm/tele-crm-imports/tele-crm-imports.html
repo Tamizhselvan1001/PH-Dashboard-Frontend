@@ -32,19 +32,20 @@
       </div>
 
       @if (step === 1) {
-        <!-- 4 Fixed Contact Type Selector -->
-        <label class="form-label small fw-bold">Choose Contact Type *</label>
+        <!-- Upload Type Selector (4 Contact Types + Failed Payments) -->
+        <label class="form-label small fw-bold">Choose Upload Type *</label>
         <div class="row g-2 mb-3">
           @for (ct of contactTypes; track ct.code) {
-            <div class="col-6 col-md-3">
+            <div class="col-6 col-md-4 col-xl">
               <div
                 class="border rounded p-2 h-100"
                 style="cursor: pointer;"
-                [class.border-primary]="contactType === ct.code"
-                [class.bg-light]="contactType === ct.code"
+                [class.border-primary]="uploadMode === ct.code"
+                [class.border-danger]="ct.code === 'failed_payments' && uploadMode === ct.code"
+                [class.bg-light]="uploadMode === ct.code"
                 (click)="onContactTypeChange(ct.code)"
               >
-                <div class="fw-bold small text-primary">{{ ct.label }}</div>
+                <div class="fw-bold small" [class.text-danger]="ct.code === 'failed_payments'" [class.text-primary]="ct.code !== 'failed_payments'">{{ ct.label }}</div>
                 <div class="x-small text-muted">{{ ct.desc }}</div>
               </div>
             </div>
@@ -95,7 +96,7 @@
           </div>
 
           <div class="row g-3">
-            <div class="col-12 col-lg-6">
+            <div class="col-12 col-lg-4">
               <div class="border rounded p-3 bg-light h-100">
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
                   <strong class="small">1. Sample Leads (Web Chat / Website / Meta)</strong>
@@ -106,10 +107,10 @@
                 </div>
                 @if (showSampleFormat) {
                   <table class="table table-sm table-bordered mb-0 x-small bg-white">
-                    <thead><tr><th>Name</th><th>Mobile</th><th>Email</th><th>Sub Source</th><th>Interested Campaign</th></tr></thead>
+                    <thead><tr><th>Name</th><th>Mobile</th><th>Sub Source</th><th>Campaign</th></tr></thead>
                     <tbody>
                       @for (r of sampleLeadsRows; track r.mobile) {
-                        <tr><td>{{ r.name }}</td><td>{{ r.mobile }}</td><td>{{ r.email }}</td><td>{{ r.subSource }}</td><td>{{ r.interest }}</td></tr>
+                        <tr><td>{{ r.name }}</td><td>{{ r.mobile }}</td><td>{{ r.subSource }}</td><td>{{ r.interest }}</td></tr>
                       }
                     </tbody>
                   </table>
@@ -117,10 +118,10 @@
               </div>
             </div>
 
-            <div class="col-12 col-lg-6">
+            <div class="col-12 col-lg-4">
               <div class="border rounded p-3 bg-light h-100">
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-                  <strong class="small">2. Sample Previous Contributors (Multi-Contribution)</strong>
+                  <strong class="small">2. Previous Contributors</strong>
                   <div class="d-flex gap-1">
                     <a href="/samples/tele-crm-sample-contributors.csv" download="tele-crm-sample-contributors.csv" class="btn btn-outline-primary btn-sm py-0 px-2">CSV</a>
                     <a href="/samples/tele-crm-sample-contributors.xlsx" download="tele-crm-sample-contributors.xlsx" class="btn btn-outline-success btn-sm py-0 px-2">Excel</a>
@@ -128,10 +129,37 @@
                 </div>
                 @if (showSampleFormat) {
                   <table class="table table-sm table-bordered mb-0 x-small bg-white">
-                    <thead><tr><th>Name</th><th>Mobile</th><th>Special Date</th><th>Occasion</th><th>Amount</th><th>Campaign</th></tr></thead>
+                    <thead><tr><th>Name</th><th>Mobile</th><th>Occasion</th><th>Amount</th></tr></thead>
                     <tbody>
                       @for (r of sampleContributorRows; track $index) {
-                        <tr><td>{{ r.name }}</td><td>{{ r.mobile }}</td><td>{{ r.specialDate }}</td><td>{{ r.occasion }}</td><td>₹{{ r.amount }}</td><td>{{ r.campaign }}</td></tr>
+                        <tr><td>{{ r.name }}</td><td>{{ r.mobile }}</td><td>{{ r.occasion }}</td><td>₹{{ r.amount }}</td></tr>
+                      }
+                    </tbody>
+                  </table>
+                }
+              </div>
+            </div>
+
+            <div class="col-12 col-lg-4">
+              <div class="border rounded p-3 bg-danger-subtle bg-opacity-25 h-100">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                  <strong class="small text-danger">3. Failed / Incomplete Payments</strong>
+                  <div class="d-flex gap-1">
+                    <a href="/samples/tele-crm-sample-failed-payments.csv" download="tele-crm-sample-failed-payments.csv" class="btn btn-outline-danger btn-sm py-0 px-2">CSV</a>
+                    <a href="/samples/tele-crm-sample-failed-payments.xlsx" download="tele-crm-sample-failed-payments.xlsx" class="btn btn-outline-success btn-sm py-0 px-2">Excel</a>
+                  </div>
+                </div>
+                @if (showSampleFormat) {
+                  <table class="table table-sm table-bordered mb-0 x-small bg-white">
+                    <thead><tr><th>Name</th><th>Mobile</th><th>Amount</th><th>Reason / Status</th></tr></thead>
+                    <tbody>
+                      @for (r of sampleFailedPaymentRows; track $index) {
+                        <tr>
+                          <td>{{ r.name }}</td>
+                          <td>{{ r.mobile }}</td>
+                          <td>₹{{ r.amount }}</td>
+                          <td>{{ r.reason }} <span class="badge bg-light text-dark border">{{ r.status }}</span></td>
+                        </tr>
                       }
                     </tbody>
                   </table>
@@ -182,6 +210,9 @@
           <div class="col-4 col-md-2"><div class="border rounded p-2"><div class="x-small text-warning">Review</div><div class="fw-bold fs-5 text-warning">{{ currentBatch.review_count }}</div></div></div>
           <div class="col-4 col-md-2"><div class="border rounded p-2"><div class="x-small text-danger">Invalid</div><div class="fw-bold fs-5 text-danger">{{ currentBatch.invalid_count }}</div></div></div>
           <div class="col-4 col-md-2"><div class="border rounded p-2"><div class="x-small text-dark">DNC</div><div class="fw-bold fs-5">{{ currentBatch.dnc_count }}</div></div></div>
+          @if (currentBatch.skipped_paid_count > 0) {
+            <div class="col-4 col-md-2"><div class="border rounded p-2 bg-success-subtle"><div class="x-small text-success">Skipped (Paid/Dup)</div><div class="fw-bold fs-5 text-success">{{ currentBatch.skipped_paid_count }}</div></div></div>
+          }
         </div>
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
           <label class="small">

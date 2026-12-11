@@ -15,6 +15,9 @@ export class TeleCrmSettingsComponent implements OnInit {
 
   projects: any[] = [];
   campaigns: any[] = [];
+  showAddInitiative = false;
+  savingInitiative = false;
+  newInitiative = { code: '', name: '', description: '' };
   newCampaign: any = {
     name: '',
     code: '',
@@ -75,6 +78,35 @@ export class TeleCrmSettingsComponent implements OnInit {
         this.loadCampaigns();
       },
     });
+  }
+
+  createInitiative(): void {
+    const code = (this.newInitiative.code || '').trim().toUpperCase();
+    const name = (this.newInitiative.name || '').trim();
+    if (!code || !name || this.savingInitiative) return;
+    this.savingInitiative = true;
+    this.crm
+      .createProject({
+        code,
+        name,
+        description: (this.newInitiative.description || '').trim(),
+      })
+      .subscribe({
+        next: (res) => {
+          this.savingInitiative = false;
+          this.showAddInitiative = false;
+          this.newInitiative = { code: '', name: '', description: '' };
+          const createdId = res?.project?.id;
+          if (createdId) {
+            this.newCampaign.project = createdId;
+          }
+          this.loadCampaigns();
+        },
+        error: () => {
+          this.savingInitiative = false;
+          this.cdr.detectChanges();
+        },
+      });
   }
 
   toggleCampaignActive(c: any): void {

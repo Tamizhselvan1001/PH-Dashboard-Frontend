@@ -77,6 +77,16 @@
       </div>
     }
 
+    @if (data.failed_payments; as fp) {
+      <div class="bg-danger-subtle border border-danger-subtle rounded py-2 px-3 mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2 small">
+        <span><i class="bi bi-exclamation-triangle-fill text-danger me-1"></i><strong>Failed / Incomplete Payment Recovery:</strong></span>
+        <div class="d-flex gap-3">
+          <span>Pending Follow-up: <strong class="text-danger">{{ fp.pending_count }}</strong></span>
+          <span>Recovered (Converted): <strong class="text-success">{{ fp.recovered_count }}</strong></span>
+        </div>
+      </div>
+    }
+
     <!-- Funnel & SLA -->
     <div class="row g-3 mb-3">
       <div class="col-12 col-lg-7">

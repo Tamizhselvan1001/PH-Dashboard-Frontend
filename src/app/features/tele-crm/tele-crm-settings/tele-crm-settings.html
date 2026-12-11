@@ -13,7 +13,62 @@
 
   @if (activeTab === 'campaigns') {
     <div class="tcrm-panel mb-3">
-      <h6 class="fw-bold mb-2">New Campaign &amp; Call Script</h6>
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+        <h6 class="fw-bold mb-0">New Campaign &amp; Call Script</h6>
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-primary"
+          (click)="showAddInitiative = !showAddInitiative"
+        >
+          <i class="bi me-1" [class.bi-plus-lg]="!showAddInitiative" [class.bi-x-lg]="showAddInitiative"></i>
+          {{ showAddInitiative ? 'Close Initiative Form' : 'Add Initiative' }}
+        </button>
+      </div>
+
+      @if (showAddInitiative) {
+        <div class="border border-primary-subtle rounded p-3 bg-light mb-3">
+          <div class="small fw-bold text-primary mb-2">Create New Initiative (Cause / Program)</div>
+          <div class="row g-2 align-items-end">
+            <div class="col-12 col-md-3">
+              <label class="form-label x-small">Initiative Code *</label>
+              <input type="text" class="form-control form-control-sm" [(ngModel)]="newInitiative.code" placeholder="FOOD-AID" />
+            </div>
+            <div class="col-12 col-md-4">
+              <label class="form-label x-small">Initiative Name *</label>
+              <input type="text" class="form-control form-control-sm" [(ngModel)]="newInitiative.name" placeholder="Food Distribution" />
+            </div>
+            <div class="col-12 col-md-3">
+              <label class="form-label x-small">Description</label>
+              <input type="text" class="form-control form-control-sm" [(ngModel)]="newInitiative.description" placeholder="Optional details" />
+            </div>
+            <div class="col-12 col-md-2 d-flex gap-1 justify-content-end">
+              <button
+                type="button"
+                class="btn btn-sm btn-primary w-100"
+                [disabled]="!newInitiative.code.trim() || !newInitiative.name.trim() || savingInitiative"
+                (click)="createInitiative()"
+              >
+                {{ savingInitiative ? 'Saving...' : 'Save' }}
+              </button>
+            </div>
+          </div>
+          @if (projects.length > 0) {
+            <div class="mt-2 d-flex flex-wrap gap-1 align-items-center x-small text-muted">
+              <span>Existing Initiatives:</span>
+              @for (p of projects; track p.id) {
+                <span class="badge bg-white text-dark border">{{ p.code }} — {{ p.name }}</span>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      @if (projects.length === 0 && !showAddInitiative) {
+        <div class="alert alert-warning small py-2 mb-2">
+          No initiatives created yet. Click <strong>+ Add Initiative</strong> first (e.g., <code>FOOD-AID</code> / <code>Food Distribution</code>), then add your campaigns below.
+        </div>
+      }
+
       <div class="row g-2">
         <div class="col-6 col-md-3"><label class="form-label x-small">Code *</label><input type="text" class="form-control form-control-sm" [(ngModel)]="newCampaign.code" placeholder="FOOD-2026" /></div>
         <div class="col-6 col-md-3"><label class="form-label x-small">Name *</label><input type="text" class="form-control form-control-sm" [(ngModel)]="newCampaign.name" placeholder="Food Drive" /></div>

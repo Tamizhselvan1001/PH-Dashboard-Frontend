@@ -245,62 +245,6 @@
         </div>
       }
 
-      <!-- Lead Management Section -->
-      @if (hasRole(['Admin', 'Management', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Support Executive'])) {
-        <div class="nav-group">
-          <div class="nav-section-title">
-            <i class="bi bi-funnel-fill"></i>
-            <span>Lead Management</span>
-          </div>
-
-          <div class="nav-submenu">
-              @if (hasRole(['Admin', 'Management', 'Digital Marketing'])) {
-                <a
-                  routerLink="/dashboard/lead-upload"
-                  routerLinkActive="active"
-                  class="nav-link-item nav-sub-item"
-                  (click)="closeSidebar()"
-                >
-                  <i class="bi bi-cloud-arrow-up"></i>
-                  <span>Lead Upload</span>
-                </a>
-              }
-              @if (hasRole(['Admin', 'Management', 'Team Lead', 'Telecaller', 'Support Executive'])) {
-                <a
-                  routerLink="/dashboard/lead-show"
-                  routerLinkActive="active"
-                  class="nav-link-item nav-sub-item"
-                  (click)="closeSidebar()"
-                >
-                  <i class="bi bi-headset"></i>
-                  <span>Telecaller Workbench</span>
-                </a>
-              }
-              @if (hasRole(['Admin', 'Management', 'Team Lead', 'Telecaller', 'Support Executive'])) {
-                <a
-                  routerLink="/dashboard/call-history"
-                  routerLinkActive="active"
-                  class="nav-link-item nav-sub-item"
-                  (click)="closeSidebar()"
-                >
-                  <i class="bi bi-telephone"></i>
-                  <span>Call History</span>
-                </a>
-              }
-              @if (hasRole(['Admin', 'Management', 'Digital Marketing', 'Team Lead'])) {
-                <a
-                  routerLink="/dashboard/lead-history"
-                  routerLinkActive="active"
-                  class="nav-link-item nav-sub-item"
-                  (click)="closeSidebar()"
-                >
-                  <i class="bi bi-journal-text"></i>
-                  <span>Total Leads History</span>
-                </a>
-              }
-            </div>
-        </div>
-      }
       <!-- Asset Management Section -->
       @if (hasRole(['Admin', 'Management', 'Manager', 'HR', 'Developer', 'Marketing', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Support Executive', 'Employee', 'Asset Manager'])) {
         <div class="nav-group">

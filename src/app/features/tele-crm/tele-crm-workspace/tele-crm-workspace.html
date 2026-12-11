@@ -207,6 +207,36 @@
               </div>
             }
 
+            @if ((currentTask.contact_detail?.payment_attempts || []).length > 0) {
+              <div class="col-12">
+                <div class="border border-danger-subtle rounded p-2 bg-danger-subtle small">
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="fw-bold text-danger x-small text-uppercase">
+                      <i class="bi bi-exclamation-triangle-fill me-1"></i>Failed / Incomplete Checkout Attempts ({{ currentTask.contact_detail.payment_attempts.length }})
+                    </span>
+                    <span class="badge bg-danger text-white">Warm Recovery Follow-up</span>
+                  </div>
+                  <div class="table-responsive" style="max-height: 140px;">
+                    <table class="table table-sm mb-0 x-small bg-white rounded">
+                      <thead><tr><th>Attempt Time</th><th>Amount</th><th>Campaign</th><th>Mode</th><th>Reason / Status</th><th>Ref</th></tr></thead>
+                      <tbody>
+                        @for (pa of currentTask.contact_detail.payment_attempts; track pa.id) {
+                          <tr>
+                            <td>{{ (pa.attempted_at || pa.created_at) | date:'short' }}</td>
+                            <td class="fw-bold text-danger">₹{{ pa.amount }}</td>
+                            <td>{{ pa.campaign_name || '--' }}</td>
+                            <td>{{ pa.payment_mode || '--' }}</td>
+                            <td>{{ pa.failure_reason || pa.gateway_status_label }}</td>
+                            <td>{{ pa.payment_ref || '--' }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            }
+
             @if ((currentTask.contact_detail?.past_contributions || []).length > 0 || currentTask.contact_detail?.contribution_snapshot) {
               <div class="col-12">
                 <div class="border rounded p-2 bg-light small">

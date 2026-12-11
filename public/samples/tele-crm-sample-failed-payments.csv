@@ -1,0 +1,5 @@
+Name,Mobile,Email,Attempt Date,Amount,Campaign,Failure Reason,Payment Mode,Payment Ref,Status
+Arjun Subramanian,9840011001,arjun.s@example.com,2026-12-10 08:15,5000,Food Distribution,UPI Timeout,UPI,PAY-FAIL-901,failed
+Arjun Subramanian,9840011001,arjun.s@example.com,2026-12-10 08:19,5000,Food Distribution,Bank Server Declined,Card,PAY-FAIL-902,failed
+Kavitha Ramesh,9840099881,kavitha.r@example.com,2026-12-10 09:05,2500,Toy Gift Drive,Dropped at Checkout,NetBanking,ORD-DROP-411,abandoned
+Meenakshi Sundaram,9840011006,meenakshi@example.com,2026-12-10 09:20,4000,School Kits,Completed on retry,UPI,PAY-OK-777,paid

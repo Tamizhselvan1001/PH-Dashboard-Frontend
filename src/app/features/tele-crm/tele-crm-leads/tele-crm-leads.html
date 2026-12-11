@@ -110,7 +110,11 @@
         <div class="col-6 col-md-2">
           <div class="form-check">
             <input class="form-check-input" type="checkbox" id="unassLeads" [(ngModel)]="filterUnassigned" (change)="loadTasks()" />
-            <label class="form-check-label small" for="unassLeads">Unassigned Only</label>
+            <label class="form-check-label x-small" for="unassLeads">Unassigned Only</label>
+          </div>
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="failPayLeads" [(ngModel)]="filterFailedPayments" (change)="loadTasks()" />
+            <label class="form-check-label x-small text-danger fw-semibold" for="failPayLeads">Failed Payments</label>
           </div>
         </div>
         <div class="col-12 col-md-4 d-flex gap-2 justify-content-md-end align-items-center">
@@ -148,6 +152,14 @@
                 <td>
                   <div class="fw-semibold">{{ t.contact_name }}</div>
                   <span class="badge bg-primary-subtle text-primary x-small">{{ t.contact_type_label || t.contact_type }}</span>
+                  @if (t.latest_failed_payment; as lfp) {
+                    <div class="mt-1">
+                      <span class="badge bg-danger-subtle text-danger x-small">
+                        Failed ₹{{ lfp.amount }} · {{ lfp.failure_reason || lfp.gateway_status }}
+                        @if (lfp.attempts_count > 1) { ({{ lfp.attempts_count }} tries) }
+                      </span>
+                    </div>
+                  }
                 </td>
                 <td class="fw-semibold">{{ t.phone || t.masked_phone || '--' }}</td>
                 <td class="x-small">
@@ -384,6 +396,25 @@
             </div>
           }
         </div>
+
+        @if ((selectedTaskDetail.contact_detail?.payment_attempts || []).length > 0) {
+          <h6 class="fw-bold small text-danger mb-1">Failed / Incomplete Payment Attempts</h6>
+          <table class="table table-sm table-bordered mb-3 x-small">
+            <thead class="table-danger"><tr><th>Date</th><th>Amount</th><th>Campaign</th><th>Mode</th><th>Reason</th><th>Ref</th></tr></thead>
+            <tbody>
+              @for (pa of selectedTaskDetail.contact_detail.payment_attempts; track pa.id) {
+                <tr>
+                  <td>{{ (pa.attempted_at || pa.created_at) | date:'short' }}</td>
+                  <td class="fw-bold text-danger">₹{{ pa.amount }}</td>
+                  <td>{{ pa.campaign_name || '--' }}</td>
+                  <td>{{ pa.payment_mode || '--' }}</td>
+                  <td>{{ pa.failure_reason || pa.gateway_status_label }}</td>
+                  <td>{{ pa.payment_ref || '--' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
 
         @if ((selectedTaskDetail.contact_detail?.past_contributions || []).length > 0) {
           <h6 class="fw-bold small mb-1">Past Contributions</h6>

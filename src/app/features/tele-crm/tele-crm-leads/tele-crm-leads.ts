@@ -27,6 +27,7 @@ export class TeleCrmLeadsComponent implements OnInit {
   filterStatus = '';
   filterAssignedTo = '';
   filterUnassigned = false;
+  filterFailedPayments = false;
 
   // Bulk assignment (strictly Telecallers)
   selectedTaskIds = new Set<number>();
@@ -99,6 +100,7 @@ export class TeleCrmLeadsComponent implements OnInit {
         status: this.filterStatus,
         assigned_to: this.filterAssignedTo,
         unassigned: this.filterUnassigned ? 'true' : '',
+        failed_payments_only: this.filterFailedPayments ? 'true' : '',
         q: this.searchQuery,
       })
       .subscribe({
