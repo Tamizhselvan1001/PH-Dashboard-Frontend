@@ -13,6 +13,9 @@ import { TeleCrmService } from '../../../services/tele-crm.service';
 export class TeleCrmSettingsComponent implements OnInit {
   activeTab: 'campaigns' | 'callers' | 'audit' = 'campaigns';
 
+  readonly scriptLanguages = ['English', 'Tamil', 'Hindi', 'Telugu', 'Malayalam'] as const;
+  activeScriptLang: 'English' | 'Tamil' | 'Hindi' | 'Telugu' | 'Malayalam' = 'English';
+
   projects: any[] = [];
   campaigns: any[] = [];
   showAddInitiative = false;
@@ -24,10 +27,16 @@ export class TeleCrmSettingsComponent implements OnInit {
     project: '',
     campaign_type: 'new_lead',
     script: '',
+    scripts_by_language: this.emptyScripts(),
     max_retry_attempts: 4,
     sla_first_contact_minutes: 15,
     cost_spent: 0,
   };
+
+  editingCampaign: any = null;
+  editScriptLang: 'English' | 'Tamil' | 'Hindi' | 'Telugu' | 'Malayalam' = 'English';
+  editScripts: Record<string, string> = this.emptyScripts();
+  savingScripts = false;
 
   callers: any[] = [];
   langTextMap: Record<number, string> = {};
@@ -61,16 +70,36 @@ export class TeleCrmSettingsComponent implements OnInit {
     });
   }
 
+  emptyScripts(): Record<string, string> {
+    return { English: '', Tamil: '', Hindi: '', Telugu: '', Malayalam: '' };
+  }
+
+  filledLanguages(c: any): string[] {
+    const map = c?.scripts_by_language || {};
+    const out = this.scriptLanguages.filter((l) => Boolean((map[l] || '').trim()));
+    if (!out.length && (c?.script || '').trim()) {
+      out.push('English');
+    }
+    return out;
+  }
+
   createCampaign(): void {
     if (!this.newCampaign.name || !this.newCampaign.code || !this.newCampaign.project) return;
-    this.crm.createCampaign(this.newCampaign).subscribe({
+    const scripts = this.newCampaign.scripts_by_language || {};
+    const payload = {
+      ...this.newCampaign,
+      script: (scripts['English'] || this.scriptLanguages.map((l) => scripts[l]).find((v) => (v || '').trim()) || '').trim(),
+    };
+    this.crm.createCampaign(payload).subscribe({
       next: () => {
+        this.activeScriptLang = 'English';
         this.newCampaign = {
           name: '',
           code: '',
           project: this.projects[0]?.id || '',
           campaign_type: 'new_lead',
           script: '',
+          scripts_by_language: this.emptyScripts(),
           max_retry_attempts: 4,
           sla_first_contact_minutes: 15,
           cost_spent: 0,
@@ -78,6 +107,45 @@ export class TeleCrmSettingsComponent implements OnInit {
         this.loadCampaigns();
       },
     });
+  }
+
+  openEditScripts(c: any): void {
+    this.editingCampaign = c;
+    this.editScriptLang = 'English';
+    const existing = c?.scripts_by_language || {};
+    this.editScripts = {
+      English: existing['English'] || c?.script || '',
+      Tamil: existing['Tamil'] || '',
+      Hindi: existing['Hindi'] || '',
+      Telugu: existing['Telugu'] || '',
+      Malayalam: existing['Malayalam'] || '',
+    };
+  }
+
+  saveEditScripts(): void {
+    if (!this.editingCampaign || this.savingScripts) return;
+    this.savingScripts = true;
+    const fallback = (
+      this.editScripts['English'] ||
+      this.scriptLanguages.map((l) => this.editScripts[l]).find((v) => (v || '').trim()) ||
+      ''
+    ).trim();
+    this.crm
+      .updateCampaign(this.editingCampaign.id, {
+        scripts_by_language: this.editScripts,
+        script: fallback,
+      })
+      .subscribe({
+        next: () => {
+          this.savingScripts = false;
+          this.editingCampaign = null;
+          this.loadCampaigns();
+        },
+        error: () => {
+          this.savingScripts = false;
+          this.cdr.detectChanges();
+        },
+      });
   }
 
   createInitiative(): void {

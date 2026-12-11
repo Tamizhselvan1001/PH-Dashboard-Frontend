@@ -75,6 +75,8 @@ export class TeleCrmWorkspaceComponent implements OnInit, OnDestroy {
   savingReturnCall = false;
 
   readonly languageOptions = ['Tamil', 'Hindi', 'Telugu', 'Malayalam', 'Kannada', 'English', 'Other'];
+  readonly scriptLanguages = ['English', 'Tamil', 'Hindi', 'Telugu', 'Malayalam'] as const;
+  selectedScriptLang: 'English' | 'Tamil' | 'Hindi' | 'Telugu' | 'Malayalam' = 'English';
 
   readonly dispositions = [
     { code: 'connected_callback', label: 'Interested - Call Back Soon' },
@@ -216,6 +218,18 @@ export class TeleCrmWorkspaceComponent implements OnInit, OnDestroy {
 
     if (this.currentTask?.project) {
       this.pledgeProjectId = this.currentTask.project;
+    }
+
+    // Auto-select script matching contact language if available, else English, else first filled script
+    const map = this.currentTask?.campaign_scripts_by_language || {};
+    const contactLangLower = (this.currentTask?.language || '').trim().toLowerCase();
+    const matchedLang = this.scriptLanguages.find((l) => l.toLowerCase() === contactLangLower);
+    if (matchedLang && (map[matchedLang] || '').trim()) {
+      this.selectedScriptLang = matchedLang;
+    } else if ((map['English'] || this.currentTask?.campaign_script || '').trim()) {
+      this.selectedScriptLang = 'English';
+    } else {
+      this.selectedScriptLang = this.scriptLanguages.find((l) => (map[l] || '').trim()) || 'English';
     }
 
     if (this.activeAttempt?.started_at) {
@@ -442,5 +456,21 @@ export class TeleCrmWorkspaceComponent implements OnInit, OnDestroy {
 
   get needsReasonInput(): boolean {
     return ['connected_not_interested', 'dnc_requested'].includes(this.selectedDisposition);
+  }
+
+  hasAnyCampaignScript(): boolean {
+    const map = this.currentTask?.campaign_scripts_by_language || {};
+    if ((this.currentTask?.campaign_script || '').trim()) return true;
+    return this.scriptLanguages.some((l) => Boolean((map[l] || '').trim()));
+  }
+
+  activeCampaignScript(): string {
+    const map = this.currentTask?.campaign_scripts_by_language || {};
+    const selected = (map[this.selectedScriptLang] || '').trim();
+    if (selected) return selected;
+    if (this.selectedScriptLang === 'English') {
+      return (this.currentTask?.campaign_script || '').trim();
+    }
+    return '';
   }
 }

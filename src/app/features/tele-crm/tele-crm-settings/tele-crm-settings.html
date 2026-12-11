@@ -87,7 +87,33 @@
             <option value="chat_followup">Chat Follow-up</option>
           </select>
         </div>
-        <div class="col-12"><label class="form-label x-small">Call Script</label><textarea class="form-control form-control-sm" rows="2" [(ngModel)]="newCampaign.script"></textarea></div>
+        <div class="col-12">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
+            <label class="form-label x-small mb-0">Call Scripts (5 Languages)</label>
+            <div class="btn-group btn-group-sm">
+              @for (lang of scriptLanguages; track lang) {
+                <button
+                  type="button"
+                  class="btn"
+                  [class.btn-primary]="activeScriptLang === lang"
+                  [class.btn-outline-secondary]="activeScriptLang !== lang"
+                  (click)="activeScriptLang = lang"
+                >
+                  {{ lang }}
+                  @if ((newCampaign.scripts_by_language[lang] || '').trim()) {
+                    <span class="ms-1 text-success fw-bold">✓</span>
+                  }
+                </button>
+              }
+            </div>
+          </div>
+          <textarea
+            class="form-control form-control-sm"
+            rows="2"
+            [(ngModel)]="newCampaign.scripts_by_language[activeScriptLang]"
+            [placeholder]="'Enter ' + activeScriptLang + ' call script...'"
+          ></textarea>
+        </div>
         <div class="col-12 text-end"><button type="button" class="btn btn-sm btn-primary" (click)="createCampaign()">Save Campaign</button></div>
       </div>
     </div>
@@ -95,23 +121,75 @@
     <div class="tcrm-table-card">
       <div class="table-responsive">
         <table class="table table-hover align-middle mb-0 small">
-          <thead class="table-light"><tr><th>Code</th><th>Name</th><th>Initiative</th><th>Retries</th><th>SLA</th><th>Status</th><th></th></tr></thead>
+          <thead class="table-light"><tr><th>Code</th><th>Name</th><th>Initiative</th><th>Script Languages</th><th>Retries</th><th>SLA</th><th>Status</th><th></th></tr></thead>
           <tbody>
             @for (c of campaigns; track c.id) {
               <tr>
                 <td class="fw-semibold">{{ c.code }}</td>
                 <td>{{ c.name }}</td>
                 <td>{{ c.project_name }}</td>
+                <td>
+                  <div class="d-flex flex-wrap gap-1">
+                    @for (lang of filledLanguages(c); track lang) {
+                      <span class="badge bg-info-subtle text-dark x-small">{{ lang }}</span>
+                    } @empty {
+                      <span class="x-small text-muted">None</span>
+                    }
+                  </div>
+                </td>
                 <td>{{ c.max_retry_attempts }}</td>
                 <td>{{ c.sla_first_contact_minutes }}m</td>
                 <td><span class="badge" [class.bg-success]="c.is_active" [class.bg-secondary]="!c.is_active">{{ c.is_active ? 'Active' : 'Paused' }}</span></td>
-                <td><button type="button" class="btn btn-sm btn-outline-secondary" (click)="toggleCampaignActive(c)">{{ c.is_active ? 'Pause' : 'Activate' }}</button></td>
+                <td class="d-flex gap-1">
+                  <button type="button" class="btn btn-sm btn-outline-primary" (click)="openEditScripts(c)">Edit Scripts</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" (click)="toggleCampaignActive(c)">{{ c.is_active ? 'Pause' : 'Activate' }}</button>
+                </td>
               </tr>
             }
           </tbody>
         </table>
       </div>
     </div>
+
+    @if (editingCampaign) {
+      <div class="tcrm-modal-backdrop" (click)="editingCampaign = null">
+        <div class="tcrm-modal-card" (click)="$event.stopPropagation()">
+          <h5 class="fw-bold mb-1">Edit Call Scripts — {{ editingCampaign.name }}</h5>
+          <div class="x-small text-muted mb-3">Update scripts across English, Tamil, Hindi, Telugu, and Malayalam.</div>
+
+          <div class="btn-group btn-group-sm flex-wrap mb-2">
+            @for (lang of scriptLanguages; track lang) {
+              <button
+                type="button"
+                class="btn"
+                [class.btn-primary]="editScriptLang === lang"
+                [class.btn-outline-secondary]="editScriptLang !== lang"
+                (click)="editScriptLang = lang"
+              >
+                {{ lang }}
+                @if ((editScripts[lang] || '').trim()) {
+                  <span class="ms-1 text-success fw-bold">✓</span>
+                }
+              </button>
+            }
+          </div>
+
+          <textarea
+            class="form-control form-control-sm mb-3"
+            rows="4"
+            [(ngModel)]="editScripts[editScriptLang]"
+            [placeholder]="'Enter ' + editScriptLang + ' call script...'"
+          ></textarea>
+
+          <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm" (click)="editingCampaign = null">Cancel</button>
+            <button type="button" class="btn btn-primary btn-sm" [disabled]="savingScripts" (click)="saveEditScripts()">
+              {{ savingScripts ? 'Saving...' : 'Save Scripts' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    }
   }
 
   @if (activeTab === 'callers') {
