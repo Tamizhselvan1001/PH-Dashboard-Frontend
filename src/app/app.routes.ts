@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { AuthGuard } from './services/auth.guard';
 import { DesktopOnlyGuard } from './services/desktop-only.guard';
+import { teleCrmRoleGuard } from './guards/tele-crm-role.guard';
 
 export const routes: Routes = [
   // Default → redirect to login
@@ -303,9 +304,10 @@ export const routes: Routes = [
             (m) => m.MyPayslipsComponent
           ),
       },
-      // Telecalling CRM (Simplified 6-Screen System)
+      // Telecalling CRM (Strict 3-Role Access: Management, Telecaller, Digital Marketing)
       {
         path: 'tele-crm/dashboard',
+        canActivate: [teleCrmRoleGuard(['Management'])],
         loadComponent: () =>
           import('./features/tele-crm/tele-crm-dashboard/tele-crm-dashboard').then(
             (m) => m.TeleCrmDashboardComponent
@@ -313,6 +315,7 @@ export const routes: Routes = [
       },
       {
         path: 'tele-crm/workspace',
+        canActivate: [teleCrmRoleGuard(['Management', 'Telecaller'])],
         loadComponent: () =>
           import('./features/tele-crm/tele-crm-workspace/tele-crm-workspace').then(
             (m) => m.TeleCrmWorkspaceComponent
@@ -320,6 +323,7 @@ export const routes: Routes = [
       },
       {
         path: 'tele-crm/leads',
+        canActivate: [teleCrmRoleGuard(['Management'])],
         loadComponent: () =>
           import('./features/tele-crm/tele-crm-leads/tele-crm-leads').then(
             (m) => m.TeleCrmLeadsComponent
@@ -327,6 +331,7 @@ export const routes: Routes = [
       },
       {
         path: 'tele-crm/imports',
+        canActivate: [teleCrmRoleGuard(['Management', 'Digital Marketing'])],
         loadComponent: () =>
           import('./features/tele-crm/tele-crm-imports/tele-crm-imports').then(
             (m) => m.TeleCrmImportsComponent
@@ -334,6 +339,7 @@ export const routes: Routes = [
       },
       {
         path: 'tele-crm/activity',
+        canActivate: [teleCrmRoleGuard(['Management'])],
         loadComponent: () =>
           import('./features/tele-crm/tele-crm-activity/tele-crm-activity').then(
             (m) => m.TeleCrmActivityComponent
@@ -341,6 +347,7 @@ export const routes: Routes = [
       },
       {
         path: 'tele-crm/settings',
+        canActivate: [teleCrmRoleGuard(['Management'])],
         loadComponent: () =>
           import('./features/tele-crm/tele-crm-settings/tele-crm-settings').then(
             (m) => m.TeleCrmSettingsComponent
