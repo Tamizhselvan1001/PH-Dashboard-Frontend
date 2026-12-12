@@ -7,8 +7,35 @@
       </div>
     </div>
     <div class="d-flex align-items-center gap-2 flex-wrap">
-      <input type="date" class="form-control form-control-sm" style="width: auto;" [(ngModel)]="dateFrom" />
-      <input type="date" class="form-control form-control-sm" style="width: auto;" [(ngModel)]="dateTo" />
+      <div class="input-group input-group-sm" style="width: auto;">
+        <span class="input-group-text bg-white text-dark fw-semibold">From</span>
+        <input
+          type="date"
+          class="form-control"
+          [(ngModel)]="dateFrom"
+          placeholder="From date"
+          aria-label="From date"
+          title="From date"
+          (change)="loadHistory(true); loadOverview(); loadIntegrity()"
+        />
+      </div>
+      <div class="input-group input-group-sm" style="width: auto;">
+        <span class="input-group-text bg-white text-dark fw-semibold">To</span>
+        <input
+          type="date"
+          class="form-control"
+          [(ngModel)]="dateTo"
+          placeholder="To date"
+          aria-label="To date"
+          title="To date"
+          (change)="loadHistory(true); loadOverview(); loadIntegrity()"
+        />
+      </div>
+      @if (dateFrom || dateTo) {
+        <button type="button" class="btn btn-outline-light btn-sm" (click)="clearDates()" title="Show all dates">
+          All Dates
+        </button>
+      }
       <button type="button" class="btn btn-light btn-sm fw-semibold" (click)="loadHistory(true); loadOverview(); loadIntegrity()">
         Refresh
       </button>
@@ -34,11 +61,11 @@
   @if (activeTab === 'history') {
     <div class="tcrm-panel mb-3">
       <div class="row g-2 align-items-end">
-        <div class="col-12 col-md-4">
+        <div class="col-12 col-md-3">
           <label class="form-label x-small fw-bold">Search Phone / Name / Lead / Notes</label>
           <input type="text" class="form-control form-control-sm" [(ngModel)]="searchQuery" placeholder="e.g. 98400 or LD-..." (keyup.enter)="loadHistory(true)" />
         </div>
-        <div class="col-6 col-md-3">
+        <div class="col-6 col-md-2">
           <label class="form-label x-small fw-bold">Telecaller</label>
           <select class="form-select form-select-sm" [(ngModel)]="callerId" (change)="loadHistory(true)">
             <option value="">All Telecallers</option>
@@ -52,9 +79,29 @@
             @for (d of dispositionOptions; track d.code) { <option [value]="d.code">{{ d.label }}</option> }
           </select>
         </div>
-        <div class="col-12 col-md-2 d-flex gap-2 align-items-center">
-          <label class="x-small"><input type="checkbox" class="form-check-input me-1" [(ngModel)]="quickSaveOnly" (change)="loadHistory(true)" />Quick-Save</label>
-          <button type="button" class="btn btn-sm btn-primary ms-auto" (click)="loadHistory(true)">Go</button>
+        <div class="col-12 col-md-4 d-flex gap-2 align-items-center justify-content-md-end flex-wrap">
+          <label class="x-small mb-0">
+            <input type="checkbox" class="form-check-input me-1" [(ngModel)]="quickSaveOnly" (change)="loadHistory(true)" />Quick-Save
+          </label>
+          <button type="button" class="btn btn-sm btn-primary" (click)="loadHistory(true)">Go</button>
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-success"
+            [disabled]="downloadingFormat !== null || historyTotal === 0"
+            (click)="downloadReport('csv')"
+            title="Download filtered call report as CSV"
+          >
+            <i class="bi bi-filetype-csv me-1"></i>{{ downloadingFormat === 'csv' ? 'Exporting...' : 'CSV' }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-primary"
+            [disabled]="downloadingFormat !== null || historyTotal === 0"
+            (click)="downloadReport('xlsx')"
+            title="Download filtered call report as Excel (XLSX)"
+          >
+            <i class="bi bi-file-earmark-excel me-1"></i>{{ downloadingFormat === 'xlsx' ? 'Exporting...' : 'XLSX' }}
+          </button>
         </div>
       </div>
     </div>
@@ -103,6 +150,15 @@
           </tbody>
         </table>
       </div>
+      @if (historyTotal > 50) {
+        <div class="p-2 border-top d-flex justify-content-between align-items-center small">
+          <span class="text-muted">Page {{ historyPage }} of {{ historyTotalPages }} ({{ historyTotal }} calls)</span>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="historyPage <= 1" (click)="prevHistoryPage()">Prev</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="historyPage >= historyTotalPages" (click)="nextHistoryPage()">Next</button>
+          </div>
+        </div>
+      }
     </div>
   }
 
@@ -141,6 +197,15 @@
           </tbody>
         </table>
       </div>
+      @if (historyTotal > 50) {
+        <div class="p-2 border-top d-flex justify-content-between align-items-center small">
+          <span class="text-muted">Page {{ historyPage }} of {{ historyTotalPages }} ({{ historyTotal }} calls)</span>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="historyPage <= 1" (click)="prevHistoryPage()">Prev</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="historyPage >= historyTotalPages" (click)="nextHistoryPage()">Next</button>
+          </div>
+        </div>
+      }
     </div>
   }
 
@@ -177,6 +242,15 @@
           </tbody>
         </table>
       </div>
+      @if (historyTotal > 50) {
+        <div class="p-2 border-top d-flex justify-content-between align-items-center small">
+          <span class="text-muted">Page {{ historyPage }} of {{ historyTotalPages }} ({{ historyTotal }} calls)</span>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="historyPage <= 1" (click)="prevHistoryPage()">Prev</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="historyPage >= historyTotalPages" (click)="nextHistoryPage()">Next</button>
+          </div>
+        </div>
+      }
     </div>
   }
 </div>

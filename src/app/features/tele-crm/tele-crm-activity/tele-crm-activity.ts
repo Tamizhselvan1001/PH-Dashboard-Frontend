@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TeleCrmService } from '../../../services/tele-crm.service';
+import { ToastService } from '../../../services/toast.service';
 
 @Component({
   selector: 'app-tele-crm-activity',
@@ -22,6 +23,8 @@ export class TeleCrmActivityComponent implements OnInit, OnDestroy {
   quickSaveOnly = false;
   historyPage = 1;
   historyTotal = 0;
+  historyTotalPages = 1;
+  downloadingFormat: 'csv' | 'xlsx' | null = null;
   historyRecords: any[] = [];
   selectedTaskDetail: any = null;
   detailLoading = false;
@@ -44,6 +47,7 @@ export class TeleCrmActivityComponent implements OnInit, OnDestroy {
     { code: 'connected_interested_later', label: 'Interested Later (1-2 Weeks)' },
     { code: 'other_language', label: 'Other Language' },
     { code: 'connected_pledged', label: 'Committed / Pledged' },
+    { code: 'connected_paid', label: 'Paid / Converted' },
     { code: 'connected_already_contributed', label: 'Already Contributed' },
     { code: 'connected_not_interested', label: 'Not Interested' },
     { code: 'no_answer', label: 'No Answer' },
@@ -53,7 +57,11 @@ export class TeleCrmActivityComponent implements OnInit, OnDestroy {
     { code: 'dnc_requested', label: 'Do Not Contact (DNC)' },
   ];
 
-  constructor(private crm: TeleCrmService, private cdr: ChangeDetectorRef) {
+  constructor(
+    private crm: TeleCrmService,
+    private toast: ToastService,
+    private cdr: ChangeDetectorRef
+  ) {
     const today = new Date().toISOString().slice(0, 10);
     this.dateFrom = today;
     this.dateTo = today;
@@ -90,6 +98,72 @@ export class TeleCrmActivityComponent implements OnInit, OnDestroy {
         next: (res) => {
           this.historyRecords = res?.results || [];
           this.historyTotal = res?.count || 0;
+          this.historyTotalPages = res?.total_pages || Math.max(1, Math.ceil(this.historyTotal / 50));
+          this.cdr.detectChanges();
+        },
+      });
+  }
+
+  clearDates(): void {
+    this.dateFrom = '';
+    this.dateTo = '';
+    this.loadHistory(true);
+    this.loadOverview();
+    this.loadIntegrity();
+  }
+
+  prevHistoryPage(): void {
+    if (this.historyPage > 1) {
+      this.historyPage--;
+      this.loadHistory();
+    }
+  }
+
+  nextHistoryPage(): void {
+    if (this.historyPage < this.historyTotalPages) {
+      this.historyPage++;
+      this.loadHistory();
+    }
+  }
+
+  downloadReport(fileFormat: 'csv' | 'xlsx'): void {
+    if (this.downloadingFormat) return;
+    this.downloadingFormat = fileFormat;
+    this.crm
+      .exportCallHistory(
+        {
+          q: this.searchQuery,
+          caller_id: this.callerId,
+          disposition: this.disposition,
+          date_from: this.dateFrom,
+          date_to: this.dateTo,
+          quick_save_only: this.quickSaveOnly,
+        },
+        fileFormat
+      )
+      .subscribe({
+        next: (blob) => {
+          this.downloadingFormat = null;
+          const suffix =
+            this.dateFrom && this.dateTo
+              ? `${this.dateFrom}_to_${this.dateTo}`
+              : this.dateFrom
+                ? `from_${this.dateFrom}`
+                : this.dateTo
+                  ? `until_${this.dateTo}`
+                  : `all_${new Date().toISOString().slice(0, 10)}`;
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `call_history_${suffix}.${fileFormat}`;
+          link.click();
+          URL.revokeObjectURL(url);
+          this.toast.success(`Call report exported as ${fileFormat.toUpperCase()}.`);
+          this.cdr.detectChanges();
+        },
+        error: () => {
+          this.downloadingFormat = null;
+          this.toast.error('Failed to export call report.');
           this.cdr.detectChanges();
         },
       });

@@ -40,12 +40,12 @@
         </select>
       </div>
       <div class="col-6 col-md-2">
-        <label class="form-label x-small fw-bold">From</label>
-        <input type="date" class="form-control form-control-sm" [(ngModel)]="dateFrom" (change)="loadHistory(true)" />
+        <label class="form-label x-small fw-bold">From Date</label>
+        <input type="date" class="form-control form-control-sm" [(ngModel)]="dateFrom" placeholder="From date" aria-label="From date" (change)="loadHistory(true)" />
       </div>
       <div class="col-6 col-md-2">
-        <label class="form-label x-small fw-bold">To</label>
-        <input type="date" class="form-control form-control-sm" [(ngModel)]="dateTo" (change)="loadHistory(true)" />
+        <label class="form-label x-small fw-bold">To Date</label>
+        <input type="date" class="form-control form-control-sm" [(ngModel)]="dateTo" placeholder="To date" aria-label="To date" (change)="loadHistory(true)" />
       </div>
       <div class="col-12 col-md-1 d-flex flex-column gap-1">
         <label class="x-small">
@@ -53,6 +53,24 @@
         </label>
         <button type="button" class="btn btn-sm btn-primary" (click)="loadHistory(true)">Filter</button>
       </div>
+    </div>
+    <div class="d-flex justify-content-end gap-2 mt-2 pt-2 border-top">
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-success"
+        [disabled]="downloadingFormat !== null || totalCount === 0"
+        (click)="downloadReport('csv')"
+      >
+        <i class="bi bi-filetype-csv me-1"></i>{{ downloadingFormat === 'csv' ? 'Exporting...' : 'Download CSV' }}
+      </button>
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-primary"
+        [disabled]="downloadingFormat !== null || totalCount === 0"
+        (click)="downloadReport('xlsx')"
+      >
+        <i class="bi bi-file-earmark-excel me-1"></i>{{ downloadingFormat === 'xlsx' ? 'Exporting...' : 'Download XLSX' }}
+      </button>
     </div>
   </div>
 

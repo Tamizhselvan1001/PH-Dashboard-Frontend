@@ -214,6 +214,27 @@ export class TeleCrmService {
     return this.http.get(`${this.base}call-history/`, { params });
   }
 
+  exportCallHistory(
+    filters: {
+      q?: string;
+      caller_id?: any;
+      disposition?: string;
+      date_from?: string;
+      date_to?: string;
+      quick_save_only?: boolean;
+    } = {},
+    fileFormat: 'csv' | 'xlsx' = 'csv'
+  ): Observable<Blob> {
+    let params = new HttpParams().set('file_format', fileFormat);
+    if (filters.q) params = params.set('q', filters.q);
+    if (filters.caller_id) params = params.set('caller_id', String(filters.caller_id));
+    if (filters.disposition) params = params.set('disposition', filters.disposition);
+    if (filters.date_from) params = params.set('date_from', filters.date_from);
+    if (filters.date_to) params = params.set('date_to', filters.date_to);
+    if (filters.quick_save_only) params = params.set('quick_save_only', 'true');
+    return this.http.get(`${this.base}call-history/export/`, { params, responseType: 'blob' });
+  }
+
   reassignTasks(payload: {
     task_ids?: number[];
     assign_matching?: boolean;
