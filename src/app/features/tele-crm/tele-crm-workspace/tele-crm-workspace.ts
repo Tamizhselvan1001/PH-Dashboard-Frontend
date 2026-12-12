@@ -84,6 +84,27 @@ export class TeleCrmWorkspaceComponent implements OnInit, OnDestroy {
   readonly scriptLanguages = ['English', 'Tamil', 'Hindi', 'Telugu', 'Malayalam'] as const;
   selectedScriptLang: 'English' | 'Tamil' | 'Hindi' | 'Telugu' | 'Malayalam' = 'English';
 
+  // Minimal segregation filters for queue & next-call
+  filterContactType = '';
+  filterCampaignId = '';
+  filterLanguage = '';
+  filterSearch = '';
+  filterOptions: { campaigns: any[]; has_unmatched_campaign: boolean; languages: string[] } = {
+    campaigns: [],
+    has_unmatched_campaign: false,
+    languages: [],
+  };
+  readonly contactTypeOptions = [
+    { code: 'previous_contributor', label: 'Previous Contributors' },
+    { code: 'web_chat', label: 'Web Chat Leads' },
+    { code: 'website', label: 'Website Leads' },
+    { code: 'meta', label: 'Meta Leads' },
+  ];
+
+  // Right Reference Panel (keeps Script, Past History/Payments, and Chat Transcript side-by-side)
+  refTab: 'script' | 'contributions' | 'context' = 'script';
+  scriptFontSize = 14;
+
   readonly dispositions = [
     { code: 'connected_callback', label: 'Interested - Call Back Soon' },
     { code: 'connected_interested_later', label: 'Interested Later (1-2 Weeks)' },
@@ -162,9 +183,46 @@ export class TeleCrmWorkspaceComponent implements OnInit, OnDestroy {
     });
   }
 
+  get activeWorkspaceFilters(): Record<string, any> {
+    return {
+      contact_type: this.filterContactType,
+      campaign_id: this.filterCampaignId,
+      language: this.filterLanguage,
+      q: this.filterSearch,
+    };
+  }
+
+  get hasActiveFilters(): boolean {
+    return Boolean(
+      this.filterContactType ||
+        this.filterCampaignId ||
+        this.filterLanguage ||
+        this.filterSearch.trim()
+    );
+  }
+
+  onWorkspaceFilterChange(): void {
+    this.loadQueues(this.activeQueue);
+    if (!this.isLockedActiveCall) {
+      this.loadNextCall();
+    }
+  }
+
+  clearWorkspaceFilters(): void {
+    this.filterContactType = '';
+    this.filterCampaignId = '';
+    this.filterLanguage = '';
+    this.filterSearch = '';
+    this.onWorkspaceFilterChange();
+  }
+
+  adjustScriptFont(delta: number): void {
+    this.scriptFontSize = Math.max(12, Math.min(20, this.scriptFontSize + delta));
+  }
+
   loadNextCall(): void {
     this.loading = true;
-    this.crm.getNextCall().subscribe({
+    this.crm.getNextCall(this.activeWorkspaceFilters).subscribe({
       next: (res) => {
         this.loading = false;
         this.applyTaskPayload(res);
@@ -180,10 +238,13 @@ export class TeleCrmWorkspaceComponent implements OnInit, OnDestroy {
   loadQueues(queueName: string): void {
     this.activeQueue = queueName;
     this.crm.logTelemetryEvent('queue_viewed', null, null, { queue: queueName });
-    this.crm.getWorkspaceQueues(queueName).subscribe({
+    this.crm.getWorkspaceQueues(queueName, this.activeWorkspaceFilters).subscribe({
       next: (res) => {
         if (typeof res?.can_dial === 'boolean') this.canDial = res.can_dial;
         this.queueCounts = res?.counts || this.queueCounts;
+        if (res?.filter_options) {
+          this.filterOptions = res.filter_options;
+        }
         this.queueItems = res?.items || [];
         this.activeLock = res?.active_lock || null;
         this.cdr.detectChanges();
@@ -243,6 +304,19 @@ export class TeleCrmWorkspaceComponent implements OnInit, OnDestroy {
       this.startCallTimer(this.activeAttempt.started_at);
     } else {
       this.stopCallTimer();
+    }
+
+    const contribCount =
+      (this.currentTask?.contact_detail?.past_contributions || []).length +
+      (this.currentTask?.contact_detail?.payment_attempts || []).length;
+    if (this.hasAnyCampaignScript()) {
+      this.refTab = 'script';
+    } else if (contribCount > 0) {
+      this.refTab = 'contributions';
+    } else if (this.currentTask?.contact_source_detail?.transcript) {
+      this.refTab = 'context';
+    } else {
+      this.refTab = 'script';
     }
   }
 

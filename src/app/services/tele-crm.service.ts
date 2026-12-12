@@ -144,14 +144,24 @@ export class TeleCrmService {
   }
 
   // Telecaller Workspace & Calling
-  getNextCall(): Observable<any> {
-    return this.http.get(`${this.base}workspace/next-call/`);
+  getNextCall(filters: Record<string, any> = {}): Observable<any> {
+    let params = new HttpParams();
+    Object.entries(filters).forEach(([k, v]) => {
+      if (v !== null && v !== undefined && String(v).trim() !== '') {
+        params = params.set(k, String(v).trim());
+      }
+    });
+    return this.http.get(`${this.base}workspace/next-call/`, { params });
   }
 
-  getWorkspaceQueues(queue = 'new'): Observable<any> {
-    return this.http.get(`${this.base}workspace/queues/`, {
-      params: new HttpParams().set('queue', queue),
+  getWorkspaceQueues(queue = 'new', filters: Record<string, any> = {}): Observable<any> {
+    let params = new HttpParams().set('queue', queue);
+    Object.entries(filters).forEach(([k, v]) => {
+      if (v !== null && v !== undefined && String(v).trim() !== '') {
+        params = params.set(k, String(v).trim());
+      }
     });
+    return this.http.get(`${this.base}workspace/queues/`, { params });
   }
 
   getTaskDetail(taskId: number): Observable<any> {
