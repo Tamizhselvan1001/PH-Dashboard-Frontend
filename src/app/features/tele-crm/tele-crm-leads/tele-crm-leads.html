@@ -44,19 +44,19 @@
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
       <div class="btn-group btn-group-sm flex-wrap">
         <button type="button" class="btn" [class.btn-primary]="activeTab === 'all'" [class.btn-outline-primary]="activeTab !== 'all'" (click)="activeTab = 'all'">
-          All Leads ({{ tasks.length }})
+          All Leads ({{ allTasksTotal }})
         </button>
         <button type="button" class="btn" [class.btn-info]="activeTab === 'interested_later'" [class.btn-outline-info]="activeTab !== 'interested_later'" (click)="activeTab = 'interested_later'">
-          Interested Later ({{ laterTasks.length }})
+          Interested Later ({{ laterTasksTotal }})
         </button>
         <button type="button" class="btn" [class.btn-warning]="activeTab === 'other_language'" [class.btn-outline-warning]="activeTab !== 'other_language'" (click)="activeTab = 'other_language'">
-          Other Language ({{ otherLangTasks.length }})
+          Other Language ({{ otherLangTasksTotal }})
         </button>
         <button type="button" class="btn" [class.btn-primary]="activeTab === 'duplicates'" [class.btn-outline-primary]="activeTab !== 'duplicates'" (click)="activeTab = 'duplicates'">
           Duplicates ({{ duplicates.length }})
         </button>
         <button type="button" class="btn" [class.btn-danger]="activeTab === 'dnc'" [class.btn-outline-danger]="activeTab !== 'dnc'" (click)="activeTab = 'dnc'">
-          DNC List ({{ dncEntries.length }})
+          DNC List ({{ dncTotal }})
         </button>
       </div>
 
@@ -66,67 +66,164 @@
           class="form-control"
           [(ngModel)]="searchQuery"
           placeholder="Search phone, name, sub-source..."
-          (keyup.enter)="loadTasks(); loadInterestedLater(); loadDnc()"
+          (keyup.enter)="onSearchSubmit()"
         />
-        <button type="button" class="btn btn-outline-primary" (click)="loadTasks(); loadInterestedLater(); loadDnc()">Search</button>
+        <button type="button" class="btn btn-outline-primary" (click)="onSearchSubmit()">Search</button>
       </div>
     </div>
 
     <!-- TAB 1: ALL LEADS -->
     @if (activeTab === 'all') {
-      <div class="row g-2 align-items-end mb-3">
-        <div class="col-6 col-md-2">
-          <label class="form-label x-small fw-bold">Contact Type</label>
-          <select class="form-select form-select-sm" [(ngModel)]="filterContactType" (change)="loadTasks()">
-            <option value="">All 4 Types</option>
-            @for (ct of contactTypeOptions; track ct.code) {
-              <option [value]="ct.code">{{ ct.label }}</option>
-            }
-          </select>
-        </div>
-        <div class="col-6 col-md-2">
-          <label class="form-label x-small fw-bold">Status</label>
-          <select class="form-select form-select-sm" [(ngModel)]="filterStatus" (change)="loadTasks()">
-            <option value="">All</option>
-            <option value="new">New</option>
-            <option value="assigned">Assigned</option>
-            <option value="in_progress">In Progress</option>
-            <option value="follow_up">Follow-up</option>
-            <option value="interested_later">Interested Later</option>
-            <option value="other_language">Other Language</option>
-            <option value="committed">Committed</option>
-            <option value="converted">Converted</option>
-          </select>
-        </div>
-        <div class="col-6 col-md-2">
-          <label class="form-label x-small fw-bold">Telecaller</label>
-          <select class="form-select form-select-sm" [(ngModel)]="filterAssignedTo" (change)="loadTasks()">
-            <option value="">All Callers</option>
-            @for (c of workload.callers; track c.user_id) {
-              <option [value]="c.user_id">{{ c.full_name }}</option>
-            }
-          </select>
-        </div>
-        <div class="col-6 col-md-2">
-          <div class="form-check">
-            <input class="form-check-input" type="checkbox" id="unassLeads" [(ngModel)]="filterUnassigned" (change)="loadTasks()" />
-            <label class="form-check-label x-small" for="unassLeads">Unassigned Only</label>
+      <!-- Segregation Filters -->
+      <div class="p-2 bg-light border rounded mb-3">
+        <div class="row g-2 align-items-end">
+          <div class="col-6 col-md-2">
+            <label class="form-label x-small fw-bold mb-1">Contact Type</label>
+            <select class="form-select form-select-sm" [(ngModel)]="filterContactType" (change)="onFilterChange()">
+              <option value="">All 4 Types</option>
+              @for (ct of contactTypeOptions; track ct.code) {
+                <option [value]="ct.code">{{ ct.label }}</option>
+              }
+            </select>
           </div>
-          <div class="form-check">
-            <input class="form-check-input" type="checkbox" id="failPayLeads" [(ngModel)]="filterFailedPayments" (change)="loadTasks()" />
-            <label class="form-check-label x-small text-danger fw-semibold" for="failPayLeads">Failed Payments</label>
+          <div class="col-6 col-md-2">
+            <label class="form-label x-small fw-bold mb-1">Campaign</label>
+            <select class="form-select form-select-sm" [(ngModel)]="filterCampaignId" (change)="onFilterChange()">
+              <option value="">All Campaigns</option>
+              <option value="unmatched">Unmatched (No Campaign)</option>
+              @for (cp of campaigns; track cp.id) {
+                <option [value]="cp.id">{{ cp.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label x-small fw-bold mb-1">Source</label>
+            <select class="form-select form-select-sm" [(ngModel)]="filterSourceType" (change)="onFilterChange()">
+              <option value="">All Sources</option>
+              @for (st of sourceTypeOptions; track st.code) {
+                <option [value]="st.code">{{ st.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label x-small fw-bold mb-1">Language</label>
+            <select class="form-select form-select-sm" [(ngModel)]="filterLanguage" (change)="onFilterChange()">
+              <option value="">All Languages</option>
+              @for (lang of languageFilterOptions; track lang) {
+                <option [value]="lang">{{ lang }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label x-small fw-bold mb-1">Status</label>
+            <select class="form-select form-select-sm" [(ngModel)]="filterStatus" (change)="onFilterChange()">
+              <option value="">All</option>
+              <option value="new">New</option>
+              <option value="assigned">Assigned</option>
+              <option value="in_progress">In Progress</option>
+              <option value="follow_up">Follow-up</option>
+              <option value="interested_later">Interested Later</option>
+              <option value="other_language">Other Language</option>
+              <option value="committed">Committed</option>
+              <option value="converted">Converted</option>
+              <option value="closed_not_interested">Closed - Not Interested</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label x-small fw-bold mb-1">Call Attempts</label>
+            <select class="form-select form-select-sm" [(ngModel)]="filterAttempts" (change)="onFilterChange()">
+              <option value="">All Leads</option>
+              <option value="fresh">Fresh (0 calls)</option>
+              <option value="retried">Retried (1+ calls)</option>
+              <option value="no_answer">No Answer / Busy / Off</option>
+            </select>
+          </div>
+
+          <div class="col-6 col-md-2">
+            <label class="form-label x-small fw-bold mb-1">Upload Batch</label>
+            <select class="form-select form-select-sm" [(ngModel)]="filterImportBatchId" (change)="onFilterChange()">
+              <option value="">All Batches</option>
+              @for (b of importBatches; track b.id) {
+                <option [value]="b.id">{{ b.batch_code }} · {{ b.original_filename }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label x-small fw-bold mb-1">Special Date Month</label>
+            <select class="form-select form-select-sm" [(ngModel)]="filterSpecialMonth" (change)="onFilterChange()">
+              <option value="">Any Month</option>
+              @for (m of monthOptions; track m.value) {
+                <option [value]="m.value">{{ m.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label x-small fw-bold mb-1">Telecaller</label>
+            <select class="form-select form-select-sm" [(ngModel)]="filterAssignedTo" (change)="onFilterChange()">
+              <option value="">All Callers</option>
+              @for (c of workload.callers; track c.user_id) {
+                <option [value]="c.user_id">{{ c.full_name }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label x-small fw-bold mb-1">Added From</label>
+            <input type="date" class="form-control form-control-sm" [(ngModel)]="filterDateFrom" (change)="onFilterChange()" />
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label x-small fw-bold mb-1">Added To</label>
+            <input type="date" class="form-control form-control-sm" [(ngModel)]="filterDateTo" (change)="onFilterChange()" />
+          </div>
+          <div class="col-6 col-md-2 d-flex flex-column gap-1">
+            <div class="d-flex gap-2 flex-wrap">
+              <div class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" id="unassLeads" [(ngModel)]="filterUnassigned" (change)="onFilterChange()" />
+                <label class="form-check-label x-small" for="unassLeads">Unassigned</label>
+              </div>
+              <div class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" id="failPayLeads" [(ngModel)]="filterFailedPayments" (change)="onFilterChange()" />
+                <label class="form-check-label x-small text-danger fw-semibold" for="failPayLeads">Failed Pay</label>
+              </div>
+            </div>
+            <button type="button" class="btn btn-outline-secondary btn-sm py-0" (click)="resetFilters()">Reset Filters</button>
           </div>
         </div>
-        <div class="col-12 col-md-4 d-flex gap-2 justify-content-md-end align-items-center">
-          <select class="form-select form-select-sm" style="max-width: 150px;" [(ngModel)]="targetCallerId">
-            <option [ngValue]="null">Unassign</option>
-            @for (c of workload.callers; track c.user_id) {
-              <option [ngValue]="c.user_id">{{ c.full_name }}</option>
-            }
-          </select>
-          <button type="button" class="btn btn-sm btn-primary" [disabled]="selectedTaskIds.size === 0" (click)="reassignSelected()">
-            Assign ({{ selectedTaskIds.size }})
-          </button>
+
+        <!-- Bulk Allotment Toolbar -->
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mt-2 pt-2 border-top">
+          <div class="x-small text-muted">
+            Matching <strong>{{ allTasksTotal }}</strong> lead(s) across <strong>{{ allTotalPages }}</strong> page(s)
+          </div>
+          <div class="d-flex flex-wrap gap-2 align-items-center">
+            <select class="form-select form-select-sm" style="width: 170px;" [(ngModel)]="targetCallerId">
+              <option [ngValue]="null">Unassign</option>
+              @for (c of workload.callers; track c.user_id) {
+                <option [ngValue]="c.user_id">{{ c.full_name }}</option>
+              }
+            </select>
+            <button type="button" class="btn btn-sm btn-primary" [disabled]="selectedTaskIds.size === 0" (click)="reassignSelected()">
+              Assign Selected ({{ selectedTaskIds.size }})
+            </button>
+            <div class="input-group input-group-sm" style="width: 245px;">
+              <span class="input-group-text">Top</span>
+              <input
+                type="number"
+                class="form-control"
+                min="1"
+                max="1000"
+                [(ngModel)]="bulkAllotCount"
+                aria-label="Number of matching leads to allot"
+              />
+              <button
+                type="button"
+                class="btn btn-outline-primary fw-semibold"
+                [disabled]="allTasksTotal === 0 || allottingMatching || !bulkAllotCount || bulkAllotCount < 1"
+                (click)="allotMatchingLeads()"
+              >
+                Allot Matching
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -134,11 +231,18 @@
         <table class="table table-hover align-middle mb-0 small">
           <thead class="table-light">
             <tr>
-              <th><input type="checkbox" class="form-check-input" (change)="toggleAllTasks($any($event.target).checked)" /></th>
+              <th>
+                <input
+                  type="checkbox"
+                  class="form-check-input"
+                  [checked]="tasks.length > 0 && selectedTaskIds.size === tasks.length"
+                  (change)="toggleAllTasks($any($event.target).checked)"
+                />
+              </th>
               <th>Lead</th>
               <th>Contact &amp; Type</th>
               <th>Phone</th>
-              <th>Source / Sub-Source / Interest</th>
+              <th>Source / Campaign</th>
               <th>Assigned To</th>
               <th>Status &amp; Outcome</th>
               <th></th>
@@ -148,7 +252,10 @@
             @for (t of tasks; track t.id) {
               <tr>
                 <td><input type="checkbox" class="form-check-input" [checked]="selectedTaskIds.has(t.id)" (change)="toggleTask(t.id)" /></td>
-                <td class="fw-semibold">{{ t.lead_code }}</td>
+                <td>
+                  <div class="fw-semibold">{{ t.lead_code }}</div>
+                  <div class="x-small text-muted">{{ t.language || 'English' }}</div>
+                </td>
                 <td>
                   <div class="fw-semibold">{{ t.contact_name }}</div>
                   <span class="badge bg-primary-subtle text-primary x-small">{{ t.contact_type_label || t.contact_type }}</span>
@@ -164,11 +271,18 @@
                 <td class="fw-semibold">{{ t.phone || t.masked_phone || '--' }}</td>
                 <td class="x-small">
                   <div>{{ t.source_type }} @if (t.sub_source) { · <strong>{{ t.sub_source }}</strong> }</div>
-                  @if (t.interested_campaign) { <div class="text-primary">{{ t.interested_campaign }}</div> }
+                  @if (t.campaign_name) {
+                    <div class="text-success fw-semibold">{{ t.campaign_name }}</div>
+                  } @else if (t.interested_campaign) {
+                    <div class="text-primary">{{ t.interested_campaign }}</div>
+                  }
                 </td>
                 <td>{{ t.assigned_to_name || 'Unassigned' }}</td>
                 <td>
                   <span class="badge bg-secondary">{{ t.status }}</span>
+                  @if (t.attempts_count > 0) {
+                    <span class="badge bg-light text-dark border ms-1 x-small">{{ t.attempts_count }} tries</span>
+                  }
                   @if (t.latest_disposition_label) {
                     <div class="x-small text-muted mt-1">{{ t.latest_disposition_label }}</div>
                   }
@@ -180,6 +294,26 @@
             }
           </tbody>
         </table>
+      </div>
+
+      <!-- Pagination Footer -->
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3 pt-2 border-top small">
+        <div class="d-flex align-items-center gap-2 text-muted">
+          <span>Showing <strong>{{ allRangeStart }}–{{ allRangeEnd }}</strong> of <strong>{{ allTasksTotal }}</strong></span>
+          <select class="form-select form-select-sm" style="width: 90px;" [(ngModel)]="allPageSize" (change)="onPageSizeChange()">
+            <option [ngValue]="25">25 / pg</option>
+            <option [ngValue]="50">50 / pg</option>
+            <option [ngValue]="100">100 / pg</option>
+            <option [ngValue]="200">200 / pg</option>
+          </select>
+        </div>
+        <div class="btn-group btn-group-sm">
+          <button type="button" class="btn btn-outline-secondary" [disabled]="allPage <= 1" (click)="goToAllPage(1)">First</button>
+          <button type="button" class="btn btn-outline-secondary" [disabled]="allPage <= 1" (click)="goToAllPage(allPage - 1)">Prev</button>
+          <span class="btn btn-light disabled text-dark fw-semibold">Page {{ allPage }} / {{ allTotalPages }}</span>
+          <button type="button" class="btn btn-outline-secondary" [disabled]="allPage >= allTotalPages" (click)="goToAllPage(allPage + 1)">Next</button>
+          <button type="button" class="btn btn-outline-secondary" [disabled]="allPage >= allTotalPages" (click)="goToAllPage(allTotalPages)">Last</button>
+        </div>
       </div>
     }
 
@@ -210,6 +344,13 @@
           </tbody>
         </table>
       </div>
+      @if (laterTotalPages > 1) {
+        <div class="d-flex justify-content-end gap-2 align-items-center mt-2 small">
+          <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="laterPage <= 1" (click)="goToLaterPage(laterPage - 1)">Prev</button>
+          <span>Page {{ laterPage }} / {{ laterTotalPages }} ({{ laterTasksTotal }} total)</span>
+          <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="laterPage >= laterTotalPages" (click)="goToLaterPage(laterPage + 1)">Next</button>
+        </div>
+      }
     }
 
     <!-- TAB 3: OTHER LANGUAGE QUEUE -->
@@ -246,6 +387,13 @@
           </tbody>
         </table>
       </div>
+      @if (otherLangTotalPages > 1) {
+        <div class="d-flex justify-content-end gap-2 align-items-center mt-2 small">
+          <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="otherLangPage <= 1" (click)="goToOtherLangPage(otherLangPage - 1)">Prev</button>
+          <span>Page {{ otherLangPage }} / {{ otherLangTotalPages }} ({{ otherLangTasksTotal }} total)</span>
+          <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="otherLangPage >= otherLangTotalPages" (click)="goToOtherLangPage(otherLangPage + 1)">Next</button>
+        </div>
+      }
     }
 
     <!-- TAB 4: DUPLICATE REVIEW -->

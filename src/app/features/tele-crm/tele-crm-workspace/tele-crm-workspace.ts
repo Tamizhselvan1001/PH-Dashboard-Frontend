@@ -15,6 +15,7 @@ export class TeleCrmWorkspaceComponent implements OnInit, OnDestroy {
   activeQueue = 'new';
   queueCounts: Record<string, number> = {
     new: 0,
+    retries: 0,
     due_today: 0,
     overdue: 0,
     interested_later: 0,
@@ -72,6 +73,11 @@ export class TeleCrmWorkspaceComponent implements OnInit, OnDestroy {
   returnCallbackAt = '';
   returnFollowUpDate = '';
   returnDurationSeconds = 120;
+  returnAmount: number | null = null;
+  returnFrequency = 'one_time';
+  returnPaymentMode = 'upi';
+  returnDueDate = '';
+  returnExternalRef = '';
   savingReturnCall = false;
 
   readonly languageOptions = ['Tamil', 'Hindi', 'Telugu', 'Malayalam', 'Kannada', 'English', 'Other'];
@@ -83,6 +89,7 @@ export class TeleCrmWorkspaceComponent implements OnInit, OnDestroy {
     { code: 'connected_interested_later', label: 'Interested Later (1-2 Weeks)' },
     { code: 'other_language', label: 'Other Language' },
     { code: 'connected_pledged', label: 'Committed / Pledged' },
+    { code: 'connected_paid', label: 'Paid / Converted' },
     { code: 'connected_already_contributed', label: 'Already Contributed' },
     { code: 'connected_not_interested', label: 'Not Interested' },
     { code: 'no_answer', label: 'No Answer' },
@@ -302,16 +309,37 @@ export class TeleCrmWorkspaceComponent implements OnInit, OnDestroy {
       payload.preferred_language = this.preferredLanguage;
       payload.sub_reason = this.preferredLanguage;
     } else if (this.selectedDisposition === 'connected_interested_later') {
+      if (!this.followUpDate) {
+        this.toast.error('Please select a follow-up date.');
+        return;
+      }
       payload.follow_up_date = this.followUpDate;
     } else if (this.selectedDisposition === 'connected_pledged') {
-      payload.pledge_amount = this.pledgeAmount;
+      const amt = Number(this.pledgeAmount);
+      if (!amt || amt <= 0) {
+        this.toast.error('Please enter a valid Pledge Amount greater than 0.');
+        return;
+      }
+      payload.pledge_amount = amt;
       payload.pledge_frequency = this.pledgeFrequency;
       payload.pledge_payment_mode = this.pledgePaymentMode;
       payload.pledge_project_id = this.pledgeProjectId;
       payload.pledge_due_date = this.pledgeDueDate || null;
       payload.external_reference = this.externalReference;
+    } else if (this.selectedDisposition === 'connected_paid') {
+      const amt = Number(this.pledgeAmount);
+      if (!amt || amt <= 0) {
+        this.toast.error('Please enter the Paid Amount greater than 0.');
+        return;
+      }
+      payload.paid_amount = amt;
+      payload.pledge_amount = amt;
+      payload.pledge_payment_mode = this.pledgePaymentMode;
+      payload.pledge_project_id = this.pledgeProjectId;
+      payload.external_reference = this.externalReference;
     } else if (this.selectedDisposition === 'connected_already_contributed') {
-      if (this.pledgeAmount) payload.pledge_amount = this.pledgeAmount;
+      const amt = Number(this.pledgeAmount);
+      if (amt && amt > 0) payload.pledge_amount = amt;
       payload.pledge_payment_mode = this.pledgePaymentMode;
       payload.external_reference = this.externalReference;
     } else if (
@@ -358,6 +386,11 @@ export class TeleCrmWorkspaceComponent implements OnInit, OnDestroy {
     this.returnCallbackAt = '';
     this.returnFollowUpDate = '';
     this.returnDurationSeconds = 120;
+    this.returnAmount = null;
+    this.returnFrequency = 'one_time';
+    this.returnPaymentMode = 'upi';
+    this.returnDueDate = '';
+    this.returnExternalRef = '';
     if (!preselectedTask) {
       this.searchReturnCandidates();
     }
@@ -384,7 +417,37 @@ export class TeleCrmWorkspaceComponent implements OnInit, OnDestroy {
       payload.preferred_language = this.returnPreferredLanguage;
       payload.sub_reason = this.returnPreferredLanguage;
     } else if (this.returnDisposition === 'connected_interested_later') {
+      if (!this.returnFollowUpDate) {
+        this.toast.error('Please select a follow-up date.');
+        return;
+      }
       payload.follow_up_date = this.returnFollowUpDate;
+    } else if (this.returnDisposition === 'connected_pledged') {
+      const amt = Number(this.returnAmount);
+      if (!amt || amt <= 0) {
+        this.toast.error('Please enter a valid Pledge Amount greater than 0.');
+        return;
+      }
+      payload.pledge_amount = amt;
+      payload.pledge_frequency = this.returnFrequency;
+      payload.pledge_payment_mode = this.returnPaymentMode;
+      payload.pledge_due_date = this.returnDueDate || null;
+      payload.external_reference = this.returnExternalRef;
+    } else if (this.returnDisposition === 'connected_paid') {
+      const amt = Number(this.returnAmount);
+      if (!amt || amt <= 0) {
+        this.toast.error('Please enter the Paid Amount greater than 0.');
+        return;
+      }
+      payload.paid_amount = amt;
+      payload.pledge_amount = amt;
+      payload.pledge_payment_mode = this.returnPaymentMode;
+      payload.external_reference = this.returnExternalRef;
+    } else if (this.returnDisposition === 'connected_already_contributed') {
+      const amt = Number(this.returnAmount);
+      if (amt && amt > 0) payload.pledge_amount = amt;
+      payload.pledge_payment_mode = this.returnPaymentMode;
+      payload.external_reference = this.returnExternalRef;
     } else if (['connected_callback', 'connected_interested'].includes(this.returnDisposition)) {
       payload.callback_scheduled_for = this.returnCallbackAt;
     }

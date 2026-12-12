@@ -52,6 +52,9 @@
           <button type="button" class="btn btn-sm" [class.btn-primary]="activeQueue === 'new'" [class.btn-outline-secondary]="activeQueue !== 'new'" (click)="loadQueues('new')">
             New ({{ queueCounts['new'] || 0 }})
           </button>
+          <button type="button" class="btn btn-sm" [class.btn-warning]="activeQueue === 'retries'" [class.btn-outline-warning]="activeQueue !== 'retries'" (click)="loadQueues('retries')">
+            Retries ({{ queueCounts['retries'] || 0 }})
+          </button>
           <button type="button" class="btn btn-sm" [class.btn-primary]="activeQueue === 'due_today'" [class.btn-outline-secondary]="activeQueue !== 'due_today'" (click)="loadQueues('due_today')">
             Due Today ({{ queueCounts['due_today'] || 0 }})
           </button>
@@ -81,6 +84,14 @@
                 @if (item.interested_campaign || item.sub_source) {
                   <div class="x-small text-primary mt-1">
                     {{ item.interested_campaign || '' }} @if (item.sub_source) { · {{ item.sub_source }} }
+                  </div>
+                }
+                @if (activeQueue === 'retries') {
+                  <div class="x-small text-warning-emphasis fw-semibold mt-1">
+                    <i class="bi bi-arrow-repeat me-1"></i>{{ item.latest_disposition_label || item.latest_disposition }} · Attempts: {{ item.attempts_count }}
+                    @if (item.next_attempt_at) {
+                      <span class="text-muted fw-normal"> · Next slot: {{ item.next_attempt_at | date:'short' }}</span>
+                    }
                   </div>
                 }
                 @if (item.follow_up_date) {
@@ -118,7 +129,12 @@
         <div class="tcrm-panel text-center py-5">
           <i class="bi bi-check-circle fs-1 text-success"></i>
           <h5 class="mt-2">Queue Clear</h5>
-          <p class="text-muted small mb-0">No eligible leads are due right now. Check Interested Later or Recent queues.</p>
+          <p class="text-muted small mb-0">No eligible leads are due right now. Check Retries, Interested Later, or Recent queues.</p>
+          @if ((queueCounts['retries'] || 0) > 0) {
+            <button type="button" class="btn btn-sm btn-outline-warning mt-3" (click)="loadQueues('retries')">
+              View Retries ({{ queueCounts['retries'] }})
+            </button>
+          }
         </div>
       } @else {
         <div class="tcrm-panel mb-3">
@@ -354,16 +370,40 @@
 
               @if (selectedDisposition === 'connected_pledged') {
                 <div class="row g-2 mb-3 p-3 rounded border bg-light">
-                  <div class="col-12 col-md-4">
+                  <div class="col-6 col-md-3">
                     <label class="form-label small fw-semibold">Pledge Amount (₹) *</label>
-                    <input type="number" class="form-control form-control-sm" [(ngModel)]="pledgeAmount" min="1" />
+                    <input type="number" class="form-control form-control-sm" [(ngModel)]="pledgeAmount" min="1" placeholder="e.g. 1500" />
                   </div>
-                  <div class="col-12 col-md-4">
+                  <div class="col-6 col-md-3">
                     <label class="form-label small fw-semibold">Frequency *</label>
                     <select class="form-select form-select-sm" [(ngModel)]="pledgeFrequency">
                       <option value="one_time">One-time</option>
                       <option value="monthly">Monthly</option>
                     </select>
+                  </div>
+                  <div class="col-6 col-md-3">
+                    <label class="form-label small fw-semibold">Payment Mode *</label>
+                    <select class="form-select form-select-sm" [(ngModel)]="pledgePaymentMode">
+                      <option value="upi">UPI</option>
+                      <option value="bank_transfer">Bank Transfer</option>
+                      <option value="card">Card</option>
+                      <option value="cash">Cash</option>
+                      <option value="cheque">Cheque</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </div>
+                  <div class="col-6 col-md-3">
+                    <label class="form-label small fw-semibold">Due Date</label>
+                    <input type="date" class="form-control form-control-sm" [(ngModel)]="pledgeDueDate" />
+                  </div>
+                </div>
+              }
+
+              @if (selectedDisposition === 'connected_paid') {
+                <div class="row g-2 mb-3 p-3 rounded border border-success-subtle bg-success-subtle bg-opacity-25">
+                  <div class="col-12 col-md-4">
+                    <label class="form-label small fw-semibold text-success">Paid Amount (₹) *</label>
+                    <input type="number" class="form-control form-control-sm" [(ngModel)]="pledgeAmount" min="1" placeholder="e.g. 1500" />
                   </div>
                   <div class="col-12 col-md-4">
                     <label class="form-label small fw-semibold">Payment Mode *</label>
@@ -375,6 +415,34 @@
                       <option value="cheque">Cheque</option>
                       <option value="other">Other</option>
                     </select>
+                  </div>
+                  <div class="col-12 col-md-4">
+                    <label class="form-label small fw-semibold">Receipt / Txn Ref</label>
+                    <input type="text" class="form-control form-control-sm" [(ngModel)]="externalReference" placeholder="Optional UTR / Ref" />
+                  </div>
+                </div>
+              }
+
+              @if (selectedDisposition === 'connected_already_contributed') {
+                <div class="row g-2 mb-3 p-3 rounded border bg-light">
+                  <div class="col-12 col-md-4">
+                    <label class="form-label small fw-semibold">Amount (₹)</label>
+                    <input type="number" class="form-control form-control-sm" [(ngModel)]="pledgeAmount" min="1" placeholder="Optional" />
+                  </div>
+                  <div class="col-12 col-md-4">
+                    <label class="form-label small fw-semibold">Payment Mode</label>
+                    <select class="form-select form-select-sm" [(ngModel)]="pledgePaymentMode">
+                      <option value="upi">UPI</option>
+                      <option value="bank_transfer">Bank Transfer</option>
+                      <option value="card">Card</option>
+                      <option value="cash">Cash</option>
+                      <option value="cheque">Cheque</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </div>
+                  <div class="col-12 col-md-4">
+                    <label class="form-label small fw-semibold">Receipt / Txn Ref</label>
+                    <input type="text" class="form-control form-control-sm" [(ngModel)]="externalReference" placeholder="Optional" />
                   </div>
                 </div>
               }
@@ -517,6 +585,75 @@
               <button type="button" class="btn btn-sm btn-outline-primary" (click)="setFollowUpDays(7, true)">+1 Week</button>
               <button type="button" class="btn btn-sm btn-outline-primary" (click)="setFollowUpDays(14, true)">+2 Weeks</button>
               <input type="date" class="form-control form-control-sm" [(ngModel)]="returnFollowUpDate" />
+            </div>
+          </div>
+        }
+        @if (returnDisposition === 'connected_pledged') {
+          <div class="row g-2 mb-3 p-2 rounded border bg-light">
+            <div class="col-6 col-md-4">
+              <label class="form-label small fw-semibold">Pledge Amount (₹) *</label>
+              <input type="number" class="form-control form-control-sm" [(ngModel)]="returnAmount" min="1" placeholder="e.g. 1500" />
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label small fw-semibold">Frequency</label>
+              <select class="form-select form-select-sm" [(ngModel)]="returnFrequency">
+                <option value="one_time">One-time</option>
+                <option value="monthly">Monthly</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label small fw-semibold">Mode</label>
+              <select class="form-select form-select-sm" [(ngModel)]="returnPaymentMode">
+                <option value="upi">UPI</option>
+                <option value="bank_transfer">Bank Transfer</option>
+                <option value="card">Card</option>
+                <option value="cash">Cash</option>
+                <option value="cheque">Cheque</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label small">Due Date</label>
+              <input type="date" class="form-control form-control-sm" [(ngModel)]="returnDueDate" />
+            </div>
+            <div class="col-6">
+              <label class="form-label small">Ref</label>
+              <input type="text" class="form-control form-control-sm" [(ngModel)]="returnExternalRef" placeholder="Optional" />
+            </div>
+          </div>
+        }
+        @if (returnDisposition === 'connected_paid') {
+          <div class="row g-2 mb-3 p-2 rounded border border-success-subtle bg-success-subtle bg-opacity-25">
+            <div class="col-12 col-md-4">
+              <label class="form-label small fw-semibold text-success">Paid Amount (₹) *</label>
+              <input type="number" class="form-control form-control-sm" [(ngModel)]="returnAmount" min="1" placeholder="e.g. 1500" />
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label small fw-semibold">Mode *</label>
+              <select class="form-select form-select-sm" [(ngModel)]="returnPaymentMode">
+                <option value="upi">UPI</option>
+                <option value="bank_transfer">Bank Transfer</option>
+                <option value="card">Card</option>
+                <option value="cash">Cash</option>
+                <option value="cheque">Cheque</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label small fw-semibold">Receipt / Txn Ref</label>
+              <input type="text" class="form-control form-control-sm" [(ngModel)]="returnExternalRef" placeholder="Optional UTR" />
+            </div>
+          </div>
+        }
+        @if (returnDisposition === 'connected_already_contributed') {
+          <div class="row g-2 mb-3 p-2 rounded border bg-light">
+            <div class="col-6">
+              <label class="form-label small">Amount (₹)</label>
+              <input type="number" class="form-control form-control-sm" [(ngModel)]="returnAmount" min="1" placeholder="Optional" />
+            </div>
+            <div class="col-6">
+              <label class="form-label small">Receipt / Ref</label>
+              <input type="text" class="form-control form-control-sm" [(ngModel)]="returnExternalRef" placeholder="Optional" />
             </div>
           </div>
         }

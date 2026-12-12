@@ -205,7 +205,10 @@ export class TeleCrmService {
   }
 
   reassignTasks(payload: {
-    task_ids: number[];
+    task_ids?: number[];
+    assign_matching?: boolean;
+    filters?: Record<string, any>;
+    limit?: number;
     new_owner_id: number | null;
     reason: string;
     transfer_open_callbacks: boolean;

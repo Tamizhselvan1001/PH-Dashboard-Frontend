@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TeleCrmService } from '../../../services/tele-crm.service';
+import { ToastService } from '../../../services/toast.service';
 
 @Component({
   selector: 'app-tele-crm-leads',
@@ -20,18 +21,45 @@ export class TeleCrmLeadsComponent implements OnInit {
   duplicates: any[] = [];
   dncEntries: any[] = [];
   campaigns: any[] = [];
+  importBatches: any[] = [];
+
+  // Exact backend counts & pagination
+  allTasksTotal = 0;
+  allPage = 1;
+  allPageSize = 50;
+  allTotalPages = 1;
+
+  laterTasksTotal = 0;
+  laterPage = 1;
+  laterTotalPages = 1;
+
+  otherLangTasksTotal = 0;
+  otherLangPage = 1;
+  otherLangTotalPages = 1;
+
+  dncTotal = 0;
 
   // Filters
   searchQuery = '';
   filterContactType = '';
   filterStatus = '';
   filterAssignedTo = '';
+  filterCampaignId = '';
+  filterSourceType = '';
+  filterLanguage = '';
+  filterAttempts = '';
+  filterImportBatchId = '';
+  filterSpecialMonth = '';
+  filterDateFrom = '';
+  filterDateTo = '';
   filterUnassigned = false;
   filterFailedPayments = false;
 
   // Bulk assignment (strictly Telecallers)
   selectedTaskIds = new Set<number>();
   targetCallerId: number | null = null;
+  bulkAllotCount = 50;
+  allottingMatching = false;
   reassignReason = '';
   transferCallbacks = true;
   otherLangAssignMap: Record<number, number | null> = {};
@@ -72,11 +100,53 @@ export class TeleCrmLeadsComponent implements OnInit {
     { code: 'meta', label: 'Meta Leads' },
   ];
 
-  constructor(private crm: TeleCrmService, private cdr: ChangeDetectorRef) {}
+  readonly sourceTypeOptions = [
+    { code: 'existing_file', label: 'Existing Records File' },
+    { code: 'meta', label: 'Meta Lead Ads' },
+    { code: 'tawk', label: 'Tawk.to Webchat' },
+    { code: 'website_form', label: 'Website Form' },
+    { code: 'failed_payment', label: 'Failed / Incomplete Payment' },
+    { code: 'referral', label: 'Referral' },
+    { code: 'event', label: 'Event' },
+    { code: 'manual', label: 'Manual Entry' },
+  ];
+
+  readonly languageFilterOptions = ['English', 'Tamil', 'Hindi', 'Telugu', 'Malayalam', 'Kannada', 'Other'];
+
+  readonly monthOptions = [
+    { value: '1', label: 'January' },
+    { value: '2', label: 'February' },
+    { value: '3', label: 'March' },
+    { value: '4', label: 'April' },
+    { value: '5', label: 'May' },
+    { value: '6', label: 'June' },
+    { value: '7', label: 'July' },
+    { value: '8', label: 'August' },
+    { value: '9', label: 'September' },
+    { value: '10', label: 'October' },
+    { value: '11', label: 'November' },
+    { value: '12', label: 'December' },
+  ];
+
+  constructor(
+    private crm: TeleCrmService,
+    private toast: ToastService,
+    private cdr: ChangeDetectorRef
+  ) {}
 
   ngOnInit(): void {
-    this.crm.getCampaigns(true).subscribe({ next: (r) => (this.campaigns = r || []) });
+    this.crm.getCampaigns(false).subscribe({ next: (r) => (this.campaigns = r || []) });
+    this.crm.getImportBatches().subscribe({ next: (r) => (this.importBatches = r || []) });
     this.loadAll();
+  }
+
+  get allRangeStart(): number {
+    if (this.allTasksTotal === 0) return 0;
+    return (this.allPage - 1) * this.allPageSize + 1;
+  }
+
+  get allRangeEnd(): number {
+    return Math.min(this.allTasksTotal, this.allPage * this.allPageSize);
   }
 
   loadAll(): void {
@@ -93,19 +163,96 @@ export class TeleCrmLeadsComponent implements OnInit {
     this.loadDnc();
   }
 
+  buildCurrentTaskFilters(): Record<string, any> {
+    return {
+      contact_type: this.filterContactType,
+      status: this.filterStatus,
+      assigned_to: this.filterAssignedTo,
+      campaign_id: this.filterCampaignId,
+      source_type: this.filterSourceType,
+      language: this.filterLanguage,
+      attempts_filter: this.filterAttempts,
+      import_batch_id: this.filterImportBatchId,
+      special_month: this.filterSpecialMonth,
+      date_from: this.filterDateFrom,
+      date_to: this.filterDateTo,
+      unassigned: this.filterUnassigned ? 'true' : '',
+      failed_payments_only: this.filterFailedPayments ? 'true' : '',
+      q: this.searchQuery,
+    };
+  }
+
+  onFilterChange(): void {
+    this.allPage = 1;
+    this.loadTasks();
+  }
+
+  onSearchSubmit(): void {
+    this.allPage = 1;
+    this.laterPage = 1;
+    this.loadTasks();
+    this.loadInterestedLater();
+    this.loadDnc();
+  }
+
+  resetFilters(): void {
+    this.searchQuery = '';
+    this.filterContactType = '';
+    this.filterStatus = '';
+    this.filterAssignedTo = '';
+    this.filterCampaignId = '';
+    this.filterSourceType = '';
+    this.filterLanguage = '';
+    this.filterAttempts = '';
+    this.filterImportBatchId = '';
+    this.filterSpecialMonth = '';
+    this.filterDateFrom = '';
+    this.filterDateTo = '';
+    this.filterUnassigned = false;
+    this.filterFailedPayments = false;
+    this.allPage = 1;
+    this.laterPage = 1;
+    this.loadTasks();
+    this.loadInterestedLater();
+    this.loadDnc();
+  }
+
+  onPageSizeChange(): void {
+    this.allPage = 1;
+    this.loadTasks();
+  }
+
+  goToAllPage(page: number): void {
+    if (page < 1 || page > this.allTotalPages || page === this.allPage) return;
+    this.allPage = page;
+    this.loadTasks();
+  }
+
+  goToLaterPage(page: number): void {
+    if (page < 1 || page > this.laterTotalPages || page === this.laterPage) return;
+    this.laterPage = page;
+    this.loadInterestedLater();
+  }
+
+  goToOtherLangPage(page: number): void {
+    if (page < 1 || page > this.otherLangTotalPages || page === this.otherLangPage) return;
+    this.otherLangPage = page;
+    this.loadOtherLanguage();
+  }
+
   loadTasks(): void {
     this.crm
       .getTasks({
-        contact_type: this.filterContactType,
-        status: this.filterStatus,
-        assigned_to: this.filterAssignedTo,
-        unassigned: this.filterUnassigned ? 'true' : '',
-        failed_payments_only: this.filterFailedPayments ? 'true' : '',
-        q: this.searchQuery,
+        ...this.buildCurrentTaskFilters(),
+        page: this.allPage,
+        page_size: this.allPageSize,
       })
       .subscribe({
         next: (res) => {
           this.tasks = res?.results || [];
+          this.allTasksTotal = res?.count ?? this.tasks.length;
+          this.allPage = res?.page ?? this.allPage;
+          this.allTotalPages = res?.total_pages ?? 1;
           this.selectedTaskIds.clear();
           this.cdr.detectChanges();
         },
@@ -113,18 +260,26 @@ export class TeleCrmLeadsComponent implements OnInit {
   }
 
   loadInterestedLater(): void {
-    this.crm.getTasks({ status: 'interested_later', q: this.searchQuery }).subscribe({
-      next: (res) => {
-        this.laterTasks = res?.results || [];
-        this.cdr.detectChanges();
-      },
-    });
+    this.crm
+      .getTasks({ status: 'interested_later', q: this.searchQuery, page: this.laterPage, page_size: 50 })
+      .subscribe({
+        next: (res) => {
+          this.laterTasks = res?.results || [];
+          this.laterTasksTotal = res?.count ?? this.laterTasks.length;
+          this.laterPage = res?.page ?? this.laterPage;
+          this.laterTotalPages = res?.total_pages ?? 1;
+          this.cdr.detectChanges();
+        },
+      });
   }
 
   loadOtherLanguage(): void {
-    this.crm.getTasks({ status: 'other_language' }).subscribe({
+    this.crm.getTasks({ status: 'other_language', page: this.otherLangPage, page_size: 50 }).subscribe({
       next: (res) => {
         this.otherLangTasks = res?.results || [];
+        this.otherLangTasksTotal = res?.count ?? this.otherLangTasks.length;
+        this.otherLangPage = res?.page ?? this.otherLangPage;
+        this.otherLangTotalPages = res?.total_pages ?? 1;
         this.cdr.detectChanges();
       },
     });
@@ -143,6 +298,7 @@ export class TeleCrmLeadsComponent implements OnInit {
     this.crm.getDncList(this.searchQuery).subscribe({
       next: (res) => {
         this.dncEntries = res?.results || [];
+        this.dncTotal = res?.count ?? this.dncEntries.length;
         this.cdr.detectChanges();
       },
     });
@@ -152,6 +308,7 @@ export class TeleCrmLeadsComponent implements OnInit {
     this.activeTab = 'all';
     this.filterUnassigned = false;
     this.filterAssignedTo = this.filterAssignedTo === String(userId) ? '' : String(userId);
+    this.allPage = 1;
     this.loadTasks();
   }
 
@@ -175,9 +332,39 @@ export class TeleCrmLeadsComponent implements OnInit {
         transfer_open_callbacks: this.transferCallbacks,
       })
       .subscribe({
-        next: () => {
+        next: (res) => {
           this.reassignReason = '';
+          this.toast.success(res?.detail || 'Lead ownership updated.');
           this.loadAll();
+        },
+        error: (err) => this.toast.error(err?.error?.detail || 'Failed to update ownership.'),
+      });
+  }
+
+  allotMatchingLeads(): void {
+    const limit = Math.max(1, Math.min(1000, Number(this.bulkAllotCount || 0)));
+    if (!limit || this.allTasksTotal === 0) return;
+    this.allottingMatching = true;
+    this.crm
+      .reassignTasks({
+        assign_matching: true,
+        filters: this.buildCurrentTaskFilters(),
+        limit,
+        new_owner_id: this.targetCallerId,
+        reason: this.reassignReason || 'Bulk allotted using Leads & Contacts filters',
+        transfer_open_callbacks: this.transferCallbacks,
+      })
+      .subscribe({
+        next: (res) => {
+          this.allottingMatching = false;
+          this.reassignReason = '';
+          this.toast.success(res?.detail || 'Updated matching leads.');
+          this.loadAll();
+        },
+        error: (err) => {
+          this.allottingMatching = false;
+          this.toast.error(err?.error?.detail || 'No eligible matching leads to update.');
+          this.cdr.detectChanges();
         },
       });
   }

@@ -49,9 +49,12 @@
       </div>
       <div class="col-6 col-md-3">
         <div class="tcrm-kpi-card">
-          <div class="kpi-label">Pledged (Unverified)</div>
-          <div class="kpi-val text-primary">₹{{ k.pledged_amount | number:'1.0-0' }}</div>
-          <div class="kpi-sub">Manual Call Attempts: {{ k.total_manual_attempts }}</div>
+          <div class="kpi-label">Pledged / Paid (Converted)</div>
+          <div class="kpi-val text-primary">
+            ₹{{ k.pledged_amount | number:'1.0-0' }}
+            <span class="fs-6 text-success">/ ₹{{ k.verified_collected_amount | number:'1.0-0' }}</span>
+          </div>
+          <div class="kpi-sub">Paid Count: {{ k.verified_contributions_count }} · Calls: {{ k.total_manual_attempts }}</div>
         </div>
       </div>
       <div class="col-6 col-md-3">
