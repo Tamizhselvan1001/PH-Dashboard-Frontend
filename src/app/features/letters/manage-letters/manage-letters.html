@@ -1,0 +1,530 @@
+<div class="ltr-page">
+  <div class="ltr-hero-card mb-3">
+    <div>
+      <h4>Letters &amp; Memos Management</h4>
+      <div class="small opacity-75">
+        Strict Management-only console to issue branded PDFs, upload signed letters, manage templates, and track employee acknowledgements
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      <button type="button" class="btn btn-sm btn-warning fw-semibold" (click)="openNewLetterModal()">
+        <i class="bi bi-plus-lg me-1"></i>Issue / Upload Letter
+      </button>
+      <button type="button" class="btn btn-sm btn-outline-light fw-semibold" (click)="openNewTemplateModal()">
+        <i class="bi bi-file-earmark-plus me-1"></i>New Template
+      </button>
+    </div>
+  </div>
+
+  <!-- Summary KPIs -->
+  <div class="row g-2 mb-3">
+    <div class="col-6 col-md-2">
+      <div class="ltr-kpi-card">
+        <div class="kpi-label">Total Letters</div>
+        <div class="kpi-val">{{ summary.total || 0 }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-2">
+      <div class="ltr-kpi-card">
+        <div class="kpi-label">Published</div>
+        <div class="kpi-val text-primary">{{ summary.published || 0 }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-2">
+      <div class="ltr-kpi-card">
+        <div class="kpi-label">Drafts</div>
+        <div class="kpi-val text-secondary">{{ summary.draft || 0 }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="ltr-kpi-card">
+        <div class="kpi-label">Pending Acknowledgement</div>
+        <div class="kpi-val text-warning-emphasis">{{ summary.pending_acknowledgement || 0 }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="ltr-kpi-card">
+        <div class="kpi-label">Acknowledged</div>
+        <div class="kpi-val text-success">{{ summary.acknowledged || 0 }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ltr-panel">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+      <div class="btn-group btn-group-sm">
+        <button
+          type="button"
+          class="btn"
+          [ngClass]="activeTab === 'RECORDS' ? 'btn-primary' : 'btn-outline-secondary'"
+          (click)="activeTab = 'RECORDS'"
+        >
+          All Employee Letters ({{ records.length }})
+        </button>
+        <button
+          type="button"
+          class="btn"
+          [ngClass]="activeTab === 'TEMPLATES' ? 'btn-primary' : 'btn-outline-secondary'"
+          (click)="activeTab = 'TEMPLATES'"
+        >
+          Letter Templates ({{ templates.length }})
+        </button>
+      </div>
+
+      @if (activeTab === 'RECORDS') {
+        <div class="d-flex flex-wrap gap-2">
+          <select class="form-select form-select-sm" style="width: 185px;" [(ngModel)]="filterEmployeeId" (change)="loadRecords()">
+            <option value="all">All Employees</option>
+            @for (e of employees; track e.id) {
+              <option [value]="e.id">{{ e.emp_id }} - {{ e.name }}</option>
+            }
+          </select>
+
+          <select class="form-select form-select-sm" style="width: 175px;" [(ngModel)]="filterCategory" (change)="loadRecords()">
+            <option value="all">All Categories</option>
+            @for (cat of categories; track cat.value) {
+              <option [value]="cat.value">{{ cat.label }}</option>
+            }
+          </select>
+
+          <select class="form-select form-select-sm" style="width: 130px;" [(ngModel)]="filterStatus" (change)="loadRecords()">
+            <option value="all">All Status</option>
+            <option value="PUBLISHED">Published</option>
+            <option value="DRAFT">Draft</option>
+          </select>
+
+          <select class="form-select form-select-sm" style="width: 155px;" [(ngModel)]="filterAckStatus" (change)="loadRecords()">
+            <option value="all">All Ack States</option>
+            <option value="PENDING">Pending Ack</option>
+            <option value="ACKNOWLEDGED">Acknowledged</option>
+          </select>
+
+          <div class="input-group input-group-sm" style="width: 210px;">
+            <input
+              type="text"
+              class="form-control"
+              placeholder="Search ref, employee, title..."
+              [(ngModel)]="searchQuery"
+              (keyup.enter)="loadRecords()"
+            />
+            <button type="button" class="btn btn-outline-secondary" (click)="loadRecords()">
+              <i class="bi bi-search"></i>
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+
+    @if (activeTab === 'RECORDS') {
+      @if (loading) {
+        <div class="text-center py-4 text-muted">
+          <span class="spinner-border spinner-border-sm me-2"></span>Loading letters...
+        </div>
+      } @else if (records.length === 0) {
+        <div class="text-center py-5 text-muted">
+          <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+          No letters found for the current filters.
+        </div>
+      } @else {
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+              <tr>
+                <th>Employee</th>
+                <th>Ref # &amp; Title</th>
+                <th>Category</th>
+                <th>Issue Date</th>
+                <th>Status</th>
+                <th>Acknowledgement</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of records; track r.id) {
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ r.employee_name }}</div>
+                    <div class="x-small text-muted">{{ r.emp_id }} • {{ r.department }}</div>
+                  </td>
+                  <td>
+                    <div class="fw-semibold">{{ r.title }}</div>
+                    <div class="x-small text-muted">{{ r.reference_number }} • {{ r.source_mode_label }}</div>
+                  </td>
+                  <td>
+                    <span class="badge rounded-pill" [ngClass]="categoryBadgeClass(r.category)">
+                      {{ r.category_label }}
+                    </span>
+                  </td>
+                  <td class="x-small">{{ r.issue_date }}</td>
+                  <td>
+                    <span
+                      class="badge rounded-pill"
+                      [ngClass]="
+                        r.status === 'PUBLISHED'
+                          ? 'bg-success-subtle text-success border border-success-subtle'
+                          : 'bg-secondary-subtle text-dark border'
+                      "
+                    >
+                      {{ r.status_label }}
+                    </span>
+                  </td>
+                  <td>
+                    @if (!r.requires_acknowledgement) {
+                      <span class="badge bg-light text-secondary border">Optional / Off</span>
+                    } @else if (r.is_acknowledged) {
+                      <span class="badge bg-success-subtle text-success border border-success-subtle">Acknowledged</span>
+                    } @else {
+                      <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Pending</span>
+                    }
+                  </td>
+                  <td class="text-end">
+                    <div class="d-inline-flex gap-1">
+                      <button type="button" class="btn btn-sm btn-outline-primary" (click)="openDetail(r)">View</button>
+                      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="openEditLetterModal(r)">Edit</button>
+                      @if (r.status === 'DRAFT') {
+                        <button type="button" class="btn btn-sm btn-outline-success" (click)="publishDraft(r)">Publish</button>
+                      }
+                      @if (r.has_generated_pdf) {
+                        <button type="button" class="btn btn-sm btn-outline-dark" (click)="download(r, 'pdf')">PDF</button>
+                      }
+                      @if (r.has_uploaded_file) {
+                        <button type="button" class="btn btn-sm btn-outline-success" (click)="download(r, 'uploaded')">File</button>
+                      }
+                      <button type="button" class="btn btn-sm btn-outline-danger" (click)="deleteLetter(r)">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr>
+              <th>Code &amp; Name</th>
+              <th>Category</th>
+              <th>Subject Template</th>
+              <th>Default Ack</th>
+              <th>Issued Count</th>
+              <th>Status</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (tpl of templates; track tpl.id) {
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ tpl.name }}</div>
+                  <div class="x-small text-muted">{{ tpl.code }}</div>
+                </td>
+                <td>
+                  <span class="badge rounded-pill" [ngClass]="categoryBadgeClass(tpl.category)">
+                    {{ tpl.category_label }}
+                  </span>
+                </td>
+                <td class="x-small">{{ tpl.subject_template }}</td>
+                <td>{{ tpl.default_requires_acknowledgement ? 'Required' : 'No' }}</td>
+                <td>{{ tpl.issued_count }}</td>
+                <td>
+                  <span class="badge" [ngClass]="tpl.is_active ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-dark'">
+                    {{ tpl.is_active ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td class="text-end">
+                  <button type="button" class="btn btn-sm btn-outline-primary" (click)="openEditTemplateModal(tpl)">
+                    Edit Template
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
+
+<!-- Detail Drawer -->
+@if (selectedDetail) {
+  <div class="ltr-drawer-backdrop" (click)="selectedDetail = null">
+    <div class="ltr-drawer-panel" (click)="$event.stopPropagation()">
+      <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
+        <div>
+          <span class="badge rounded-pill mb-1" [ngClass]="categoryBadgeClass(selectedDetail.category)">
+            {{ selectedDetail.category_label }}
+          </span>
+          <h5 class="fw-bold mb-1">{{ selectedDetail.title }}</h5>
+          <div class="x-small text-muted">
+            {{ selectedDetail.employee_name }} ({{ selectedDetail.emp_id }}) • {{ selectedDetail.reference_number }} • Issued {{ selectedDetail.issue_date }}
+          </div>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="selectedDetail = null">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        @if (selectedDetail.has_generated_pdf) {
+          <button type="button" class="btn btn-sm btn-primary" (click)="download(selectedDetail, 'pdf')">
+            <i class="bi bi-file-earmark-pdf me-1"></i>Download Branded PDF
+          </button>
+        }
+        @if (selectedDetail.has_uploaded_file) {
+          <button type="button" class="btn btn-sm btn-success" (click)="download(selectedDetail, 'uploaded')">
+            <i class="bi bi-download me-1"></i>Download Uploaded File ({{ selectedDetail.uploaded_filename }})
+          </button>
+        }
+      </div>
+
+      @if (selectedDetail.body_content) {
+        <div class="ltr-letter-sheet mb-3">{{ selectedDetail.body_content }}</div>
+      }
+
+      @if (selectedDetail.internal_notes) {
+        <div class="alert alert-secondary py-2 small mb-3">
+          <strong>Internal Management Notes (Hidden from Employee):</strong> {{ selectedDetail.internal_notes }}
+        </div>
+      }
+
+      @if (selectedDetail.requires_acknowledgement) {
+        <div class="alert py-2 small" [ngClass]="selectedDetail.is_acknowledged ? 'alert-success' : 'alert-warning'">
+          @if (selectedDetail.is_acknowledged) {
+            <strong>Acknowledged</strong> on {{ selectedDetail.acknowledged_at | date:'medium' }}.
+            @if (selectedDetail.acknowledgement_remarks) {
+              <div class="x-small mt-1">Employee remarks: {{ selectedDetail.acknowledgement_remarks }}</div>
+            }
+          } @else {
+            Pending employee digital acknowledgement.
+          }
+        </div>
+      }
+
+      @if ((selectedDetail.activity_logs || []).length > 0) {
+        <div class="mt-3 pt-3 border-top">
+          <h6 class="fw-bold small mb-2">Audit Log</h6>
+          <div class="d-flex flex-column gap-2">
+            @for (log of selectedDetail.activity_logs; track log.id) {
+              <div class="x-small border-start border-2 ps-2">
+                <div class="fw-semibold">{{ log.action }} • {{ log.actor_name_snapshot || 'System' }}</div>
+                <div class="text-muted">{{ log.notes }} • {{ log.created_at | date:'short' }}</div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+}
+
+<!-- Issue / Edit Letter Modal -->
+@if (showLetterModal) {
+  <div class="ltr-modal-backdrop" (click)="showLetterModal = false">
+    <div class="ltr-modal-card" (click)="$event.stopPropagation()">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">{{ editingLetterId ? 'Edit Letter / Memo' : 'Issue / Upload Employee Letter' }}</h5>
+        <button type="button" class="btn-close" (click)="showLetterModal = false"></button>
+      </div>
+
+      <div class="row g-2 small">
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Employee *</label>
+          <select class="form-select form-select-sm" [(ngModel)]="letterForm.employee_id" [disabled]="!!editingLetterId">
+            <option value="">-- Select Employee --</option>
+            @for (e of employees; track e.id) {
+              <option [value]="e.id">{{ e.emp_id }} - {{ e.name }} ({{ e.designation || e.department }})</option>
+            }
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Category *</label>
+          <select class="form-select form-select-sm" [(ngModel)]="letterForm.category">
+            @for (cat of categories; track cat.value) {
+              <option [value]="cat.value">{{ cat.label }}</option>
+            }
+          </select>
+        </div>
+
+        @if (!editingLetterId) {
+          <div class="col-12">
+            <div class="border rounded p-2 bg-light mt-1">
+              <div class="row g-2 align-items-end">
+                <div class="col-md-5">
+                  <label class="form-label x-small fw-semibold mb-1">Optional Template (to auto-fill text)</label>
+                  <select class="form-select form-select-sm" [(ngModel)]="letterForm.template_id">
+                    <option value="">-- Write Custom / Upload Only --</option>
+                    @for (tpl of templates; track tpl.id) {
+                      @if (tpl.is_active) {
+                        <option [value]="tpl.id">{{ tpl.name }}</option>
+                      }
+                    }
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label x-small fw-semibold mb-1">Custom Notes for Template</label>
+                  <input
+                    type="text"
+                    class="form-control form-control-sm"
+                    placeholder="Specific incident / bonus / clauses..."
+                    [(ngModel)]="customPreviewNotes"
+                  />
+                </div>
+                <div class="col-md-3">
+                  <button type="button" class="btn btn-sm btn-outline-primary w-100" (click)="autoFillFromTemplate()">
+                    <i class="bi bi-magic me-1"></i>Auto-Fill Text
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Letter Title / Subject *</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="letterForm.title" placeholder="e.g. Offer of Employment" />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Issue Date</label>
+          <input type="date" class="form-control form-control-sm" [(ngModel)]="letterForm.issue_date" />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Effective Date</label>
+          <input type="date" class="form-control form-control-sm" [(ngModel)]="letterForm.effective_date" />
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Signatory Name</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="letterForm.signatory_name" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Signatory Designation</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="letterForm.signatory_designation" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Visibility Status</label>
+          <select class="form-select form-select-sm" [(ngModel)]="letterForm.status">
+            <option value="PUBLISHED">Published (Visible to Employee)</option>
+            <option value="DRAFT">Draft (Management Only)</option>
+          </select>
+        </div>
+
+        <div class="col-12">
+          <label class="form-label fw-semibold">Letter Body Content (Generates Branded PDF)</label>
+          <textarea
+            rows="7"
+            class="form-control form-control-sm"
+            placeholder="Write or auto-fill letter text (or leave blank if uploading a file below)..."
+            [(ngModel)]="letterForm.body_content"
+          ></textarea>
+        </div>
+
+        <div class="col-md-7">
+          <label class="form-label fw-semibold">Upload Signed Letter / Memo File (PDF, DOCX, JPG, PNG — Optional)</label>
+          <input type="file" class="form-control form-control-sm" (change)="onFileSelected($event)" />
+        </div>
+        <div class="col-md-5 d-flex align-items-end">
+          <div class="form-check p-2 border rounded bg-light w-100">
+            <input
+              class="form-check-input ms-0 me-2"
+              type="checkbox"
+              id="reqAckCheck"
+              [(ngModel)]="letterForm.requires_acknowledgement"
+            />
+            <label class="form-check-label small fw-semibold" for="reqAckCheck">
+              Require Employee Acknowledgement
+            </label>
+          </div>
+        </div>
+
+        <div class="col-12">
+          <label class="form-label fw-semibold">Internal Management Notes (Never visible to Employee)</label>
+          <input
+            type="text"
+            class="form-control form-control-sm"
+            placeholder="Optional HR / Management note..."
+            [(ngModel)]="letterForm.internal_notes"
+          />
+        </div>
+      </div>
+
+      <div class="d-flex justify-content-end gap-2 mt-3">
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="showLetterModal = false">Cancel</button>
+        <button type="button" class="btn btn-sm btn-primary" [disabled]="saving" (click)="saveLetter()">
+          @if (saving) {
+            <span class="spinner-border spinner-border-sm me-1"></span>
+          }
+          {{ editingLetterId ? 'Update Letter' : 'Save & Issue Letter' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Template Create / Edit Modal -->
+@if (showTemplateModal) {
+  <div class="ltr-modal-backdrop" (click)="showTemplateModal = false">
+    <div class="ltr-modal-card" (click)="$event.stopPropagation()">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">{{ editingTemplateId ? 'Edit Letter Template' : 'Create Letter Template' }}</h5>
+        <button type="button" class="btn-close" (click)="showTemplateModal = false"></button>
+      </div>
+
+      <div class="alert alert-light border py-2 x-small mb-3">
+        <strong>Available Placeholders:</strong>
+        @for (ph of placeholderHints; track ph) {
+          <code class="me-2">{{ ph }}</code>
+        }
+      </div>
+
+      <div class="row g-2 small">
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Code *</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="templateForm.code" [disabled]="!!editingTemplateId" placeholder="TPL_CUSTOM" />
+        </div>
+        <div class="col-md-5">
+          <label class="form-label fw-semibold">Template Name *</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="templateForm.name" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Category *</label>
+          <select class="form-select form-select-sm" [(ngModel)]="templateForm.category">
+            @for (cat of categories; track cat.value) {
+              <option [value]="cat.value">{{ cat.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="col-12">
+          <label class="form-label fw-semibold">Subject Template *</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="templateForm.subject_template" />
+        </div>
+        <div class="col-12">
+          <label class="form-label fw-semibold">Body Template *</label>
+          <textarea rows="8" class="form-control form-control-sm" [(ngModel)]="templateForm.body_template"></textarea>
+        </div>
+        <div class="col-md-6">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="tplAckCheck" [(ngModel)]="templateForm.default_requires_acknowledgement" />
+            <label class="form-check-label fw-semibold" for="tplAckCheck">Require Acknowledgement by Default</label>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="tplActiveCheck" [(ngModel)]="templateForm.is_active" />
+            <label class="form-check-label fw-semibold" for="tplActiveCheck">Template Active</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex justify-content-end gap-2 mt-3">
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="showTemplateModal = false">Cancel</button>
+        <button type="button" class="btn btn-sm btn-primary" [disabled]="saving" (click)="saveTemplate()">
+          Save Template
+        </button>
+      </div>
+    </div>
+  </div>
+}

@@ -348,6 +348,22 @@ export const routes: Routes = [
             (m) => m.AppraisalSetupComponent
           ),
       },
+      // Letters & Others
+      {
+        path: 'letters/my',
+        loadComponent: () =>
+          import('./features/letters/my-letters/my-letters').then(
+            (m) => m.MyLettersComponent
+          ),
+      },
+      {
+        path: 'letters/manage',
+        canActivate: [teleCrmRoleGuard(['Management'])],
+        loadComponent: () =>
+          import('./features/letters/manage-letters/manage-letters').then(
+            (m) => m.ManageLettersComponent
+          ),
+      },
       // Telecalling CRM (Strict 3-Role Access: Management, Telecaller, Digital Marketing)
       {
         path: 'tele-crm/dashboard',

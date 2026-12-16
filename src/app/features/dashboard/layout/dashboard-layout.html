@@ -421,6 +421,25 @@
         </div>
       </div>
 
+      <!-- Letters & Others Section -->
+      <div class="nav-group">
+        <div class="nav-section-title">
+          <i class="bi bi-envelope-paper-fill"></i>
+          <span>Letters &amp; Others</span>
+        </div>
+
+        <div class="nav-submenu">
+          <a routerLink="/dashboard/letters/my" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
+            <i class="bi bi-file-earmark-text"></i><span>My Letters</span>
+          </a>
+          @if (hasRole(['Management'])) {
+            <a routerLink="/dashboard/letters/manage" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
+              <i class="bi bi-folder-check"></i><span>Manage All Letters</span>
+            </a>
+          }
+        </div>
+      </div>
+
       <!-- Exit Management Section -->
       <div class="nav-group">
         <div class="nav-section-title">

@@ -1,0 +1,245 @@
+<div class="ltr-page">
+  <div class="ltr-hero-card mb-3">
+    <div>
+      <h4>My Letters &amp; Official Memos</h4>
+      <div class="small opacity-75">
+        View, download, and acknowledge official offer, confirmation, appraisal, warning, and other letters issued to you
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      @if (isManagement) {
+        <a routerLink="/dashboard/letters/manage" class="btn btn-sm btn-light fw-semibold">
+          <i class="bi bi-folder-check me-1"></i>Manage All Employee Letters
+        </a>
+      }
+      <button type="button" class="btn btn-sm btn-outline-light fw-semibold" (click)="loadData()">
+        <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+      </button>
+    </div>
+  </div>
+
+  @if (!hasEmployeeProfile && !loading) {
+    <div class="alert alert-warning small">
+      No employee profile is linked to your user account. Contact Management if you expect letters here.
+    </div>
+  } @else {
+    <!-- KPI Cards -->
+    <div class="row g-2 mb-3">
+      <div class="col-4">
+        <div class="ltr-kpi-card">
+          <div class="kpi-label">Total Issued Letters</div>
+          <div class="kpi-val">{{ summary.total || 0 }}</div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="ltr-kpi-card">
+          <div class="kpi-label">Pending Acknowledgement</div>
+          <div class="kpi-val text-warning-emphasis">{{ summary.pending_acknowledgement || 0 }}</div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="ltr-kpi-card">
+          <div class="kpi-label">Acknowledged</div>
+          <div class="kpi-val text-success">{{ summary.acknowledged || 0 }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ltr-panel">
+      <!-- Category Pills + Search -->
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div class="d-flex flex-wrap gap-1">
+          <button
+            type="button"
+            class="btn btn-sm"
+            [ngClass]="selectedCategory === 'ALL' ? 'btn-primary' : 'btn-outline-secondary'"
+            (click)="setCategory('ALL')"
+          >
+            All
+          </button>
+          @for (cat of categories; track cat.value) {
+            <button
+              type="button"
+              class="btn btn-sm"
+              [ngClass]="selectedCategory === cat.value ? 'btn-primary' : 'btn-outline-secondary'"
+              (click)="setCategory(cat.value)"
+            >
+              {{ cat.label }}
+            </button>
+          }
+        </div>
+
+        <div class="input-group input-group-sm" style="width: 240px;">
+          <input
+            type="text"
+            class="form-control"
+            placeholder="Search ref # or subject..."
+            [(ngModel)]="searchQuery"
+            (keyup.enter)="loadData()"
+          />
+          <button type="button" class="btn btn-outline-secondary" (click)="loadData()">
+            <i class="bi bi-search"></i>
+          </button>
+        </div>
+      </div>
+
+      @if (loading) {
+        <div class="text-center py-4 text-muted">
+          <span class="spinner-border spinner-border-sm me-2"></span>Loading your letters...
+        </div>
+      } @else if (letters.length === 0) {
+        <div class="text-center py-5 text-muted">
+          <i class="bi bi-envelope-paper fs-2 d-block mb-2"></i>
+          No letters or memos have been issued to you yet.
+        </div>
+      } @else {
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+              <tr>
+                <th>Ref # &amp; Title</th>
+                <th>Category</th>
+                <th>Issue Date</th>
+                <th>Format</th>
+                <th>Acknowledgement</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of letters; track row.id) {
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ row.title }}</div>
+                    <div class="x-small text-muted">{{ row.reference_number }}</div>
+                  </td>
+                  <td>
+                    <span class="badge rounded-pill" [ngClass]="categoryBadgeClass(row.category)">
+                      {{ row.category_label }}
+                    </span>
+                  </td>
+                  <td class="x-small">
+                    <div>{{ row.issue_date }}</div>
+                    @if (row.effective_date) {
+                      <div class="text-muted">Eff: {{ row.effective_date }}</div>
+                    }
+                  </td>
+                  <td class="x-small">{{ row.source_mode_label }}</td>
+                  <td>
+                    @if (!row.requires_acknowledgement) {
+                      <span class="badge bg-light text-secondary border">Info Only</span>
+                    } @else if (row.is_acknowledged) {
+                      <span class="badge bg-success-subtle text-success border border-success-subtle">
+                        Acknowledged
+                      </span>
+                    } @else {
+                      <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+                        Action Required
+                      </span>
+                    }
+                  </td>
+                  <td class="text-end">
+                    <div class="d-inline-flex gap-1">
+                      <button type="button" class="btn btn-sm btn-outline-primary" (click)="openLetter(row)">
+                        View
+                      </button>
+                      @if (row.has_generated_pdf) {
+                        <button type="button" class="btn btn-sm btn-outline-dark" (click)="download(row, 'pdf')">
+                          PDF
+                        </button>
+                      }
+                      @if (row.has_uploaded_file) {
+                        <button type="button" class="btn btn-sm btn-outline-success" (click)="download(row, 'uploaded')">
+                          File
+                        </button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<!-- Viewer Slide-Over Drawer -->
+@if (selectedLetter) {
+  <div class="ltr-drawer-backdrop" (click)="closeDrawer()">
+    <div class="ltr-drawer-panel" (click)="$event.stopPropagation()">
+      <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
+        <div>
+          <span class="badge rounded-pill mb-1" [ngClass]="categoryBadgeClass(selectedLetter.category)">
+            {{ selectedLetter.category_label }}
+          </span>
+          <h5 class="fw-bold mb-1">{{ selectedLetter.title }}</h5>
+          <div class="x-small text-muted">
+            Ref: <strong>{{ selectedLetter.reference_number }}</strong> • Issued: {{ selectedLetter.issue_date }}
+            @if (selectedLetter.effective_date) {
+              • Effective: {{ selectedLetter.effective_date }}
+            }
+          </div>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="closeDrawer()">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        @if (selectedLetter.has_generated_pdf) {
+          <button type="button" class="btn btn-sm btn-primary" (click)="download(selectedLetter, 'pdf')">
+            <i class="bi bi-file-earmark-pdf me-1"></i>Download Branded PDF
+          </button>
+        }
+        @if (selectedLetter.has_uploaded_file) {
+          <button type="button" class="btn btn-sm btn-success" (click)="download(selectedLetter, 'uploaded')">
+            <i class="bi bi-download me-1"></i>Download Attached Document ({{ selectedLetter.uploaded_filename }})
+          </button>
+        }
+      </div>
+
+      @if (selectedLetter.body_content) {
+        <div class="ltr-letter-sheet mb-3">{{ selectedLetter.body_content }}</div>
+      } @else {
+        <div class="alert alert-light border small mb-3">
+          This letter is provided as an attached document ({{ selectedLetter.uploaded_filename }}). Use the download button above to view it.
+        </div>
+      }
+
+      <div class="border rounded p-3 bg-light small mb-3">
+        <div class="fw-semibold">{{ selectedLetter.signatory_name || 'Management' }}</div>
+        <div class="x-small text-muted">{{ selectedLetter.signatory_designation || 'Authorized Signatory' }}</div>
+      </div>
+
+      @if (selectedLetter.requires_acknowledgement) {
+        @if (selectedLetter.is_acknowledged) {
+          <div class="alert alert-success py-2 small mb-0">
+            <strong>Acknowledged</strong> on {{ selectedLetter.acknowledged_at | date:'medium' }}.
+            @if (selectedLetter.acknowledgement_remarks) {
+              <div class="x-small mt-1">Remarks: {{ selectedLetter.acknowledgement_remarks }}</div>
+            }
+          </div>
+        } @else if (selectedLetter.can_acknowledge) {
+          <div class="border border-warning rounded p-3 bg-warning-subtle">
+            <h6 class="fw-bold small mb-2">Digital Acknowledgement Required</h6>
+            <input
+              type="text"
+              class="form-control form-control-sm mb-2"
+              placeholder="Optional remarks (e.g. Received and noted)"
+              [(ngModel)]="ackRemarks"
+            />
+            <button
+              type="button"
+              class="btn btn-sm btn-warning fw-semibold"
+              [disabled]="submitting"
+              (click)="acknowledgeSelected()"
+            >
+              <i class="bi bi-check2-circle me-1"></i>Acknowledge Receipt
+            </button>
+          </div>
+        }
+      }
+    </div>
+  </div>
+}

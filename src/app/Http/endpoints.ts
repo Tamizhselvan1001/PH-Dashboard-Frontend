@@ -242,4 +242,8 @@ export class EndPoints {
   get appraisalBase() {
     return this.serverUrl + 'appraisal/';
   }
+
+  get lettersBase() {
+    return this.serverUrl + 'letters/';
+  }
 }

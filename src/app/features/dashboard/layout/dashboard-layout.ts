@@ -72,6 +72,8 @@ export class DashboardLayoutComponent implements OnInit, OnDestroy {
     'appraisal/my': { title: 'My Appraisal & Goals', category: 'Yearly Appraisal' },
     'appraisal/reviews': { title: 'Team Reviews & Final Approvals', category: 'Yearly Appraisal' },
     'appraisal/setup': { title: 'Cycles & Goal Templates', category: 'Yearly Appraisal' },
+    'letters/my': { title: 'My Letters & Memos', category: 'Letters & Others' },
+    'letters/manage': { title: 'Manage All Letters', category: 'Letters & Others' },
     'tele-crm/dashboard': { title: 'Overview', category: 'Telecalling CRM' },
     'tele-crm/workspace': { title: 'Telecaller Workspace', category: 'Telecalling CRM' },
     'tele-crm/leads': { title: 'Leads & Contacts', category: 'Telecalling CRM' },
