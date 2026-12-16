@@ -304,6 +304,50 @@ export const routes: Routes = [
             (m) => m.MyPayslipsComponent
           ),
       },
+      // Exit Management
+      {
+        path: 'exit/my-resignation',
+        loadComponent: () =>
+          import('./features/exit-management/my-resignation/my-resignation').then(
+            (m) => m.MyResignationComponent
+          ),
+      },
+      {
+        path: 'exit/approvals',
+        loadComponent: () =>
+          import('./features/exit-management/exit-approvals/exit-approvals').then(
+            (m) => m.ExitApprovalsComponent
+          ),
+      },
+      {
+        path: 'exit/clearances',
+        loadComponent: () =>
+          import('./features/exit-management/exit-clearances/exit-clearances').then(
+            (m) => m.ExitClearancesComponent
+          ),
+      },
+      // Yearly Appraisal
+      {
+        path: 'appraisal/my',
+        loadComponent: () =>
+          import('./features/appraisal/my-appraisal/my-appraisal').then(
+            (m) => m.MyAppraisalComponent
+          ),
+      },
+      {
+        path: 'appraisal/reviews',
+        loadComponent: () =>
+          import('./features/appraisal/appraisal-reviews/appraisal-reviews').then(
+            (m) => m.AppraisalReviewsComponent
+          ),
+      },
+      {
+        path: 'appraisal/setup',
+        loadComponent: () =>
+          import('./features/appraisal/appraisal-setup/appraisal-setup').then(
+            (m) => m.AppraisalSetupComponent
+          ),
+      },
       // Telecalling CRM (Strict 3-Role Access: Management, Telecaller, Digital Marketing)
       {
         path: 'tele-crm/dashboard',

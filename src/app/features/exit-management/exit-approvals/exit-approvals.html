@@ -1,0 +1,302 @@
+<div class="exit-page">
+  <div class="exit-hero-card mb-3">
+    <div>
+      <h4><i class="bi bi-clipboard2-check-fill me-2"></i>Exit Approvals (RM &amp; Appraisal Manager)</h4>
+      <div class="small opacity-75">
+        Stage 1: Reporting Manager reviews with or without notice period · Stage 2: Appraisal Manager takes final call &amp; triggers last-day clearances.
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      <a routerLink="/dashboard/exit/clearances" class="btn btn-outline-light btn-sm">Clearances &amp; F&amp;F</a>
+      <button type="button" class="btn btn-light btn-sm fw-semibold" (click)="loadRequests()">Refresh</button>
+    </div>
+  </div>
+
+  <div class="exit-panel mb-3">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+      <div class="btn-group btn-group-sm">
+        <button type="button" class="btn" [class.btn-primary]="activeTab === 'rm'" [class.btn-outline-primary]="activeTab !== 'rm'" (click)="activeTab = 'rm'">
+          Stage 1 · RM Review ({{ rmPendingItems.length }})
+        </button>
+        <button type="button" class="btn" [class.btn-primary]="activeTab === 'am'" [class.btn-outline-primary]="activeTab !== 'am'" (click)="activeTab = 'am'">
+          Stage 2 · Appraisal Final Call ({{ amPendingItems.length }})
+        </button>
+        <button type="button" class="btn" [class.btn-primary]="activeTab === 'notice'" [class.btn-outline-primary]="activeTab !== 'notice'" (click)="activeTab = 'notice'">
+          In Notice &amp; History ({{ teamNoticeItems.length }})
+        </button>
+      </div>
+
+      <div class="input-group input-group-sm" style="max-width: 260px;">
+        <input type="text" class="form-control" [(ngModel)]="searchQuery" placeholder="Search emp ID or name..." (keyup.enter)="loadRequests()" />
+        <button type="button" class="btn btn-outline-primary" (click)="loadRequests()">Search</button>
+      </div>
+    </div>
+
+    @if (loading) {
+      <div class="text-center py-4 text-muted small">Loading approval queue...</div>
+    } @else {
+      <!-- TAB 1: REPORTING MANAGER REVIEW -->
+      @if (activeTab === 'rm') {
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+              <tr>
+                <th>Exit Code</th>
+                <th>Employee</th>
+                <th>Submitted</th>
+                <th>Reason &amp; Preferred LWD</th>
+                <th>Appraisal Manager</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of rmPendingItems; track item.id) {
+                <tr>
+                  <td class="fw-semibold">{{ item.exit_code }}</td>
+                  <td>
+                    <div class="fw-semibold">{{ item.employee_name }} ({{ item.emp_id }})</div>
+                    <div class="x-small text-muted">{{ item.department }} · {{ item.designation }}</div>
+                  </td>
+                  <td>{{ item.resignation_date }}</td>
+                  <td>
+                    <div class="fw-semibold">{{ item.reason_category_label }}</div>
+                    <div class="x-small text-muted" style="max-width: 260px;">{{ item.reason_details }}</div>
+                    @if (item.preferred_last_working_day) {
+                      <div class="x-small text-primary">Pref LWD: {{ item.preferred_last_working_day }}</div>
+                    }
+                  </td>
+                  <td>{{ item.appraisal_manager_name || 'HR Fallback' }}</td>
+                  <td class="text-end">
+                    <button type="button" class="btn btn-sm btn-primary" (click)="openRmModal(item)">
+                      Review Stage 1
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="6" class="text-center py-4 text-muted">No resignations pending Reporting Manager review.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      <!-- TAB 2: APPRAISAL MANAGER FINAL CALL -->
+      @if (activeTab === 'am') {
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+              <tr>
+                <th>Exit Code</th>
+                <th>Employee</th>
+                <th>RM Decision &amp; Comments</th>
+                <th>RM Recommended LWD</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of amPendingItems; track item.id) {
+                <tr>
+                  <td class="fw-semibold">{{ item.exit_code }}</td>
+                  <td>
+                    <div class="fw-semibold">{{ item.employee_name }} ({{ item.emp_id }})</div>
+                    <div class="x-small text-muted">{{ item.department }} · {{ item.reason_category_label }}</div>
+                  </td>
+                  <td>
+                    <span class="badge bg-info-subtle text-dark mb-1">{{ item.rm_decision_label }}</span>
+                    <div class="x-small text-muted">By {{ item.rm_reviewed_by_name }}: "{{ item.rm_comments }}"</div>
+                  </td>
+                  <td class="fw-semibold">{{ item.rm_recommended_lwd || '--' }} ({{ item.rm_notice_period_days ?? 0 }}d)</td>
+                  <td class="text-end">
+                    <button type="button" class="btn btn-sm btn-success" (click)="openAmModal(item)">
+                      Take Final Call
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5" class="text-center py-4 text-muted">No resignations awaiting Appraisal Manager final call.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      <!-- TAB 3: TEAM NOTICE & HISTORY -->
+      @if (activeTab === 'notice') {
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+              <tr>
+                <th>Exit Code</th>
+                <th>Employee</th>
+                <th>Status</th>
+                <th>Notice &amp; Final LWD</th>
+                <th>Clearances</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of teamNoticeItems; track item.id) {
+                <tr>
+                  <td class="fw-semibold">{{ item.exit_code }}</td>
+                  <td>{{ item.employee_name }} ({{ item.emp_id }})</td>
+                  <td><span class="badge bg-secondary">{{ item.status_label }}</span></td>
+                  <td>
+                    {{ item.final_notice_served ? (item.final_notice_period_days + 'd Notice') : 'Without Notice' }}
+                    @if (item.final_last_working_day) { · <strong>{{ item.final_last_working_day }}</strong> }
+                  </td>
+                  <td>{{ item.cleared_tracks_count }}/{{ item.total_tracks_count }} cleared</td>
+                  <td class="text-end">
+                    <a [routerLink]="['/dashboard/exit/clearances']" [queryParams]="{ id: item.id }" class="btn btn-sm btn-outline-primary">
+                      Open Workbench
+                    </a>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="6" class="text-center py-4 text-muted">No team exits in notice or history.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  </div>
+</div>
+
+<!-- Stage 1 RM Review Modal -->
+@if (rmModalItem) {
+  <div class="exit-modal-backdrop" (click)="rmModalItem = null">
+    <div class="exit-modal-card" (click)="$event.stopPropagation()">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Stage 1 Review — {{ rmModalItem.employee_name }} ({{ rmModalItem.exit_code }})</h5>
+        <button type="button" class="btn-close" (click)="rmModalItem = null"></button>
+      </div>
+
+      <div class="border rounded p-2 bg-light small mb-3">
+        <div><strong>Reason:</strong> {{ rmModalItem.reason_category_label }}</div>
+        <div>{{ rmModalItem.reason_details }}</div>
+        @if (rmModalItem.preferred_last_working_day) {
+          <div class="text-primary mt-1">Preferred LWD: {{ rmModalItem.preferred_last_working_day }}</div>
+        }
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Reporting Manager Decision *</label>
+        <div class="d-flex gap-2 flex-wrap">
+          <label class="border rounded p-2 small flex-fill" style="cursor: pointer;">
+            <input type="radio" name="rmDec" value="APPROVE_WITH_NOTICE" [(ngModel)]="rmDecision" (change)="onRmDecisionChange()" class="me-1" />
+            <strong>Approve WITH Notice Period</strong>
+          </label>
+          <label class="border rounded p-2 small flex-fill" style="cursor: pointer;">
+            <input type="radio" name="rmDec" value="APPROVE_WITHOUT_NOTICE" [(ngModel)]="rmDecision" (change)="onRmDecisionChange()" class="me-1" />
+            <strong>Approve WITHOUT Notice Period</strong>
+          </label>
+          <label class="border rounded p-2 small flex-fill text-danger" style="cursor: pointer;">
+            <input type="radio" name="rmDec" value="REJECT" [(ngModel)]="rmDecision" (change)="onRmDecisionChange()" class="me-1" />
+            <strong>Reject</strong>
+          </label>
+        </div>
+      </div>
+
+      @if (rmDecision === 'APPROVE_WITH_NOTICE') {
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Notice Period (Days) *</label>
+            <input type="number" class="form-control form-control-sm" [(ngModel)]="rmNoticeDays" min="1" max="365" (change)="onRmNoticeDaysChange()" />
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Recommended LWD *</label>
+            <input type="date" class="form-control form-control-sm" [(ngModel)]="rmRecommendedLwd" />
+          </div>
+        </div>
+      } @else if (rmDecision === 'APPROVE_WITHOUT_NOTICE') {
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Immediate / Early Release LWD *</label>
+          <input type="date" class="form-control form-control-sm" style="max-width: 240px;" [(ngModel)]="rmRecommendedLwd" />
+        </div>
+      }
+
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Approval / Review Comments *</label>
+        <textarea class="form-control form-control-sm" rows="3" [(ngModel)]="rmComments" placeholder="Enter handover expectations or rejection reason..."></textarea>
+      </div>
+
+      <div class="d-flex justify-content-end gap-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="rmModalItem = null">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm" [disabled]="savingRm" (click)="submitRmReview()">
+          {{ savingRm ? 'Saving...' : 'Submit Stage 1 Decision' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Stage 2 AM Final Call Modal -->
+@if (amModalItem) {
+  <div class="exit-modal-backdrop" (click)="amModalItem = null">
+    <div class="exit-modal-card" (click)="$event.stopPropagation()">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Appraisal Manager Final Call — {{ amModalItem.employee_name }}</h5>
+        <button type="button" class="btn-close" (click)="amModalItem = null"></button>
+      </div>
+
+      <div class="border rounded p-2 bg-light small mb-3">
+        <div><strong>RM Decision:</strong> {{ amModalItem.rm_decision_label }} ({{ amModalItem.rm_notice_period_days ?? 0 }}d)</div>
+        <div><strong>RM Comments:</strong> {{ amModalItem.rm_comments }}</div>
+        <div><strong>RM Recommended LWD:</strong> {{ amModalItem.rm_recommended_lwd || '--' }}</div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Final Decision *</label>
+        <div class="d-flex gap-2">
+          <label class="border rounded p-2 small flex-fill" style="cursor: pointer;">
+            <input type="radio" name="amDec" value="APPROVE" [(ngModel)]="amDecision" class="me-1" />
+            <strong class="text-success">Final Approve &amp; Trigger Clearances</strong>
+          </label>
+          <label class="border rounded p-2 small flex-fill text-danger" style="cursor: pointer;">
+            <input type="radio" name="amDec" value="REJECT" [(ngModel)]="amDecision" class="me-1" />
+            <strong>Final Reject</strong>
+          </label>
+        </div>
+      </div>
+
+      @if (amDecision === 'APPROVE') {
+        <div class="row g-2 mb-3 p-2 border rounded bg-light">
+          <div class="col-12">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="finalNoticeChk" [(ngModel)]="finalNoticeServed" (change)="onFinalNoticeToggle()" />
+              <label class="form-check-label small fw-semibold" for="finalNoticeChk">Serve Notice Period (uncheck for release without notice)</label>
+            </div>
+          </div>
+          @if (finalNoticeServed) {
+            <div class="col-6">
+              <label class="form-label x-small fw-semibold">Final Notice Period (Days)</label>
+              <input type="number" class="form-control form-control-sm" [(ngModel)]="finalNoticeDays" min="1" max="365" />
+            </div>
+          }
+          <div class="col-6">
+            <label class="form-label x-small fw-semibold">Final Last Working Day *</label>
+            <input type="date" class="form-control form-control-sm" [(ngModel)]="finalLwd" />
+          </div>
+          <div class="col-12">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="buyoutChk" [(ngModel)]="noticeBuyoutApplicable" />
+              <label class="form-check-label x-small" for="buyoutChk">Notice shortfall buyout / recovery applicable in F&amp;F</label>
+            </div>
+          </div>
+        </div>
+      }
+
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Final Appraisal Manager Comments *</label>
+        <textarea class="form-control form-control-sm" rows="3" [(ngModel)]="amComments" placeholder="Confirm last working day, KT terms, or rejection reason..."></textarea>
+      </div>
+
+      <div class="d-flex justify-content-end gap-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="amModalItem = null">Cancel</button>
+        <button type="button" class="btn btn-success btn-sm" [disabled]="savingAm" (click)="submitAmDecision()">
+          {{ savingAm ? 'Processing...' : 'Confirm Final Call' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

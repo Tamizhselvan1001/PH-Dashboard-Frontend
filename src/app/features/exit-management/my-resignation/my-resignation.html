@@ -1,0 +1,328 @@
+<div class="exit-page">
+  <div class="exit-hero-card mb-3">
+    <div>
+      <h4><i class="bi bi-door-open-fill me-2"></i>My Resignation &amp; Exit Status</h4>
+      <div class="small opacity-75">
+        Raise a resignation request, track Reporting Manager &amp; Appraisal Manager approvals, and view your last-day clearances.
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      @if (pendingApprovalsCount > 0) {
+        <a routerLink="/dashboard/exit/approvals" class="btn btn-warning btn-sm fw-semibold text-dark">
+          <i class="bi bi-bell-fill me-1"></i>Pending Approvals ({{ pendingApprovalsCount }})
+        </a>
+      }
+      <button type="button" class="btn btn-outline-light btn-sm" (click)="loadData()">
+        <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+      </button>
+    </div>
+  </div>
+
+  @if (loading) {
+    <div class="exit-panel text-center py-5 text-muted small">Loading exit status...</div>
+  } @else if (!hasEmployeeProfile) {
+    <div class="exit-panel text-center py-5 text-muted small">
+      No employee profile is linked to your account yet. Contact HR to set up your employee dossier.
+    </div>
+  } @else {
+    <!-- Active Resignation Tracker -->
+    @if (activeResignation) {
+      <div class="exit-panel mb-3">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+          <div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <h5 class="fw-bold mb-0">{{ activeResignation.exit_code }}</h5>
+              <span class="badge" [ngClass]="statusBadgeClass(activeResignation.status)">
+                {{ activeResignation.status_label }}
+              </span>
+            </div>
+            <div class="small text-muted mt-1">
+              Submitted on <strong>{{ activeResignation.resignation_date }}</strong> ·
+              Reason: <strong>{{ activeResignation.reason_category_label }}</strong>
+              @if (activeResignation.final_last_working_day) {
+                · Confirmed Last Working Day:
+                <strong class="text-primary">{{ activeResignation.final_last_working_day }}</strong>
+              } @else if (activeResignation.preferred_last_working_day) {
+                · Preferred LWD: <strong>{{ activeResignation.preferred_last_working_day }}</strong>
+              }
+            </div>
+          </div>
+          @if (activeResignation.permissions?.can_withdraw) {
+            <button type="button" class="btn btn-outline-danger btn-sm" (click)="showWithdrawModal = true">
+              <i class="bi bi-x-circle me-1"></i>Withdraw Request
+            </button>
+          }
+        </div>
+
+        <!-- 5-Step Progress Stepper -->
+        <div class="exit-stepper mb-3">
+          <div class="exit-step" [ngClass]="stepClass(1)">
+            <div class="fw-bold">1. Submitted</div>
+            <div class="x-small">{{ activeResignation.resignation_date }}</div>
+          </div>
+          <div class="exit-step" [ngClass]="stepClass(2)">
+            <div class="fw-bold">2. Reporting Manager</div>
+            <div class="x-small">{{ activeResignation.rm_decision_label || 'Pending' }}</div>
+          </div>
+          <div class="exit-step" [ngClass]="stepClass(3)">
+            <div class="fw-bold">3. Appraisal Manager Final Call</div>
+            <div class="x-small">{{ activeResignation.am_decision_label || 'Pending' }}</div>
+          </div>
+          <div class="exit-step" [ngClass]="stepClass(4)">
+            <div class="fw-bold">4. Notice &amp; Clearances</div>
+            <div class="x-small">
+              {{ activeResignation.cleared_tracks_count || 0 }} / {{ activeResignation.total_tracks_count || 5 }} Cleared
+            </div>
+          </div>
+          <div class="exit-step" [ngClass]="stepClass(5)">
+            <div class="fw-bold">5. Relieved</div>
+            <div class="x-small">{{ activeResignation.relieving_code || 'Final Sign-off' }}</div>
+          </div>
+        </div>
+
+        <!-- Approval Decisions & Comments Cards -->
+        <div class="row g-3 mb-3">
+          <div class="col-12 col-md-6">
+            <div class="border rounded p-3 h-100 bg-light">
+              <div class="x-small text-uppercase fw-bold text-muted mb-1">Stage 1 · Reporting Manager Review</div>
+              <div class="fw-semibold mb-1">{{ activeResignation.rm_decision_label }}</div>
+              @if (activeResignation.rm_reviewed_by_name) {
+                <div class="x-small text-muted">
+                  By {{ activeResignation.rm_reviewed_by_name }} · Notice: {{ activeResignation.rm_notice_period_days ?? 0 }}d
+                  @if (activeResignation.rm_recommended_lwd) { · Rec. LWD: {{ activeResignation.rm_recommended_lwd }} }
+                </div>
+              }
+              @if (activeResignation.rm_comments) {
+                <div class="small mt-2">{{ activeResignation.rm_comments }}</div>
+              } @else {
+                <div class="x-small text-muted fst-italic mt-1">Awaiting Reporting Manager comments &amp; notice decision.</div>
+              }
+            </div>
+          </div>
+          <div class="col-12 col-md-6">
+            <div class="border rounded p-3 h-100 bg-light">
+              <div class="x-small text-uppercase fw-bold text-muted mb-1">Stage 2 · Appraisal Manager Final Call</div>
+              <div class="fw-semibold mb-1">{{ activeResignation.am_decision_label }}</div>
+              @if (activeResignation.am_reviewed_by_name) {
+                <div class="x-small text-muted">
+                  By {{ activeResignation.am_reviewed_by_name }} ·
+                  {{ activeResignation.final_notice_served ? ('Notice: ' + activeResignation.final_notice_period_days + 'd') : 'Without Notice Period' }}
+                  @if (activeResignation.final_last_working_day) { · Final LWD: {{ activeResignation.final_last_working_day }} }
+                </div>
+              } @else if (activeResignation.appraisal_manager_name) {
+                <div class="x-small text-muted">Assigned Appraisal Manager: {{ activeResignation.appraisal_manager_name }}</div>
+              }
+              @if (activeResignation.am_comments) {
+                <div class="small mt-2">{{ activeResignation.am_comments }}</div>
+              } @else {
+                <div class="x-small text-muted fst-italic mt-1">Awaiting Appraisal Manager final call.</div>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Last-Day Clearances Summary (Visible once Approved in Notice) -->
+        @if ((activeResignation.clearance_items || []).length > 0) {
+          <div class="row g-3 mb-3">
+            <div class="col-12 col-lg-6">
+              <h6 class="fw-bold small mb-2">Last-Day Department Clearances</h6>
+              <div class="list-group list-group-flush border rounded">
+                @for (cl of activeResignation.clearance_items; track cl.id) {
+                  <div class="list-group-item py-2 px-3 small d-flex justify-content-between align-items-center">
+                    <div>
+                      <div class="fw-semibold">{{ cl.title }}</div>
+                      @if (cl.remarks) { <div class="x-small text-muted">{{ cl.remarks }}</div> }
+                    </div>
+                    <span
+                      class="badge"
+                      [class.bg-success]="cl.status === 'CLEARED' || cl.status === 'WAIVED'"
+                      [class.bg-warning]="cl.status === 'PENDING'"
+                      [class.text-dark]="cl.status === 'PENDING'"
+                      [class.bg-danger]="cl.status === 'HOLD'"
+                    >
+                      {{ cl.status_label }}
+                    </span>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <div class="col-12 col-lg-6">
+              <h6 class="fw-bold small mb-2">Asset Handover &amp; Payroll F&amp;F Summary</h6>
+              <div class="border rounded p-3 bg-light mb-2 small">
+                <div class="fw-semibold mb-1">Allocated Company Assets ({{ (activeResignation.asset_items || []).length }})</div>
+                @for (ai of activeResignation.asset_items; track ai.id) {
+                  <div class="d-flex justify-content-between align-items-center py-1 border-bottom x-small">
+                    <span><strong>{{ ai.asset_tag_snapshot }}</strong> · {{ ai.asset_name_snapshot }}</span>
+                    <span
+                      class="badge"
+                      [class.bg-success]="ai.status === 'RETURNED' || ai.status === 'WAIVED'"
+                      [class.bg-warning]="ai.status === 'PENDING'"
+                      [class.text-dark]="ai.status === 'PENDING'"
+                      [class.bg-danger]="ai.status === 'DAMAGED_RECOVERY' || ai.status === 'LOST_RECOVERY'"
+                    >
+                      {{ ai.status_label }}
+                    </span>
+                  </div>
+                } @empty {
+                  <div class="x-small text-muted">No company assets assigned.</div>
+                }
+              </div>
+
+              @if (activeResignation.fnf_settlement; as fnf) {
+                <div class="border rounded p-3 bg-light small">
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="fw-semibold">Full &amp; Final Settlement</span>
+                    <span class="badge bg-primary-subtle text-primary">{{ fnf.status_label }}</span>
+                  </div>
+                  <div class="d-flex justify-content-between x-small">
+                    <span>Total Payable: <strong>₹{{ fnf.total_payable }}</strong></span>
+                    <span>Total Deductions: <strong>₹{{ fnf.total_deductions }}</strong></span>
+                  </div>
+                  <div class="mt-1 fw-bold text-success">Net Settlement: ₹{{ fnf.net_settlement_amount }}</div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Activity Timeline -->
+        @if ((activeResignation.activity_logs || []).length > 0) {
+          <h6 class="fw-bold small mb-2">Timeline</h6>
+          <div class="list-group list-group-flush border rounded" style="max-height: 220px; overflow-y: auto;">
+            @for (log of activeResignation.activity_logs; track log.id) {
+              <div class="list-group-item py-2 px-3 x-small d-flex justify-content-between align-items-start gap-2">
+                <div>
+                  <strong>{{ log.actor_name_snapshot }}</strong> — {{ log.notes || log.action }}
+                </div>
+                <span class="text-muted text-nowrap">{{ log.created_at | date:'short' }}</span>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    } @else {
+      <!-- Raise Resignation Form -->
+      <div class="exit-panel mb-3">
+        <h5 class="fw-bold mb-2">Raise Resignation Request</h5>
+        <div class="row g-2 mb-3 small">
+          <div class="col-12 col-md-4">
+            <div class="border rounded p-2 bg-light">
+              <span class="text-muted x-small">Reporting Manager(s):</span>
+              <div class="fw-semibold">
+                @if ((employeeInfo?.reporting_managers || []).length > 0) {
+                  @for (rm of employeeInfo.reporting_managers; track rm.id; let last = $last) {
+                    {{ rm.name }}@if (!last) {, }
+                  }
+                } @else {
+                  <span class="text-muted">HR / Management Review</span>
+                }
+              </div>
+            </div>
+          </div>
+          <div class="col-12 col-md-4">
+            <div class="border rounded p-2 bg-light">
+              <span class="text-muted x-small">Appraisal Manager (Final Call):</span>
+              <div class="fw-semibold">{{ employeeInfo?.appraisal_manager?.name || 'HR / Management Fallback' }}</div>
+            </div>
+          </div>
+          <div class="col-12 col-md-4">
+            <div class="border rounded p-2 bg-light">
+              <span class="text-muted x-small">Allocated Assets to Hand Over:</span>
+              <div class="fw-semibold">{{ employeeInfo?.active_assets_count || 0 }} active item(s)</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-semibold">Reason Category *</label>
+            <select class="form-select form-select-sm" [(ngModel)]="reasonCategory">
+              @for (rc of reasonCategories; track rc.code) {
+                <option [value]="rc.code">{{ rc.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-semibold">Preferred Last Working Day (Optional)</label>
+            <input type="date" class="form-control form-control-sm" [(ngModel)]="preferredLwd" />
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Detailed Reason / Handover Note *</label>
+            <textarea
+              class="form-control form-control-sm"
+              rows="4"
+              [(ngModel)]="reasonDetails"
+              placeholder="Explain your resignation reason and initial handover readiness..."
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end mt-3">
+          <button
+            type="button"
+            class="btn btn-primary"
+            [disabled]="submitting || !reasonDetails.trim()"
+            (click)="submit()"
+          >
+            <i class="bi bi-send-fill me-1"></i>
+            {{ submitting ? 'Submitting...' : 'Submit Resignation Request' }}
+          </button>
+        </div>
+      </div>
+    }
+
+    <!-- Past Resignation Requests -->
+    @if (pastResignations.length > 0) {
+      <div class="exit-panel">
+        <h6 class="fw-bold mb-2">Previous Resignation History ({{ pastResignations.length }})</h6>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0 small">
+            <thead class="table-light">
+              <tr>
+                <th>Exit Code</th>
+                <th>Submitted</th>
+                <th>Reason</th>
+                <th>Final LWD</th>
+                <th>Status</th>
+                <th>Relieving Code</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of pastResignations; track p.id) {
+                <tr>
+                  <td class="fw-semibold">{{ p.exit_code }}</td>
+                  <td>{{ p.resignation_date }}</td>
+                  <td>{{ p.reason_category_label }}</td>
+                  <td>{{ p.final_last_working_day || p.rm_recommended_lwd || '--' }}</td>
+                  <td><span class="badge" [ngClass]="statusBadgeClass(p.status)">{{ p.status_label }}</span></td>
+                  <td>{{ p.relieving_code || '--' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+  }
+</div>
+
+<!-- Withdraw Modal -->
+@if (showWithdrawModal) {
+  <div class="exit-modal-backdrop" (click)="showWithdrawModal = false">
+    <div class="exit-modal-card" (click)="$event.stopPropagation()">
+      <h5 class="fw-bold mb-2">Withdraw Resignation Request</h5>
+      <p class="small text-muted">This will cancel your active resignation request ({{ activeResignation?.exit_code }}).</p>
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Withdrawal Reason (Optional)</label>
+        <textarea class="form-control form-control-sm" rows="2" [(ngModel)]="withdrawReason"></textarea>
+      </div>
+      <div class="d-flex justify-content-end gap-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="showWithdrawModal = false">Cancel</button>
+        <button type="button" class="btn btn-danger btn-sm" [disabled]="withdrawing" (click)="confirmWithdraw()">
+          {{ withdrawing ? 'Withdrawing...' : 'Confirm Withdraw' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

@@ -234,4 +234,12 @@ export class EndPoints {
   get teleCrmBase() {
     return this.serverUrl + 'tele-crm/';
   }
+
+  get exitBase() {
+    return this.serverUrl + 'exit/';
+  }
+
+  get appraisalBase() {
+    return this.serverUrl + 'appraisal/';
+  }
 }

@@ -1,0 +1,455 @@
+<div class="exit-page">
+  <div class="exit-hero-card mb-3">
+    <div>
+      <h4><i class="bi bi-list-check me-2"></i>Exit Clearances, Asset Handover &amp; F&amp;F</h4>
+      <div class="small opacity-75">
+        Manage last-day asset handovers, pending salaries, loans, department clearances, and final relieving.
+      </div>
+    </div>
+    <button type="button" class="btn btn-light btn-sm fw-semibold" (click)="loadCases()">
+      <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+    </button>
+  </div>
+
+  <!-- KPI Strip -->
+  <div class="row g-2 mb-3">
+    <div class="col-6 col-md">
+      <div class="exit-kpi-card">
+        <div class="kpi-label">Pending RM</div>
+        <div class="kpi-val text-warning">{{ summary.pending_rm || 0 }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md">
+      <div class="exit-kpi-card">
+        <div class="kpi-label">Pending Appraisal Mgr</div>
+        <div class="kpi-val text-primary">{{ summary.pending_am || 0 }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md">
+      <div class="exit-kpi-card">
+        <div class="kpi-label">In Notice / Clearance</div>
+        <div class="kpi-val text-info">{{ summary.approved_in_notice || 0 }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md">
+      <div class="exit-kpi-card">
+        <div class="kpi-label">LWD Due / Overdue</div>
+        <div class="kpi-val text-danger">{{ summary.lwd_due_or_overdue || 0 }}</div>
+      </div>
+    </div>
+    <div class="col-12 col-md">
+      <div class="exit-kpi-card">
+        <div class="kpi-label">Completed Exits</div>
+        <div class="kpi-val text-success">{{ summary.completed || 0 }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filter & List Panel -->
+  <div class="exit-panel">
+    <div class="row g-2 align-items-end mb-3">
+      <div class="col-12 col-md-4">
+        <label class="form-label x-small fw-bold mb-1">Search Employee / Exit Code</label>
+        <input type="text" class="form-control form-control-sm" [(ngModel)]="searchQuery" placeholder="e.g. EXT-2026 or EMP..." (keyup.enter)="loadCases()" />
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label x-small fw-bold mb-1">Stage / Status</label>
+        <select class="form-select form-select-sm" [(ngModel)]="filterStatus" (change)="loadCases()">
+          <option value="">All Exit Cases</option>
+          <option value="APPROVED_IN_NOTICE">Approved - In Notice / Clearance</option>
+          <option value="PENDING_RM">Pending Reporting Manager</option>
+          <option value="PENDING_AM">Pending Appraisal Manager</option>
+          <option value="COMPLETED">Exit Completed</option>
+          <option value="REJECTED">Rejected</option>
+          <option value="WITHDRAWN">Withdrawn</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <button type="button" class="btn btn-sm btn-primary w-100" (click)="loadCases()">Apply</button>
+      </div>
+    </div>
+
+    @if (loading) {
+      <div class="text-center py-5 text-muted small">Loading exit cases...</div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr>
+              <th>Exit Code</th>
+              <th>Employee</th>
+              <th>RM &amp; AM Status</th>
+              <th>Final LWD</th>
+              <th>Clearances</th>
+              <th>Assets</th>
+              <th>F&amp;F Settlement</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of cases; track c.id) {
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ c.exit_code }}</div>
+                  <span class="badge" [ngClass]="statusBadgeClass(c.status)">{{ c.status_label }}</span>
+                </td>
+                <td>
+                  <div class="fw-semibold">{{ c.employee_name }} ({{ c.emp_id }})</div>
+                  <div class="x-small text-muted">{{ c.department }} · {{ c.designation }}</div>
+                </td>
+                <td class="x-small">
+                  <div><strong>RM:</strong> {{ c.rm_decision_label }}</div>
+                  <div><strong>AM:</strong> {{ c.am_decision_label }}</div>
+                </td>
+                <td>
+                  @if (c.final_last_working_day) {
+                    <div class="fw-semibold">{{ c.final_last_working_day }}</div>
+                    <div class="x-small text-muted">{{ c.final_notice_served ? (c.final_notice_period_days + 'd Notice') : 'Without Notice' }}</div>
+                  } @else {
+                    <span class="text-muted">--</span>
+                  }
+                </td>
+                <td>
+                  @if (c.total_tracks_count > 0) {
+                    <span class="badge" [class.bg-success]="c.cleared_tracks_count === c.total_tracks_count" [class.bg-secondary]="c.cleared_tracks_count < c.total_tracks_count">
+                      {{ c.cleared_tracks_count }} / {{ c.total_tracks_count }}
+                    </span>
+                  } @else {
+                    <span class="text-muted x-small">Not started</span>
+                  }
+                </td>
+                <td>
+                  @if (c.pending_assets_count > 0) {
+                    <span class="badge bg-danger">{{ c.pending_assets_count }} pending</span>
+                  } @else {
+                    <span class="x-small text-success fw-semibold">Clear</span>
+                  }
+                </td>
+                <td class="x-small">
+                  @if (c.fnf_status) {
+                    <div class="fw-semibold">{{ c.fnf_status }}</div>
+                    <div class="text-success">₹{{ c.fnf_net_amount }}</div>
+                  } @else {
+                    <span class="text-muted">--</span>
+                  }
+                </td>
+                <td class="text-end">
+                  <button type="button" class="btn btn-sm btn-outline-primary" (click)="openWorkbench(c)">
+                    Open Workbench
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="8" class="text-center py-4 text-muted">No exit cases found matching your role &amp; filters.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
+
+<!-- Exit Clearance & F&F Workbench Drawer -->
+@if (selectedExit) {
+  <div class="exit-drawer-backdrop" (click)="selectedExit = null">
+    <div class="exit-drawer-panel" (click)="$event.stopPropagation()">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+          <h5 class="fw-bold mb-0">{{ selectedExit.exit_code }} — {{ selectedExit.employee_name }}</h5>
+          <div class="small text-muted">
+            {{ selectedExit.emp_id }} · {{ selectedExit.department }} ·
+            @if (selectedExit.final_last_working_day) {
+              Final LWD: <strong class="text-primary">{{ selectedExit.final_last_working_day }}</strong>
+            }
+          </div>
+        </div>
+        <button type="button" class="btn-close" (click)="selectedExit = null"></button>
+      </div>
+
+      @if (detailLoading) {
+        <div class="text-center py-5 text-muted small">Loading exit workbench...</div>
+      } @else {
+        <!-- Drawer Tabs -->
+        <div class="btn-group btn-group-sm w-100 mb-3">
+          <button type="button" class="btn" [class.btn-primary]="drawerTab === 'overview'" [class.btn-outline-secondary]="drawerTab !== 'overview'" (click)="drawerTab = 'overview'">
+            Overview &amp; Relieve
+          </button>
+          <button type="button" class="btn" [class.btn-primary]="drawerTab === 'assets'" [class.btn-outline-secondary]="drawerTab !== 'assets'" (click)="drawerTab = 'assets'">
+            Asset Handover ({{ (selectedExit.asset_items || []).length }})
+          </button>
+          <button type="button" class="btn" [class.btn-primary]="drawerTab === 'fnf'" [class.btn-outline-secondary]="drawerTab !== 'fnf'" (click)="drawerTab = 'fnf'">
+            Payroll &amp; F&amp;F
+          </button>
+          <button type="button" class="btn" [class.btn-primary]="drawerTab === 'clearances'" [class.btn-outline-secondary]="drawerTab !== 'clearances'" (click)="drawerTab = 'clearances'">
+            Clearances ({{ selectedExit.cleared_tracks_count || 0 }}/{{ selectedExit.total_tracks_count || 0 }})
+          </button>
+        </div>
+
+        <!-- DRAWER TAB 1: OVERVIEW & FINAL RELIEVING -->
+        @if (drawerTab === 'overview') {
+          <div class="border rounded p-3 bg-light small mb-3">
+            <div class="fw-bold mb-1">Resignation &amp; Approval Chain</div>
+            <div><strong>Reason:</strong> {{ selectedExit.reason_category_label }} — {{ selectedExit.reason_details }}</div>
+            <div class="mt-2"><strong>RM Decision:</strong> {{ selectedExit.rm_decision_label }} · <em>{{ selectedExit.rm_comments || 'Pending' }}</em></div>
+            <div><strong>Appraisal Manager Decision:</strong> {{ selectedExit.am_decision_label }} · <em>{{ selectedExit.am_comments || 'Pending' }}</em></div>
+          </div>
+
+          @if (selectedExit.status === 'COMPLETED') {
+            <div class="alert alert-success small">
+              <strong>Exit Completed ({{ selectedExit.relieving_code }})</strong><br />
+              Completed on {{ selectedExit.completed_at | date:'medium' }} by {{ selectedExit.completed_by_name }}.
+              Account deactivated: {{ selectedExit.user_deactivated ? 'Yes' : 'No' }} · Tokens revoked: {{ selectedExit.tokens_revoked ? 'Yes' : 'No' }}.
+            </div>
+          } @else if (selectedExit.status === 'APPROVED_IN_NOTICE') {
+            <div class="border rounded p-3 mb-3">
+              <h6 class="fw-bold small mb-2">Last-Day Relieving Readiness</h6>
+              @if (selectedExit.completion_readiness?.ready) {
+                <div class="alert alert-success py-2 small mb-3">
+                  All assets, 5 department clearances, and F&amp;F settlement are cleared! Ready to complete final exit.
+                </div>
+                @if (selectedExit.permissions?.can_complete) {
+                  <div class="mb-2">
+                    <label class="form-label x-small fw-semibold">Final Relieving Remarks</label>
+                    <textarea class="form-control form-control-sm" rows="2" [(ngModel)]="completionRemarks" placeholder="Relieving remarks / letter reference..."></textarea>
+                  </div>
+                  <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="closeLoansChk" [(ngModel)]="closeRecoveredLoans" />
+                    <label class="form-check-label small" for="closeLoansChk">Mark active salary advances/loans as Closed upon completion</label>
+                  </div>
+                  <button type="button" class="btn btn-success btn-sm" [disabled]="completing" (click)="finalizeExit()">
+                    <i class="bi bi-check-circle-fill me-1"></i>{{ completing ? 'Completing...' : 'Complete Exit & Deactivate Employee' }}
+                  </button>
+                }
+              } @else {
+                <div class="alert alert-warning small mb-0">
+                  <strong>Pending blockers before exit completion:</strong>
+                  <ul class="mb-0 mt-1 ps-3">
+                    @for (b of (selectedExit.completion_readiness?.blockers || []); track $index) {
+                      <li>{{ b }}</li>
+                    }
+                  </ul>
+                </div>
+              }
+            </div>
+          }
+
+          <h6 class="fw-bold small mb-2">Audit Trail</h6>
+          <div class="list-group list-group-flush border rounded" style="max-height: 240px; overflow-y: auto;">
+            @for (log of selectedExit.activity_logs; track log.id) {
+              <div class="list-group-item py-2 px-3 x-small d-flex justify-content-between gap-2">
+                <div><strong>{{ log.actor_name_snapshot }}</strong> — {{ log.notes || log.action }}</div>
+                <span class="text-muted text-nowrap">{{ log.created_at | date:'short' }}</span>
+              </div>
+            }
+          </div>
+        }
+
+        <!-- DRAWER TAB 2: ASSET HANDOVER -->
+        @if (drawerTab === 'assets') {
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="small text-muted">Damaged/lost recovery charges automatically sync into the F&amp;F Settlement worksheet.</div>
+            @if (selectedExit.permissions?.can_manage_assets) {
+              <button type="button" class="btn btn-sm btn-outline-primary" (click)="syncAssets()">Sync Assets</button>
+            }
+          </div>
+
+          @for (ai of selectedExit.asset_items; track ai.id) {
+            <div class="border rounded p-3 mb-2 small">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <div>
+                  <strong>{{ ai.asset_tag_snapshot }}</strong> · {{ ai.asset_name_snapshot }}
+                  <span class="text-muted x-small ms-1">({{ ai.category_snapshot || 'Asset' }} · SN: {{ ai.serial_number_snapshot || '--' }})</span>
+                </div>
+                <span class="badge bg-secondary">{{ ai.status_label }}</span>
+              </div>
+              @if (ai.return_code) {
+                <div class="x-small text-success mb-2">Recorded Asset Return: <strong>{{ ai.return_code }}</strong></div>
+              }
+              @if (selectedExit.permissions?.can_manage_assets && assetEditMap[ai.id]) {
+                <div class="row g-2 align-items-end">
+                  <div class="col-6 col-md-4">
+                    <label class="form-label x-small mb-1">Handover Outcome</label>
+                    <select class="form-select form-select-sm" [(ngModel)]="assetEditMap[ai.id].status">
+                      <option value="PENDING">Pending Return</option>
+                      <option value="RETURNED">Returned in Good Condition</option>
+                      <option value="DAMAGED_RECOVERY">Damaged - Recovery Charge</option>
+                      <option value="LOST_RECOVERY">Lost - Recovery Charge</option>
+                      <option value="WAIVED">Waived / Exempted</option>
+                    </select>
+                  </div>
+                  <div class="col-6 col-md-3">
+                    <label class="form-label x-small mb-1">Recovery (₹)</label>
+                    <input type="number" class="form-control form-control-sm" [(ngModel)]="assetEditMap[ai.id].recovery_amount" min="0" />
+                  </div>
+                  <div class="col-8 col-md-3">
+                    <label class="form-label x-small mb-1">Condition / Notes</label>
+                    <input type="text" class="form-control form-control-sm" [(ngModel)]="assetEditMap[ai.id].notes" placeholder="Inspection notes" />
+                  </div>
+                  <div class="col-4 col-md-2">
+                    <button type="button" class="btn btn-sm btn-primary w-100" (click)="saveAssetItem(ai)">Save</button>
+                  </div>
+                </div>
+              }
+            </div>
+          } @empty {
+            <div class="text-center py-4 text-muted small border rounded">No active company assets assigned to this employee.</div>
+          }
+        }
+
+        <!-- DRAWER TAB 3: PAYROLL & F&F SETTLEMENT -->
+        @if (drawerTab === 'fnf') {
+          @if (selectedExit.fnf_settlement; as fnf) {
+            <div class="row g-2 mb-3 x-small">
+              <div class="col-6 col-md-3">
+                <div class="border rounded p-2 bg-light">
+                  <div class="text-muted">Monthly Salary</div>
+                  <div class="fw-bold">₹{{ fnf.monthly_salary_snapshot }}</div>
+                </div>
+              </div>
+              <div class="col-6 col-md-3">
+                <div class="border rounded p-2 bg-light">
+                  <div class="text-muted">Unpaid Payslips ({{ fnf.pending_payslips_count }})</div>
+                  <div class="fw-bold">₹{{ fnf.unpaid_payslips_amount }}</div>
+                </div>
+              </div>
+              <div class="col-6 col-md-3">
+                <div class="border rounded p-2 bg-light">
+                  <div class="text-muted">Active Loans ({{ fnf.active_loans_count }})</div>
+                  <div class="fw-bold text-danger">₹{{ fnf.active_loans_balance_snapshot }}</div>
+                </div>
+              </div>
+              <div class="col-6 col-md-3">
+                <div class="border rounded p-2 bg-light">
+                  <div class="text-muted">Leave Bal (CL / SL)</div>
+                  <div class="fw-bold">{{ fnf.available_cl_snapshot }} / {{ fnf.available_sl_snapshot }}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="border rounded p-2 bg-light x-small mb-3">
+              <strong>Bank:</strong> {{ fnf.bank_name_snapshot || '--' }} · Acct: {{ fnf.account_number_snapshot || '--' }} · IFSC: {{ fnf.ifsc_snapshot || '--' }}
+            </div>
+
+            <div class="row g-2 small mb-3">
+              <div class="col-6 col-md-3">
+                <label class="form-label x-small fw-semibold">Pending Salary Days</label>
+                <input type="number" class="form-control form-control-sm" [(ngModel)]="fnfForm.pending_salary_days" [disabled]="!selectedExit.permissions?.can_manage_fnf" />
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label x-small fw-semibold">Pending Salary (₹)</label>
+                <input type="number" class="form-control form-control-sm" [(ngModel)]="fnfForm.pending_salary_amount" [disabled]="!selectedExit.permissions?.can_manage_fnf" />
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label x-small fw-semibold">Unpaid Payslips (₹)</label>
+                <input type="number" class="form-control form-control-sm" [(ngModel)]="fnfForm.unpaid_payslips_payable" [disabled]="!selectedExit.permissions?.can_manage_fnf" />
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label x-small fw-semibold">Leave Encashment (₹)</label>
+                <input type="number" class="form-control form-control-sm" [(ngModel)]="fnfForm.leave_encashment_amount" [disabled]="!selectedExit.permissions?.can_manage_fnf" />
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label x-small fw-semibold">Bonus / Reimbursements (₹)</label>
+                <input type="number" class="form-control form-control-sm" [(ngModel)]="fnfForm.bonus_or_reimbursements" [disabled]="!selectedExit.permissions?.can_manage_fnf" />
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label x-small fw-semibold text-danger">Loan Recovery (₹)</label>
+                <input type="number" class="form-control form-control-sm" [(ngModel)]="fnfForm.loan_recovery_amount" [disabled]="!selectedExit.permissions?.can_manage_fnf" />
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label x-small fw-semibold text-danger">Asset Recovery (₹)</label>
+                <input type="number" class="form-control form-control-sm" [(ngModel)]="fnfForm.asset_recovery_amount" [disabled]="!selectedExit.permissions?.can_manage_fnf" />
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label x-small fw-semibold text-danger">Notice Shortfall (₹)</label>
+                <input type="number" class="form-control form-control-sm" [(ngModel)]="fnfForm.notice_shortfall_recovery" [disabled]="!selectedExit.permissions?.can_manage_fnf" />
+              </div>
+              <div class="col-6 col-md-4">
+                <label class="form-label x-small fw-semibold text-danger">Other Deductions (₹)</label>
+                <input type="number" class="form-control form-control-sm" [(ngModel)]="fnfForm.other_deductions" [disabled]="!selectedExit.permissions?.can_manage_fnf" />
+              </div>
+              <div class="col-6 col-md-8">
+                <label class="form-label x-small fw-semibold">Other Deduction Notes</label>
+                <input type="text" class="form-control form-control-sm" [(ngModel)]="fnfForm.other_deductions_notes" [disabled]="!selectedExit.permissions?.can_manage_fnf" />
+              </div>
+            </div>
+
+            <div class="border rounded p-3 bg-light mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+              <div class="small">
+                Payable: <strong>₹{{ liveFnfPayable | number:'1.2-2' }}</strong> ·
+                Deductions: <strong class="text-danger">₹{{ liveFnfDeductions | number:'1.2-2' }}</strong> ·
+                Status: <span class="badge bg-primary">{{ fnf.status_label }}</span>
+              </div>
+              <div class="fs-5 fw-bold text-success">Net F&amp;F: ₹{{ liveFnfNet | number:'1.2-2' }}</div>
+            </div>
+
+            @if (selectedExit.permissions?.can_manage_fnf) {
+              <div class="row g-2 mb-3 small">
+                <div class="col-4">
+                  <label class="form-label x-small">Payment Mode</label>
+                  <select class="form-select form-select-sm" [(ngModel)]="fnfForm.payment_mode">
+                    <option value="BANK_TRANSFER">Bank Transfer</option>
+                    <option value="CHEQUE">Cheque</option>
+                    <option value="CASH">Cash</option>
+                    <option value="OTHER">Other</option>
+                  </select>
+                </div>
+                <div class="col-4">
+                  <label class="form-label x-small">Payment Date</label>
+                  <input type="date" class="form-control form-control-sm" [(ngModel)]="fnfForm.payment_date" />
+                </div>
+                <div class="col-4">
+                  <label class="form-label x-small">UTR / Ref</label>
+                  <input type="text" class="form-control form-control-sm" [(ngModel)]="fnfForm.payment_reference" />
+                </div>
+              </div>
+
+              <div class="d-flex gap-2 flex-wrap justify-content-end">
+                <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="savingFnf" (click)="saveFnf('CALCULATED')">Save &amp; Calculate</button>
+                <button type="button" class="btn btn-sm btn-primary" [disabled]="savingFnf" (click)="saveFnf('APPROVED')">Approve F&amp;F</button>
+                <button type="button" class="btn btn-sm btn-success" [disabled]="savingFnf" (click)="saveFnf('PAID')">Mark Paid &amp; Clear Payroll</button>
+              </div>
+            }
+          } @else {
+            <div class="text-center py-4 text-muted small">F&amp;F worksheet initializes after Appraisal Manager final approval.</div>
+          }
+        }
+
+        <!-- DRAWER TAB 4: 5 DEPARTMENT CLEARANCES -->
+        @if (drawerTab === 'clearances') {
+          @for (cl of selectedExit.clearance_items; track cl.id) {
+            <div class="border rounded p-3 mb-2 small">
+              <div class="d-flex justify-content-between align-items-start mb-1">
+                <div>
+                  <div class="fw-bold">{{ cl.title }}</div>
+                  <div class="x-small text-muted">{{ cl.description }}</div>
+                </div>
+                <span
+                  class="badge"
+                  [class.bg-success]="cl.status === 'CLEARED' || cl.status === 'WAIVED'"
+                  [class.bg-warning]="cl.status === 'PENDING'"
+                  [class.text-dark]="cl.status === 'PENDING'"
+                  [class.bg-danger]="cl.status === 'HOLD'"
+                >
+                  {{ cl.status_label }}
+                </span>
+              </div>
+              @if (cl.cleared_by_name) {
+                <div class="x-small text-muted mb-2">Updated by {{ cl.cleared_by_name }} on {{ cl.cleared_at | date:'short' }}</div>
+              }
+              @if (cl.can_edit) {
+                <div class="d-flex gap-2 flex-wrap align-items-center mt-2">
+                  <input type="text" class="form-control form-control-sm flex-grow-1" [(ngModel)]="clearanceRemarksMap[cl.id]" placeholder="Clearance remarks..." />
+                  <button type="button" class="btn btn-sm btn-success" (click)="updateTrack(cl, 'CLEARED')">Clear</button>
+                  <button type="button" class="btn btn-sm btn-warning" (click)="updateTrack(cl, 'HOLD')">Hold</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" (click)="updateTrack(cl, 'WAIVED')">Waive</button>
+                </div>
+              }
+            </div>
+          } @empty {
+            <div class="text-center py-4 text-muted small">Clearances initialize once Appraisal Manager approves the resignation.</div>
+          }
+        }
+      }
+    </div>
+  </div>
+}

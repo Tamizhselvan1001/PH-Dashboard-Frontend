@@ -1,0 +1,348 @@
+<div class="apr-page">
+  <div class="apr-hero-card mb-3">
+    <div>
+      <h4>Appraisal Cycles &amp; Role Goal Templates</h4>
+      <div class="small opacity-75">
+        Configure annual cycles, enroll active employees, export CSV/XLSX reports, and maintain 10-goal role templates
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      <a routerLink="/dashboard/appraisal/reviews" class="btn btn-sm btn-light fw-semibold">
+        <i class="bi bi-people me-1"></i>Team Reviews
+      </a>
+      <button type="button" class="btn btn-sm btn-warning fw-semibold" (click)="openNewCycleModal()">
+        <i class="bi bi-plus-lg me-1"></i>New Cycle
+      </button>
+      <button type="button" class="btn btn-sm btn-outline-light fw-semibold" (click)="openNewTemplateModal()">
+        <i class="bi bi-journal-plus me-1"></i>New Template
+      </button>
+    </div>
+  </div>
+
+  <div class="apr-panel mb-3">
+    <div class="btn-group btn-group-sm mb-3">
+      <button
+        type="button"
+        class="btn"
+        [ngClass]="activeSection === 'CYCLES' ? 'btn-primary' : 'btn-outline-secondary'"
+        (click)="activeSection = 'CYCLES'"
+      >
+        Appraisal Cycles ({{ cycles.length }})
+      </button>
+      <button
+        type="button"
+        class="btn"
+        [ngClass]="activeSection === 'TEMPLATES' ? 'btn-primary' : 'btn-outline-secondary'"
+        (click)="activeSection = 'TEMPLATES'"
+      >
+        Role Goal Templates ({{ templates.length }})
+      </button>
+    </div>
+
+    @if (loading) {
+      <div class="text-center py-4 text-muted">
+        <span class="spinner-border spinner-border-sm me-2"></span>Loading appraisal setup...
+      </div>
+    } @else if (activeSection === 'CYCLES') {
+      @if (cycles.length === 0) {
+        <div class="text-center py-5 text-muted">No appraisal cycles found. Click "New Cycle" to begin.</div>
+      } @else {
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+              <tr>
+                <th>Cycle Code &amp; Name</th>
+                <th>Period</th>
+                <th>Goal Deadline</th>
+                <th>Review Window</th>
+                <th>Enrolled / Done</th>
+                <th>Status</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of cycles; track c.id) {
+                <tr>
+                  <td>
+                    <div class="fw-bold">{{ c.cycle_code }}</div>
+                    <div class="x-small text-muted">{{ c.name }} • Min {{ c.min_goals_required }} goals</div>
+                  </td>
+                  <td class="x-small">{{ c.start_date }} to {{ c.end_date }}</td>
+                  <td class="x-small">{{ c.goal_deadline }}</td>
+                  <td class="x-small">{{ c.review_start_date }} to {{ c.review_end_date }}</td>
+                  <td>
+                    <span class="fw-semibold">{{ c.enrolled_count }}</span>
+                    <span class="text-muted"> / {{ c.completed_count }} completed</span>
+                  </td>
+                  <td>
+                    <span
+                      class="badge rounded-pill"
+                      [ngClass]="
+                        c.status === 'GOAL_SETTING' || c.status === 'REVIEW_OPEN'
+                          ? 'bg-success-subtle text-success border border-success-subtle'
+                          : c.status === 'CLOSED'
+                            ? 'bg-secondary-subtle text-dark border'
+                            : 'bg-warning-subtle text-warning-emphasis border border-warning-subtle'
+                      "
+                    >
+                      {{ c.status_label }}
+                    </span>
+                  </td>
+                  <td class="text-end">
+                    <div class="d-inline-flex gap-1 flex-wrap justify-content-end">
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-primary"
+                        [disabled]="saving"
+                        (click)="enrollAllEmployees(c)"
+                      >
+                        <i class="bi bi-person-plus me-1"></i>Enroll All
+                      </button>
+                      <button type="button" class="btn btn-sm btn-outline-success" (click)="downloadReport(c, 'csv')">
+                        CSV
+                      </button>
+                      <button type="button" class="btn btn-sm btn-outline-success" (click)="downloadReport(c, 'xlsx')">
+                        XLSX
+                      </button>
+                      @if (c.status !== 'REVIEW_OPEN') {
+                        <button type="button" class="btn btn-sm btn-outline-dark" (click)="updateCycleStatus(c, 'REVIEW_OPEN')">
+                          Open Reviews
+                        </button>
+                      }
+                      @if (c.status !== 'CLOSED') {
+                        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="updateCycleStatus(c, 'CLOSED')">
+                          Close
+                        </button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    } @else {
+      <div class="row g-3">
+        <div class="col-md-4">
+          <div class="list-group small">
+            @for (tpl of templates; track tpl.id) {
+              <button
+                type="button"
+                class="list-group-item list-group-item-action d-flex justify-content-between align-items-start"
+                [class.active]="selectedTemplate?.id === tpl.id"
+                (click)="selectedTemplate = tpl"
+              >
+                <div>
+                  <div class="fw-semibold">{{ tpl.name }}</div>
+                  <div class="x-small" [class.opacity-75]="selectedTemplate?.id === tpl.id">
+                    {{ tpl.code }} • Role: {{ tpl.role_key || 'ANY' }}
+                  </div>
+                </div>
+                <span class="badge bg-light text-dark border">{{ tpl.items?.length || 0 }} goals</span>
+              </button>
+            }
+          </div>
+        </div>
+        <div class="col-md-8">
+          @if (selectedTemplate) {
+            <div class="border rounded p-3">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <div>
+                  <h6 class="fw-bold mb-0">{{ selectedTemplate.name }} ({{ selectedTemplate.code }})</h6>
+                  <div class="x-small text-muted">{{ selectedTemplate.description }}</div>
+                </div>
+                <span class="badge bg-success-subtle text-success border border-success-subtle">
+                  Total Weightage: {{ selectedTemplate.total_weightage }}%
+                </span>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle mb-0 small">
+                  <thead class="table-light">
+                    <tr>
+                      <th>#</th>
+                      <th>Category</th>
+                      <th>Goal Title</th>
+                      <th>Target</th>
+                      <th>Unit</th>
+                      <th>Weight %</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (item of selectedTemplate.items || []; track item.id; let i = $index) {
+                      <tr>
+                        <td>{{ i + 1 }}</td>
+                        <td><span class="badge bg-light text-dark border">{{ item.category }}</span></td>
+                        <td>
+                          <div class="fw-semibold">{{ item.title }}</div>
+                          @if (item.description) {
+                            <div class="x-small text-muted">{{ item.description }}</div>
+                          }
+                        </td>
+                        <td>{{ item.target_value }}</td>
+                        <td>{{ item.unit }}</td>
+                        <td class="fw-semibold">{{ item.weightage }}%</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</div>
+
+<!-- New Cycle Modal -->
+@if (showNewCycleModal) {
+  <div class="apr-modal-backdrop" (click)="showNewCycleModal = false">
+    <div class="apr-modal-card" (click)="$event.stopPropagation()">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Create Appraisal Cycle</h5>
+        <button type="button" class="btn-close" (click)="showNewCycleModal = false"></button>
+      </div>
+      <div class="row g-2 small">
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Cycle Code</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="cycleForm.cycle_code" />
+        </div>
+        <div class="col-md-8">
+          <label class="form-label fw-semibold">Cycle Name</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="cycleForm.name" />
+        </div>
+        <div class="col-12">
+          <label class="form-label fw-semibold">Description</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="cycleForm.description" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Cycle Start Date</label>
+          <input type="date" class="form-control form-control-sm" [(ngModel)]="cycleForm.start_date" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Cycle End Date</label>
+          <input type="date" class="form-control form-control-sm" [(ngModel)]="cycleForm.end_date" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Goal Setting Deadline</label>
+          <input type="date" class="form-control form-control-sm" [(ngModel)]="cycleForm.goal_deadline" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Review Start Date</label>
+          <input type="date" class="form-control form-control-sm" [(ngModel)]="cycleForm.review_start_date" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Review End Date</label>
+          <input type="date" class="form-control form-control-sm" [(ngModel)]="cycleForm.review_end_date" />
+        </div>
+        <div class="col-md-2">
+          <label class="form-label fw-semibold">Min Goals</label>
+          <input type="number" min="10" class="form-control form-control-sm" [(ngModel)]="cycleForm.min_goals_required" />
+        </div>
+        <div class="col-md-2">
+          <label class="form-label fw-semibold">Status</label>
+          <select class="form-select form-select-sm" [(ngModel)]="cycleForm.status">
+            <option value="GOAL_SETTING">Goal Setting</option>
+            <option value="REVIEW_OPEN">Reviews Open</option>
+            <option value="DRAFT">Draft</option>
+          </select>
+        </div>
+      </div>
+      <div class="d-flex justify-content-end gap-2 mt-3">
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="showNewCycleModal = false">Cancel</button>
+        <button type="button" class="btn btn-sm btn-primary" [disabled]="saving" (click)="createCycle()">
+          Create Cycle
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- New Goal Template Modal -->
+@if (showNewTemplateModal) {
+  <div class="apr-modal-backdrop" (click)="showNewTemplateModal = false">
+    <div class="apr-modal-card" style="max-width: 900px;" (click)="$event.stopPropagation()">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Create Role Goal Template (Min 10 Goals • 100%)</h5>
+        <button type="button" class="btn-close" (click)="showNewTemplateModal = false"></button>
+      </div>
+      <div class="row g-2 small mb-3">
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Template Name</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="templateForm.name" placeholder="e.g. Senior Telecaller KPI" />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Code</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="templateForm.code" placeholder="e.g. TPL_SR_TC" />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Target Role</label>
+          <select class="form-select form-select-sm" [(ngModel)]="templateForm.role_key">
+            @for (rk of roleKeyOptions; track rk) {
+              <option [value]="rk">{{ rk }}</option>
+            }
+          </select>
+        </div>
+        <div class="col-md-2 d-flex align-items-end">
+          <span
+            class="badge w-100 py-2"
+            [ngClass]="templateWeightageSum === 100 ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
+          >
+            Total: {{ templateWeightageSum }}%
+          </span>
+        </div>
+      </div>
+
+      <div class="table-responsive mb-2" style="max-height: 360px; overflow-y: auto;">
+        <table class="table table-sm table-bordered align-middle small">
+          <thead class="table-light">
+            <tr>
+              <th>#</th>
+              <th>Category</th>
+              <th>Goal Title</th>
+              <th>Target</th>
+              <th>Unit</th>
+              <th style="width: 90px;">Wt %</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of templateForm.items; track $index; let i = $index) {
+              <tr>
+                <td>{{ i + 1 }}</td>
+                <td>
+                  <select class="form-select form-select-sm" [(ngModel)]="item.category">
+                    @for (cat of categoryOptions; track cat) {
+                      <option [value]="cat">{{ cat }}</option>
+                    }
+                  </select>
+                </td>
+                <td><input type="text" class="form-control form-control-sm" [(ngModel)]="item.title" /></td>
+                <td><input type="text" class="form-control form-control-sm" [(ngModel)]="item.target_value" /></td>
+                <td><input type="text" class="form-control form-control-sm" [(ngModel)]="item.unit" /></td>
+                <td><input type="number" step="0.5" class="form-control form-control-sm" [(ngModel)]="item.weightage" /></td>
+                <td>
+                  <button type="button" class="btn btn-sm btn-outline-danger" (click)="removeTemplateItem(i)">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="d-flex justify-content-between align-items-center">
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="addTemplateItem()">
+          <i class="bi bi-plus-lg me-1"></i>Add Row
+        </button>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="showNewTemplateModal = false">Cancel</button>
+          <button type="button" class="btn btn-sm btn-primary" [disabled]="saving" (click)="saveNewTemplate()">
+            Save Template
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

@@ -249,6 +249,7 @@
               <th scope="col" class="th-roles">DESIGNATION & ROLES</th>
               <th scope="col" class="th-office">OFFICE BASE</th>
               <th scope="col" class="th-managers">REPORTING MANAGERS</th>
+              <th scope="col" class="th-managers">APPRAISAL MANAGER</th>
               <th scope="col" class="th-wfh text-center">WFH ACCESS</th>
               <th scope="col" class="th-state text-center">STATUS</th>
               <th scope="col" class="th-action text-end">ACTIONS</th>
@@ -320,6 +321,17 @@
                     </div>
                   } @else {
                     <span class="text-muted small">Independent / Direct</span>
+                  }
+                </td>
+
+                <!-- Appraisal Manager -->
+                <td class="td-managers">
+                  @if (e.appraisal_manager_detail || e.appraisal_manager_name) {
+                    <span class="capsule-pill pill-manager">
+                      <i class="bi bi-award me-1"></i>{{ e.appraisal_manager_detail?.name || e.appraisal_manager_name }}
+                    </span>
+                  } @else {
+                    <span class="text-muted small">Unassigned</span>
                   }
                 </td>
 
@@ -695,6 +707,22 @@
               </div>
             </div>
 
+            <!-- Appraisal Manager -->
+            <div class="col-12">
+              <label class="form-label-studio">Assigned Appraisal Manager</label>
+              <select class="form-select studio-input" [(ngModel)]="form.appraisal_manager">
+                <option value="">-- Unassigned --</option>
+                @for (am of appraisalManagerOptions; track am.id) {
+                  <option [value]="'' + am.id">{{ am.emp_id }} &bull; {{ am.name }}</option>
+                }
+              </select>
+              @if (appraisalManagerOptions.length === 0) {
+                <div class="x-small text-muted mt-1">
+                  Assign the 'Appraisal Manager' security role to an employee first so they appear here.
+                </div>
+              }
+            </div>
+
             <!-- Document Uploads -->
             <div class="col-12">
               <label class="form-label-studio">Personnel Documents Vault</label>
@@ -867,6 +895,18 @@
                     }
                   } @else {
                     <span>Independent / Direct</span>
+                  }
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="view-field-label">Appraisal Manager</div>
+                <div class="view-field-value d-flex flex-wrap gap-1 mt-1">
+                  @if (viewingEmployee.appraisal_manager_detail || viewingEmployee.appraisal_manager_name) {
+                    <span class="capsule-pill pill-manager">
+                      <i class="bi bi-award me-1"></i>{{ viewingEmployee.appraisal_manager_detail?.name || viewingEmployee.appraisal_manager_name }}
+                    </span>
+                  } @else {
+                    <span class="text-muted">Unassigned</span>
                   }
                 </div>
               </div>

@@ -1,0 +1,689 @@
+<div class="apr-page">
+  <div class="apr-hero-card mb-3">
+    <div>
+      <h4>Team Reviews &amp; Final Approvals</h4>
+      <div class="small opacity-75">
+        Approve employee-drafted goals, complete Stage 1 Reporting Manager 5-star reviews, and issue Appraisal Manager final calls
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      <a routerLink="/dashboard/appraisal/my" class="btn btn-sm btn-light fw-semibold">
+        <i class="bi bi-person-badge me-1"></i>My Appraisal
+      </a>
+      <button type="button" class="btn btn-sm btn-outline-light fw-semibold" (click)="loadRecords()">
+        <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+      </button>
+    </div>
+  </div>
+
+  <!-- Summary KPI Cards -->
+  <div class="row g-2 mb-3">
+    <div class="col-6 col-md-2">
+      <div class="apr-kpi-card">
+        <div class="kpi-label">Enrolled</div>
+        <div class="kpi-val">{{ summary.total || 0 }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-2">
+      <div class="apr-kpi-card">
+        <div class="kpi-label">Goal Approvals</div>
+        <div class="kpi-val text-primary">{{ summary.goal_approval_pending || 0 }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-2">
+      <div class="apr-kpi-card">
+        <div class="kpi-label">Self-Review</div>
+        <div class="kpi-val text-warning-emphasis">{{ summary.self_review_pending || 0 }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-2">
+      <div class="apr-kpi-card">
+        <div class="kpi-label">Pending RM ★</div>
+        <div class="kpi-val text-info">{{ summary.pending_rm_review || 0 }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-2">
+      <div class="apr-kpi-card">
+        <div class="kpi-label">Pending AM Call</div>
+        <div class="kpi-val text-danger">{{ summary.pending_am_review || 0 }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-2">
+      <div class="apr-kpi-card">
+        <div class="kpi-label">Completed (Avg ★)</div>
+        <div class="kpi-val text-success">
+          {{ summary.completed || 0 }}
+          @if (summary.avg_am_rating) {
+            <span class="fs-6 text-warning-emphasis ms-1">({{ summary.avg_am_rating }}★)</span>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters + Tabs -->
+  <div class="apr-panel mb-3">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+      <div class="btn-group btn-group-sm" role="group">
+        <button
+          type="button"
+          class="btn"
+          [ngClass]="activeTab === 'GOAL_APPROVALS' ? 'btn-primary' : 'btn-outline-secondary'"
+          (click)="setTab('GOAL_APPROVALS')"
+        >
+          Goal Approvals ({{ summary.goal_approval_pending || 0 }})
+        </button>
+        <button
+          type="button"
+          class="btn"
+          [ngClass]="activeTab === 'RM_REVIEWS' ? 'btn-primary' : 'btn-outline-secondary'"
+          (click)="setTab('RM_REVIEWS')"
+        >
+          Stage 1: RM Review ({{ summary.pending_rm_review || 0 }})
+        </button>
+        <button
+          type="button"
+          class="btn"
+          [ngClass]="activeTab === 'AM_FINAL_CALL' ? 'btn-primary' : 'btn-outline-secondary'"
+          (click)="setTab('AM_FINAL_CALL')"
+        >
+          Stage 2: Appraisal Manager Call ({{ summary.pending_am_review || 0 }})
+        </button>
+        <button
+          type="button"
+          class="btn"
+          [ngClass]="activeTab === 'ALL_TEAM' ? 'btn-primary' : 'btn-outline-secondary'"
+          (click)="setTab('ALL_TEAM')"
+        >
+          All Team ({{ summary.total || 0 }})
+        </button>
+      </div>
+
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <select class="form-select form-select-sm" style="width: 190px;" [(ngModel)]="filterCycleId" (change)="loadRecords()">
+          <option value="all">All Cycles</option>
+          @for (c of cycles; track c.id) {
+            <option [value]="c.id">{{ c.cycle_code }} - {{ c.name }}</option>
+          }
+        </select>
+
+        @if (activeTab === 'ALL_TEAM') {
+          <select class="form-select form-select-sm" style="width: 195px;" [(ngModel)]="filterStatus" (change)="loadRecords()">
+            @for (st of statusOptions; track st.value) {
+              <option [value]="st.value">{{ st.label }}</option>
+            }
+          </select>
+        }
+
+        <div class="input-group input-group-sm" style="width: 230px;">
+          <input
+            type="text"
+            class="form-control"
+            placeholder="Search employee, ID, dept..."
+            [(ngModel)]="searchQuery"
+            (keyup.enter)="loadRecords()"
+          />
+          <button type="button" class="btn btn-outline-secondary" (click)="loadRecords()">
+            <i class="bi bi-search"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    @if (loading) {
+      <div class="text-center py-4 text-muted">
+        <span class="spinner-border spinner-border-sm me-2"></span>Loading appraisals...
+      </div>
+    } @else if (filteredTabRecords.length === 0) {
+      <div class="text-center py-5 text-muted">
+        <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+        No appraisal records found in this queue.
+      </div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr>
+              <th>Employee</th>
+              <th>Cycle</th>
+              <th>Goals / Weight</th>
+              <th>RM / AM</th>
+              <th>RM Score &amp; Rec</th>
+              <th>Final AM Score</th>
+              <th>Status</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of filteredTabRecords; track r.id) {
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ r.employee_name }}</div>
+                  <div class="x-small text-muted">{{ r.emp_id }} • {{ r.department }} • {{ r.designation }}</div>
+                </td>
+                <td>
+                  <div class="fw-semibold">{{ r.cycle_code }}</div>
+                  <div class="x-small text-muted">{{ r.appraisal_code }}</div>
+                </td>
+                <td>
+                  <span class="fw-semibold">{{ r.goals_count }}</span> goals
+                  <span class="badge bg-light text-dark border ms-1">{{ r.total_weightage }}%</span>
+                </td>
+                <td>
+                  <div class="x-small">
+                    RM:
+                    @for (m of r.reporting_managers; track m.id) {
+                      <span class="me-1">{{ m.name }}</span>
+                    } @empty {
+                      <span class="text-muted">—</span>
+                    }
+                  </div>
+                  <div class="x-small text-muted">AM: {{ r.appraisal_manager_name || '—' }}</div>
+                </td>
+                <td>
+                  @if (r.rm_overall_rating) {
+                    <span class="fw-bold text-warning-emphasis">{{ r.rm_overall_rating }} ★</span>
+                    <div class="x-small text-muted">{{ r.rm_recommendation_label || '—' }}</div>
+                  } @else {
+                    <span class="text-muted">Pending</span>
+                  }
+                </td>
+                <td>
+                  @if (r.am_overall_rating) {
+                    <span class="fw-bold text-success">{{ r.am_overall_rating }} ★</span>
+                    <div class="x-small text-muted">{{ r.final_decision_label || r.performance_band }}</div>
+                  } @else {
+                    <span class="text-muted">—</span>
+                  }
+                </td>
+                <td>
+                  <span class="badge rounded-pill" [ngClass]="statusBadgeClass(r.status)">
+                    {{ r.status_label }}
+                  </span>
+                </td>
+                <td class="text-end">
+                  <button type="button" class="btn btn-sm btn-outline-primary" (click)="openWorkbench(r)">
+                    @if (r.can_approve_goals) {
+                      Review Goals
+                    } @else if (r.can_rm_review) {
+                      Rate (RM)
+                    } @else if (r.can_am_finalize) {
+                      Final Call (AM)
+                    } @else {
+                      View
+                    }
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
+
+<!-- Workbench Slide-over Drawer -->
+@if (selectedDetail) {
+  <div class="apr-drawer-backdrop" (click)="closeWorkbench()">
+    <div class="apr-drawer-panel" (click)="$event.stopPropagation()">
+      <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
+        <div>
+          <h5 class="mb-1 fw-bold">{{ selectedDetail.employee_name }} ({{ selectedDetail.emp_id }})</h5>
+          <div class="small text-muted">
+            {{ selectedDetail.appraisal_code }} • {{ selectedDetail.cycle_code }} • {{ selectedDetail.department }} • {{ selectedDetail.designation }}
+          </div>
+          @if (selectedDetail.current_monthly_salary) {
+            <div class="x-small text-muted mt-1">
+              Current Monthly Fixed Salary: <strong>₹{{ selectedDetail.current_monthly_salary }}</strong>
+            </div>
+          }
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          @if (selectedDetail.status_label) {
+            <span class="badge rounded-pill" [ngClass]="statusBadgeClass(selectedDetail.status)">
+              {{ selectedDetail.status_label }}
+            </span>
+          }
+          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="closeWorkbench()">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+      </div>
+
+      @if (drawerLoading) {
+        <div class="text-center py-5 text-muted">
+          <span class="spinner-border spinner-border-sm me-2"></span>Loading workbench...
+        </div>
+      } @else {
+        <!-- Case A: Goal Approval Pending -->
+        @if (selectedDetail.status === 'GOAL_APPROVAL_PENDING') {
+          <div class="alert alert-info py-2 small">
+            <strong>Goal Approval Queue:</strong> Verify employee's {{ selectedDetail.goals?.length || 0 }} goals
+            (Total weightage: {{ selectedDetail.total_weightage }}%). Approve &amp; lock to unlock employee's self-review, or send back with remarks.
+          </div>
+
+          <div class="table-responsive mb-3">
+            <table class="table table-sm table-bordered align-middle small">
+              <thead class="table-light">
+                <tr>
+                  <th>#</th>
+                  <th>Category</th>
+                  <th>Goal Title &amp; Measurement</th>
+                  <th>Target</th>
+                  <th>Unit</th>
+                  <th>Weight %</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (g of selectedDetail.goals || []; track g.id; let i = $index) {
+                  <tr>
+                    <td>{{ i + 1 }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ g.category }}</span></td>
+                    <td>
+                      <div class="fw-semibold">{{ g.title }}</div>
+                      @if (g.description) {
+                        <div class="x-small text-muted">{{ g.description }}</div>
+                      }
+                    </td>
+                    <td>{{ g.target_value }}</td>
+                    <td>{{ g.unit }}</td>
+                    <td class="fw-semibold">{{ g.weightage }}%</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          @if (selectedDetail.permissions?.can_approve_goals) {
+            <div class="border rounded p-3 bg-light">
+              <label class="form-label small fw-semibold">Manager Approval Remarks</label>
+              <textarea
+                rows="2"
+                class="form-control form-control-sm mb-3"
+                placeholder="Optional for approval; required if sending back for edits..."
+                [(ngModel)]="goalRemarks"
+              ></textarea>
+              <div class="d-flex justify-content-end gap-2">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-warning"
+                  [disabled]="submitting"
+                  (click)="handleGoalApproval('SEND_BACK')"
+                >
+                  <i class="bi bi-arrow-return-left me-1"></i>Send Back for Edits
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-success"
+                  [disabled]="submitting"
+                  (click)="handleGoalApproval('APPROVE')"
+                >
+                  <i class="bi bi-lock-fill me-1"></i>Approve &amp; Lock Goals
+                </button>
+              </div>
+            </div>
+          }
+        }
+
+        <!-- Case B: Stage 1 Reporting Manager Review -->
+        @else if (selectedDetail.status === 'PENDING_RM_REVIEW' && selectedDetail.permissions?.can_rm_review) {
+          <div class="apr-star-box mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+              <div class="x-small fw-bold text-uppercase text-warning-emphasis">Live RM Weighted Score (Out of 5★)</div>
+              <div class="fs-4 fw-bold text-dark">
+                {{ liveRmWeightedScore | number:'1.2-2' }} ★
+                <span class="fs-6 fw-normal text-muted">({{ bandForScore(liveRmWeightedScore) }})</span>
+              </div>
+            </div>
+            <div class="x-small text-muted">
+              Employee Self-Review Submitted: {{ selectedDetail.self_submitted_at | date:'mediumDate' }}
+            </div>
+          </div>
+
+          @if (selectedDetail.self_summary_comments) {
+            <div class="alert alert-light border py-2 small mb-3">
+              <strong>Employee Self-Summary:</strong> {{ selectedDetail.self_summary_comments }}
+            </div>
+          }
+
+          <div class="table-responsive mb-3">
+            <table class="table table-sm table-bordered align-middle small">
+              <thead class="table-light">
+                <tr>
+                  <th style="width: 24%;">Goal &amp; Target (Wt%)</th>
+                  <th style="width: 22%;">Employee Self-Review</th>
+                  <th style="width: 18%;">RM Validated Achieved</th>
+                  <th style="width: 14%;">RM Rating (1-5★)</th>
+                  <th style="width: 22%;">RM Comments</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (g of selectedDetail.goals || []; track g.id) {
+                  <tr>
+                    <td>
+                      <div class="fw-semibold">{{ g.title }}</div>
+                      <div class="x-small text-muted">Target: {{ g.target_value }} {{ g.unit }} • {{ g.weightage }}%</div>
+                    </td>
+                    <td>
+                      <div class="fw-semibold text-primary">{{ g.self_achieved_value || '—' }}</div>
+                      @if (g.self_comments) {
+                        <div class="x-small text-muted">{{ g.self_comments }}</div>
+                      }
+                    </td>
+                    <td>
+                      <input
+                        type="text"
+                        class="form-control form-control-sm"
+                        [(ngModel)]="rmGoalInputs[g.id].rm_achieved_value"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="number"
+                        min="1"
+                        max="5"
+                        step="0.1"
+                        class="form-control form-control-sm fw-bold"
+                        [(ngModel)]="rmGoalInputs[g.id].rm_rating"
+                      />
+                      <div class="d-flex gap-1 mt-1">
+                        @for (s of [1,2,3,4,5]; track s) {
+                          <button
+                            type="button"
+                            class="btn btn-xs px-1 py-0 border x-small"
+                            [ngClass]="rmGoalInputs[g.id].rm_rating >= s ? 'btn-warning' : 'btn-light'"
+                            (click)="rmGoalInputs[g.id].rm_rating = s"
+                          >★</button>
+                        }
+                      </div>
+                    </td>
+                    <td>
+                      <input
+                        type="text"
+                        class="form-control form-control-sm"
+                        placeholder="Manager note"
+                        [(ngModel)]="rmGoalInputs[g.id].rm_comments"
+                      />
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <div class="border rounded p-3 bg-light">
+            <h6 class="fw-bold mb-2">Reporting Manager Recommendation to Appraisal Manager</h6>
+            <div class="row g-2">
+              <div class="col-md-4">
+                <label class="form-label x-small fw-semibold mb-1">Recommendation</label>
+                <select class="form-select form-select-sm" [(ngModel)]="rmForm.rm_recommendation_type">
+                  @for (opt of recommendationOptions; track opt.value) {
+                    <option [value]="opt.value">{{ opt.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label x-small fw-semibold mb-1">Recommended Hike (%)</label>
+                <input type="number" step="0.5" class="form-control form-control-sm" [(ngModel)]="rmForm.rm_recommended_hike_percent" placeholder="e.g. 12" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label x-small fw-semibold mb-1">Recommended Bonus (₹)</label>
+                <input type="number" class="form-control form-control-sm" [(ngModel)]="rmForm.rm_recommended_bonus" placeholder="e.g. 25000" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label x-small fw-semibold mb-1">Recommended Designation (if promotion)</label>
+                <input type="text" class="form-control form-control-sm" [(ngModel)]="rmForm.rm_recommended_designation" placeholder="e.g. Senior Executive" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label x-small fw-semibold mb-1">RM Overall Comments</label>
+                <input type="text" class="form-control form-control-sm" [(ngModel)]="rmForm.rm_summary_comments" placeholder="Summary for Appraisal Manager" />
+              </div>
+            </div>
+            <div class="d-flex justify-content-end mt-3">
+              <button type="button" class="btn btn-sm btn-primary" [disabled]="submitting" (click)="submitRmReview()">
+                @if (submitting) {
+                  <span class="spinner-border spinner-border-sm me-1"></span>
+                }
+                Submit RM Rating &amp; Forward to Appraisal Manager
+              </button>
+            </div>
+          </div>
+        }
+
+        <!-- Case C: Stage 2 Appraisal Manager Final Call -->
+        @else if (selectedDetail.status === 'PENDING_AM_REVIEW' && selectedDetail.permissions?.can_am_finalize) {
+          <div class="alert alert-primary py-2 small mb-3">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+              <div>
+                <strong>RM Recommendation:</strong>
+                {{ selectedDetail.rm_overall_rating }} ★ •
+                <span class="fw-semibold">{{ selectedDetail.rm_recommendation_label || '—' }}</span>
+                @if (selectedDetail.rm_recommended_hike_percent) {
+                  • Hike: {{ selectedDetail.rm_recommended_hike_percent }}%
+                }
+                @if (selectedDetail.rm_recommended_bonus) {
+                  • Bonus: ₹{{ selectedDetail.rm_recommended_bonus }}
+                }
+                @if (selectedDetail.rm_recommended_designation) {
+                  • Role: {{ selectedDetail.rm_recommended_designation }}
+                }
+              </div>
+              <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2" (click)="copyRmRatingsToAm()">
+                Copy RM Ratings
+              </button>
+            </div>
+            @if (selectedDetail.rm_summary_comments) {
+              <div class="x-small mt-1">RM Remarks: {{ selectedDetail.rm_summary_comments }}</div>
+            }
+          </div>
+
+          <div class="apr-star-box mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+              <div class="x-small fw-bold text-uppercase text-warning-emphasis">Live Final AM Weighted Score (Out of 5★)</div>
+              <div class="fs-4 fw-bold text-dark">
+                {{ liveAmWeightedScore | number:'1.2-2' }} ★
+                <span class="fs-6 fw-normal text-muted">({{ bandForScore(liveAmWeightedScore) }})</span>
+              </div>
+            </div>
+            <div class="x-small text-muted">RM Overall: <strong>{{ selectedDetail.rm_overall_rating }} ★</strong></div>
+          </div>
+
+          <div class="table-responsive mb-3">
+            <table class="table table-sm table-bordered align-middle small">
+              <thead class="table-light">
+                <tr>
+                  <th>Goal (Wt%)</th>
+                  <th>Self / RM Achieved</th>
+                  <th>RM Rating</th>
+                  <th style="width: 16%;">AM Final Rating (1-5★)</th>
+                  <th>AM Comment</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (g of selectedDetail.goals || []; track g.id) {
+                  <tr>
+                    <td>
+                      <div class="fw-semibold">{{ g.title }}</div>
+                      <div class="x-small text-muted">Target: {{ g.target_value }} {{ g.unit }} • {{ g.weightage }}%</div>
+                    </td>
+                    <td>
+                      <div class="x-small">Self: {{ g.self_achieved_value || '—' }}</div>
+                      <div class="x-small text-muted">RM: {{ g.rm_achieved_value || '—' }}</div>
+                    </td>
+                    <td class="fw-semibold text-warning-emphasis">{{ g.rm_rating }} ★</td>
+                    <td>
+                      <input
+                        type="number"
+                        min="1"
+                        max="5"
+                        step="0.1"
+                        class="form-control form-control-sm fw-bold"
+                        [(ngModel)]="amGoalInputs[g.id].am_rating"
+                      />
+                    </td>
+                    <td>
+                      <input type="text" class="form-control form-control-sm" [(ngModel)]="amGoalInputs[g.id].am_comments" />
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <div class="border rounded p-3 bg-light">
+            <h6 class="fw-bold mb-2">Appraisal Manager Final Decision</h6>
+            <div class="row g-2">
+              <div class="col-md-4">
+                <label class="form-label x-small fw-semibold mb-1">Final Decision</label>
+                <select class="form-select form-select-sm" [(ngModel)]="amForm.final_decision_type">
+                  @for (opt of recommendationOptions; track opt.value) {
+                    <option [value]="opt.value">{{ opt.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label x-small fw-semibold mb-1">Final Hike (%)</label>
+                <div class="input-group input-group-sm">
+                  <input type="number" step="0.5" class="form-control" [(ngModel)]="amForm.final_hike_percent" />
+                  <button type="button" class="btn btn-outline-secondary" title="Auto-calc salary" (click)="calculateNewSalaryFromHike()">
+                    Calc ₹
+                  </button>
+                </div>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label x-small fw-semibold mb-1">New Monthly Fixed Salary (₹)</label>
+                <input type="number" class="form-control form-control-sm" [(ngModel)]="amForm.final_new_monthly_salary" placeholder="Optional" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label x-small fw-semibold mb-1">Final Bonus (₹)</label>
+                <input type="number" class="form-control form-control-sm" [(ngModel)]="amForm.final_bonus_amount" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label x-small fw-semibold mb-1">New Designation</label>
+                <input type="text" class="form-control form-control-sm" [(ngModel)]="amForm.final_new_designation" placeholder="Optional promotion title" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label x-small fw-semibold mb-1">Effective From</label>
+                <input type="date" class="form-control form-control-sm" [(ngModel)]="amForm.effective_from" />
+              </div>
+              <div class="col-12">
+                <label class="form-label x-small fw-semibold mb-1">Final Appraisal Remarks</label>
+                <textarea rows="2" class="form-control form-control-sm" [(ngModel)]="amForm.am_summary_comments"></textarea>
+              </div>
+              <div class="col-12 mt-2">
+                <div class="form-check p-2 border rounded bg-white">
+                  <input
+                    class="form-check-input ms-0 me-2"
+                    type="checkbox"
+                    id="applyToPayrollCheck"
+                    [(ngModel)]="amForm.apply_to_payroll"
+                  />
+                  <label class="form-check-label small fw-semibold" for="applyToPayrollCheck">
+                    Apply finalized salary / designation change to Payroll &amp; Employee Profile (Optional)
+                  </label>
+                  <div class="x-small text-muted ms-4">
+                    Leave unchecked to record this appraisal decision only without modifying live Payroll structures.
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="d-flex justify-content-end mt-3">
+              <button type="button" class="btn btn-sm btn-success" [disabled]="submitting" (click)="submitAmFinalize()">
+                @if (submitting) {
+                  <span class="spinner-border spinner-border-sm me-1"></span>
+                }
+                <i class="bi bi-check-circle-fill me-1"></i>Finalize Appraisal
+              </button>
+            </div>
+          </div>
+        }
+
+        <!-- Case D: Read-Only Summary / Completed / Other Stage -->
+        @else {
+          <div class="row g-2 mb-3">
+            <div class="col-md-6">
+              <div class="border rounded p-2 bg-light small">
+                <div class="x-small text-muted text-uppercase fw-bold">Reporting Manager</div>
+                <div class="fw-bold">{{ selectedDetail.rm_overall_rating || '—' }} ★</div>
+                <div class="x-small">{{ selectedDetail.rm_recommendation_label || 'Pending' }}</div>
+                @if (selectedDetail.rm_summary_comments) {
+                  <div class="x-small text-muted mt-1">{{ selectedDetail.rm_summary_comments }}</div>
+                }
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="border rounded p-2 bg-light small">
+                <div class="x-small text-muted text-uppercase fw-bold">Appraisal Manager Final</div>
+                <div class="fw-bold text-success">
+                  {{ selectedDetail.am_overall_rating || '—' }} ★
+                  @if (selectedDetail.performance_band) {
+                    <span class="badge bg-warning-subtle text-warning-emphasis ms-1">{{ selectedDetail.performance_band }}</span>
+                  }
+                </div>
+                <div class="x-small">
+                  {{ selectedDetail.final_decision_label || 'Pending' }}
+                  @if (selectedDetail.final_hike_percent) {
+                    • Hike {{ selectedDetail.final_hike_percent }}%
+                  }
+                </div>
+                @if (selectedDetail.payroll_synced || selectedDetail.designation_synced) {
+                  <div class="x-small text-success mt-1">
+                    Synced:
+                    @if (selectedDetail.payroll_synced) { Payroll }
+                    @if (selectedDetail.designation_synced) { Designation }
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+
+          <div class="table-responsive mb-3">
+            <table class="table table-sm table-bordered align-middle small">
+              <thead class="table-light">
+                <tr>
+                  <th>#</th>
+                  <th>Goal (Wt%)</th>
+                  <th>Target</th>
+                  <th>Self</th>
+                  <th>RM (★)</th>
+                  <th>AM (★)</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (g of selectedDetail.goals || []; track g.id; let i = $index) {
+                  <tr>
+                    <td>{{ i + 1 }}</td>
+                    <td>
+                      <div class="fw-semibold">{{ g.title }}</div>
+                      <div class="x-small text-muted">{{ g.category }} • {{ g.weightage }}%</div>
+                    </td>
+                    <td>{{ g.target_value }} {{ g.unit }}</td>
+                    <td>{{ g.self_achieved_value || '—' }}</td>
+                    <td>{{ g.rm_achieved_value || '—' }} ({{ g.rm_rating || '—' }}★)</td>
+                    <td class="fw-semibold">{{ g.am_rating || '—' }}★</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        <!-- Activity Timeline -->
+        @if ((selectedDetail.activity_logs || []).length > 0) {
+          <div class="mt-3 pt-3 border-top">
+            <h6 class="fw-bold small mb-2">Audit Timeline</h6>
+            <div class="d-flex flex-column gap-2">
+              @for (log of selectedDetail.activity_logs; track log.id) {
+                <div class="x-small border-start border-2 ps-2">
+                  <div class="fw-semibold">{{ log.action }} • {{ log.actor_name_snapshot || 'System' }}</div>
+                  <div class="text-muted">{{ log.notes }} • {{ log.created_at | date:'short' }}</div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      }
+    </div>
+  </div>
+}

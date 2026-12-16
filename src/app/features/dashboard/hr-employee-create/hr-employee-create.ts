@@ -100,6 +100,7 @@ export class HrEmployeeCreateComponent implements OnInit {
       password: '',
       join_date: new Date().toISOString().slice(0, 10),
       office: '',
+      appraisal_manager: '',
       total_leaves: 0,
       wfh_eligible: false,
       is_active: true,
@@ -125,6 +126,29 @@ export class HrEmployeeCreateComponent implements OnInit {
         this.cdr.detectChanges();
       },
     });
+    this.hrService.getEmployees({ is_active: 'true' }).subscribe({
+      next: (res) => {
+        this.allEmployeesForManagers = res?.data || [];
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  get appraisalManagerOptions(): any[] {
+    const eligible = (this.allEmployeesForManagers || []).filter((e) => {
+      if (e.id === this.editingEmployeeId) return false;
+      return (e.roles || []).some(
+        (r: any) =>
+          r?.code === 'APPRAISAL_MANAGER' ||
+          String(r?.name || '').trim().toLowerCase() === 'appraisal manager'
+      );
+    });
+    const currentId = this.form?.appraisal_manager ? Number(this.form.appraisal_manager) : null;
+    if (currentId && !eligible.some((e) => e.id === currentId)) {
+      const existing = (this.allEmployeesForManagers || []).find((e) => e.id === currentId);
+      if (existing) return [existing, ...eligible];
+    }
+    return eligible;
   }
 
   loadEmployees(): void {
@@ -208,6 +232,7 @@ export class HrEmployeeCreateComponent implements OnInit {
       password: '',
       join_date: emp.join_date || new Date().toISOString().slice(0, 10),
       office: emp.office || '',
+      appraisal_manager: emp.appraisal_manager ? String(emp.appraisal_manager) : '',
       total_leaves: emp.total_leaves ?? 0,
       wfh_eligible: Boolean(emp.wfh_eligible),
       is_active: Boolean(emp.is_active),
@@ -370,6 +395,10 @@ export class HrEmployeeCreateComponent implements OnInit {
 
     this.selectedRoleIds.forEach((id) => fd.append('role', String(id)));
     this.selectedManagerIds.forEach((id) => fd.append('manager', String(id)));
+    fd.append(
+      'appraisal_manager',
+      this.form.appraisal_manager ? String(this.form.appraisal_manager) : ''
+    );
     this.selectedFiles.forEach((f) => fd.append('documents', f));
     if (this.selectedProfilePhoto) {
       fd.append('profile_picture', this.selectedProfilePhoto);
