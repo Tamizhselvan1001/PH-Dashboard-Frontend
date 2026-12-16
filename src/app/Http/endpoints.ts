@@ -246,4 +246,8 @@ export class EndPoints {
   get lettersBase() {
     return this.serverUrl + 'letters/';
   }
+
+  get policiesBase() {
+    return this.serverUrl + 'policies/';
+  }
 }

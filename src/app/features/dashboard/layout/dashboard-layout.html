@@ -245,6 +245,25 @@
         </div>
       }
 
+      <!-- Policies, SOPs & Circulars Section -->
+      <div class="nav-group">
+        <div class="nav-section-title">
+          <i class="bi bi-journal-bookmark-fill"></i>
+          <span>Policies, SOPs &amp; Circulars</span>
+        </div>
+
+        <div class="nav-submenu">
+          <a routerLink="/dashboard/policies/library" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
+            <i class="bi bi-book"></i><span>Policies &amp; SOPs</span>
+          </a>
+          @if (hasRole(['Admin', 'Management', 'HR'])) {
+            <a routerLink="/dashboard/policies/manage" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
+              <i class="bi bi-shield-check"></i><span>Manage &amp; Compliance</span>
+            </a>
+          }
+        </div>
+      </div>
+
       <!-- Asset Management Section -->
       @if (hasRole(['Admin', 'Management', 'HR', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Employee', 'Asset Manager', 'Appraisal Manager'])) {
         <div class="nav-group">

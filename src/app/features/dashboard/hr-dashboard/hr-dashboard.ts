@@ -1,11 +1,13 @@
 import { ChangeDetectorRef, Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { Router, RouterModule } from '@angular/router';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { HrDashboardService } from '../../../services/dashboard.service';
 import { HrAttendanceService } from '../../../services/attendance.service';
 import { HrBreakService, BreakSummaryResponse } from '../../../services/break.service';
+import { PoliciesService } from '../../../services/policies.service';
 import { AuthService } from '../../../services/auth.service';
 import { ToastService } from '../../../services/toast.service';
 import { AnnouncementsWidgetComponent } from '../hr-announcements/announcements-widget/announcements-widget';
@@ -13,7 +15,7 @@ import { AnnouncementsWidgetComponent } from '../hr-announcements/announcements-
 @Component({
   selector: 'app-hr-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, AnnouncementsWidgetComponent],
+  imports: [CommonModule, FormsModule, RouterModule, AnnouncementsWidgetComponent],
   templateUrl: './hr-dashboard.html',
   styleUrls: ['./hr-dashboard.scss'],
 })
@@ -35,6 +37,8 @@ export class HrDashboardComponent implements OnInit, OnDestroy {
 
   dashboard: any = null;
   breakSummary: BreakSummaryResponse | null = null;
+  pendingPoliciesCount = 0;
+  overduePoliciesCount = 0;
   avatarBroken = false;
 
   private refreshTimer: any = null;
@@ -43,6 +47,7 @@ export class HrDashboardComponent implements OnInit, OnDestroy {
     private dashboardService: HrDashboardService,
     private attendanceService: HrAttendanceService,
     private breakService: HrBreakService,
+    private policiesService: PoliciesService,
     private authService: AuthService,
     private toast: ToastService,
     private router: Router,
@@ -71,10 +76,15 @@ export class HrDashboardComponent implements OnInit, OnDestroy {
     forkJoin({
       dashboard: this.dashboardService.refreshDashboard(),
       breaks: this.breakService.getTodayBreaks(),
+      policySummary: this.policiesService
+        .getPendingSummary()
+        .pipe(catchError(() => of({ total_applicable: 0, pending_count: 0, overdue_count: 0 }))),
     }).subscribe({
-      next: ({ dashboard, breaks }) => {
+      next: ({ dashboard, breaks, policySummary }) => {
         this.dashboard = dashboard;
         this.breakSummary = breaks;
+        this.pendingPoliciesCount = policySummary?.pending_count || 0;
+        this.overduePoliciesCount = policySummary?.overdue_count || 0;
         this.avatarBroken = false;
         if (dashboard && 'profile_picture_url' in dashboard) {
           this.authService.setProfilePictureUrl(dashboard.profile_picture_url || null);

@@ -1,0 +1,497 @@
+<div class="pol-page">
+  <div class="pol-hero-card mb-3">
+    <div>
+      <h4>Manage Policies, SOPs &amp; Compliance</h4>
+      <div class="small opacity-75">
+        Publish company policies, SOPs, and circulars, bump versions with re-acknowledgement, and audit employee completion
+      </div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <button type="button" class="btn btn-sm btn-warning fw-semibold" (click)="openNewDocModal()">
+        <i class="bi bi-plus-lg me-1"></i>Add Policy / SOP / Circular
+      </button>
+      <button type="button" class="btn btn-sm btn-light fw-semibold" (click)="exportReport('csv')">
+        <i class="bi bi-download me-1"></i>Export CSV
+      </button>
+      <button type="button" class="btn btn-sm btn-outline-light fw-semibold" (click)="exportReport('xlsx')">
+        Export XLSX
+      </button>
+    </div>
+  </div>
+
+  <!-- Summary KPIs -->
+  <div class="row g-2 mb-3">
+    <div class="col-6 col-md-3">
+      <div class="pol-kpi-card">
+        <div class="kpi-label">Total Documents</div>
+        <div class="kpi-val">{{ summary.total || 0 }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="pol-kpi-card">
+        <div class="kpi-label">Published Active</div>
+        <div class="kpi-val text-success">{{ summary.published || 0 }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="pol-kpi-card">
+        <div class="kpi-label">Drafts</div>
+        <div class="kpi-val text-warning-emphasis">{{ summary.draft || 0 }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="pol-kpi-card">
+        <div class="kpi-label">Archived</div>
+        <div class="kpi-val text-secondary">{{ summary.archived || 0 }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pol-panel">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+      <div class="btn-group btn-group-sm">
+        <button
+          type="button"
+          class="btn"
+          [ngClass]="activeTab === 'LIBRARY' ? 'btn-primary' : 'btn-outline-secondary'"
+          (click)="activeTab = 'LIBRARY'"
+        >
+          Documents Library ({{ documents.length }})
+        </button>
+        <button
+          type="button"
+          class="btn"
+          [ngClass]="activeTab === 'COMPLIANCE' ? 'btn-primary' : 'btn-outline-secondary'"
+          (click)="activeTab = 'COMPLIANCE'"
+        >
+          Compliance Matrix
+        </button>
+      </div>
+
+      <div class="d-flex gap-2 flex-wrap">
+        <select class="form-select form-select-sm" style="width: 175px;" [(ngModel)]="filterCategory" (change)="loadDocuments()">
+          <option value="all">All Categories</option>
+          @for (cat of categories; track cat.value) {
+            <option [value]="cat.value">{{ cat.label }}</option>
+          }
+        </select>
+        <select class="form-select form-select-sm" style="width: 135px;" [(ngModel)]="filterStatus" (change)="loadDocuments()">
+          <option value="all">All Status</option>
+          <option value="PUBLISHED">Published</option>
+          <option value="DRAFT">Draft</option>
+          <option value="ARCHIVED">Archived</option>
+        </select>
+        <div class="input-group input-group-sm" style="width: 210px;">
+          <input
+            type="text"
+            class="form-control"
+            placeholder="Search code or title..."
+            [(ngModel)]="searchQuery"
+            (keyup.enter)="loadDocuments()"
+          />
+          <button type="button" class="btn btn-outline-secondary" (click)="loadDocuments()">
+            <i class="bi bi-search"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    @if (loading) {
+      <div class="text-center py-4 text-muted">
+        <span class="spinner-border spinner-border-sm me-2"></span>Loading documents...
+      </div>
+    } @else if (documents.length === 0) {
+      <div class="text-center py-5 text-muted">No documents found.</div>
+    } @else if (activeTab === 'LIBRARY') {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr>
+              <th>Document</th>
+              <th>Category &amp; Audience</th>
+              <th>Ver / Effective</th>
+              <th>Status</th>
+              <th>Compliance</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (d of documents; track d.id) {
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ d.title }}</div>
+                  <div class="x-small text-muted">{{ d.doc_code }}</div>
+                </td>
+                <td>
+                  <span class="badge rounded-pill" [ngClass]="categoryBadgeClass(d.category)">
+                    {{ d.category_label }}
+                  </span>
+                  <div class="x-small text-muted mt-1">
+                    @if (d.target_all_employees) {
+                      All Employees
+                    } @else {
+                      Targeted ({{ d.target_count }} staff)
+                    }
+                  </div>
+                </td>
+                <td class="x-small">
+                  <div class="fw-semibold">v{{ d.version_label }}</div>
+                  <div>Eff: {{ d.effective_date }}</div>
+                </td>
+                <td>
+                  <span
+                    class="badge rounded-pill"
+                    [ngClass]="
+                      d.status === 'PUBLISHED'
+                        ? 'bg-success-subtle text-success border border-success-subtle'
+                        : d.status === 'DRAFT'
+                          ? 'bg-warning-subtle text-warning-emphasis border border-warning-subtle'
+                          : 'bg-secondary-subtle text-dark border'
+                    "
+                  >
+                    {{ d.status_label }}
+                  </span>
+                </td>
+                <td style="min-width: 150px;">
+                  <div class="d-flex justify-content-between x-small mb-1">
+                    <span>{{ d.acknowledged_count }}/{{ d.target_count }}</span>
+                    <span class="fw-bold">{{ d.compliance_percent }}%</span>
+                  </div>
+                  <div class="progress" style="height: 6px;">
+                    <div class="progress-bar bg-success" [style.width.%]="d.compliance_percent"></div>
+                  </div>
+                </td>
+                <td class="text-end">
+                  <div class="d-inline-flex gap-1 flex-wrap justify-content-end">
+                    <button type="button" class="btn btn-sm btn-outline-primary" (click)="openComplianceDrawer(d)">
+                      Tracker
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" (click)="openEditDocModal(d)">
+                      Edit
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-info" (click)="openNewVersionModal(d)">
+                      New Ver
+                    </button>
+                    @if (d.has_generated_pdf) {
+                      <button type="button" class="btn btn-sm btn-outline-dark" (click)="download(d, 'pdf')">PDF</button>
+                    }
+                    <button type="button" class="btn btn-sm btn-outline-danger" (click)="deleteDoc(d)">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr>
+              <th>Code &amp; Document</th>
+              <th>Ver</th>
+              <th>Target Staff</th>
+              <th>Acknowledged</th>
+              <th>Read Only (Not Acked)</th>
+              <th>Pending Unread</th>
+              <th>Compliance %</th>
+              <th class="text-end">Drill-Down</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (d of documents; track d.id) {
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ d.title }}</div>
+                  <div class="x-small text-muted">{{ d.doc_code }} • {{ d.category_label }}</div>
+                </td>
+                <td class="fw-semibold">v{{ d.version_label }}</td>
+                <td>{{ d.target_count }}</td>
+                <td class="text-success fw-bold">{{ d.acknowledged_count }}</td>
+                <td class="text-info fw-semibold">{{ d.viewed_count }}</td>
+                <td class="text-warning-emphasis fw-semibold">{{ d.pending_count - d.viewed_count }}</td>
+                <td>
+                  <span class="badge bg-light text-dark border fw-bold">{{ d.compliance_percent }}%</span>
+                </td>
+                <td class="text-end">
+                  <button type="button" class="btn btn-sm btn-outline-primary" (click)="openComplianceDrawer(d)">
+                    Inspect Staff
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
+
+<!-- Compliance Drill-Down Drawer -->
+@if (complianceData) {
+  <div class="pol-drawer-backdrop" (click)="complianceData = null">
+    <div class="pol-drawer-panel" (click)="$event.stopPropagation()">
+      <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
+        <div>
+          <h5 class="fw-bold mb-1">Compliance Tracker: {{ complianceData.document?.title }}</h5>
+          <div class="x-small text-muted">
+            {{ complianceData.document?.doc_code }} • v{{ complianceData.document?.version_label }} •
+            {{ complianceData.document?.acknowledged_count }}/{{ complianceData.document?.target_count }} acknowledged
+            ({{ complianceData.document?.compliance_percent }}%)
+          </div>
+        </div>
+        <div class="d-flex gap-2">
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-success"
+            (click)="exportReport('csv', complianceData.document?.id)"
+          >
+            CSV
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-success"
+            (click)="exportReport('xlsx', complianceData.document?.id)"
+          >
+            XLSX
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="complianceData = null">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+      </div>
+
+      @if (complianceLoading) {
+        <div class="text-center py-4 text-muted">
+          <span class="spinner-border spinner-border-sm me-2"></span>Loading employee status...
+        </div>
+      } @else {
+        <div class="table-responsive">
+          <table class="table table-sm table-bordered align-middle small">
+            <thead class="table-light">
+              <tr>
+                <th>Employee</th>
+                <th>Department</th>
+                <th>Status</th>
+                <th>First Read</th>
+                <th>Acknowledged</th>
+                <th>Remarks</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of complianceData.employees || []; track row.employee_id) {
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ row.name }}</div>
+                    <div class="x-small text-muted">{{ row.emp_id }} • {{ row.designation }}</div>
+                  </td>
+                  <td>{{ row.department || '—' }}</td>
+                  <td>
+                    <span
+                      class="badge"
+                      [ngClass]="
+                        row.status === 'ACKNOWLEDGED'
+                          ? 'bg-success-subtle text-success'
+                          : row.status === 'VIEWED'
+                            ? 'bg-info-subtle text-info'
+                            : 'bg-warning-subtle text-warning-emphasis'
+                      "
+                    >
+                      {{ row.status }}
+                    </span>
+                  </td>
+                  <td class="x-small">{{ row.first_viewed_at ? (row.first_viewed_at | date:'short') : '—' }}</td>
+                  <td class="x-small">{{ row.acknowledged_at ? (row.acknowledged_at | date:'short') : '—' }}</td>
+                  <td class="x-small">{{ row.remarks || '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </div>
+}
+
+<!-- Create / Edit Policy Modal -->
+@if (showDocModal) {
+  <div class="pol-modal-backdrop" (click)="showDocModal = false">
+    <div class="pol-modal-card" (click)="$event.stopPropagation()">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">{{ editingDocId ? 'Edit Policy / SOP / Circular' : 'Add Policy / SOP / Circular' }}</h5>
+        <button type="button" class="btn-close" (click)="showDocModal = false"></button>
+      </div>
+
+      <div class="row g-2 small">
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Doc Code (optional)</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="docForm.doc_code" [disabled]="!!editingDocId" placeholder="Auto POL-2026-..." />
+        </div>
+        <div class="col-md-5">
+          <label class="form-label fw-semibold">Document Title *</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="docForm.title" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Category *</label>
+          <select class="form-select form-select-sm" [(ngModel)]="docForm.category">
+            @for (cat of categories; track cat.value) {
+              <option [value]="cat.value">{{ cat.label }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="col-md-2">
+          <label class="form-label fw-semibold">Version</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="docForm.version_label" [disabled]="!!editingDocId" />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Effective Date</label>
+          <input type="date" class="form-control form-control-sm" [(ngModel)]="docForm.effective_date" />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Ack Due Date</label>
+          <input type="date" class="form-control form-control-sm" [(ngModel)]="docForm.ack_due_date" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Status</label>
+          <select class="form-select form-select-sm" [(ngModel)]="docForm.status">
+            <option value="PUBLISHED">Published (Live for Staff)</option>
+            <option value="DRAFT">Draft (Hidden)</option>
+            <option value="ARCHIVED">Archived</option>
+          </select>
+        </div>
+
+        <div class="col-md-6">
+          <div class="form-check p-2 border rounded bg-light mt-1">
+            <input class="form-check-input ms-0 me-2" type="checkbox" id="polMandAck" [(ngModel)]="docForm.is_mandatory_ack" />
+            <label class="form-check-label fw-semibold" for="polMandAck">Mandatory Employee Read &amp; Acknowledge</label>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="form-check p-2 border rounded bg-light mt-1">
+            <input class="form-check-input ms-0 me-2" type="checkbox" id="polAllEmps" [(ngModel)]="docForm.target_all_employees" />
+            <label class="form-check-label fw-semibold" for="polAllEmps">Applies to All Employees</label>
+          </div>
+        </div>
+
+        @if (!docForm.target_all_employees) {
+          <div class="col-12">
+            <div class="border rounded p-2 bg-light">
+              <div class="row g-2">
+                <div class="col-md-6">
+                  <div class="x-small fw-bold mb-1">Target Departments</div>
+                  <div class="d-flex flex-wrap gap-2">
+                    @for (dept of departments; track dept) {
+                      <label class="form-check-label x-small">
+                        <input
+                          type="checkbox"
+                          class="form-check-input me-1"
+                          [checked]="docForm.target_departments.includes(dept)"
+                          (change)="toggleSelection(docForm.target_departments, dept)"
+                        />{{ dept }}
+                      </label>
+                    }
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="x-small fw-bold mb-1">Target Roles</div>
+                  <div class="d-flex flex-wrap gap-2">
+                    @for (r of roles; track r.code) {
+                      <label class="form-check-label x-small">
+                        <input
+                          type="checkbox"
+                          class="form-check-input me-1"
+                          [checked]="docForm.target_roles.includes(r.code)"
+                          (change)="toggleSelection(docForm.target_roles, r.code)"
+                        />{{ r.name }}
+                      </label>
+                    }
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+
+        <div class="col-12">
+          <label class="form-label fw-semibold">Overview Summary</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="docForm.summary" placeholder="Brief summary shown in list" />
+        </div>
+
+        <div class="col-12">
+          <label class="form-label fw-semibold">Full Policy / SOP Content (In-App Reader &amp; Branded PDF)</label>
+          <textarea rows="6" class="form-control form-control-sm" [(ngModel)]="docForm.body_content"></textarea>
+        </div>
+
+        <div class="col-12">
+          <label class="form-label fw-semibold">Upload Document File (PDF, DOCX, Image — Optional)</label>
+          <input type="file" class="form-control form-control-sm" (change)="onDocFileSelected($event)" />
+        </div>
+      </div>
+
+      <div class="d-flex justify-content-end gap-2 mt-3">
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="showDocModal = false">Cancel</button>
+        <button type="button" class="btn btn-sm btn-primary" [disabled]="saving" (click)="saveDocument()">
+          @if (saving) {
+            <span class="spinner-border spinner-border-sm me-1"></span>
+          }
+          Save Document
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Publish New Version Modal -->
+@if (showVersionModal && versionTargetDoc) {
+  <div class="pol-modal-backdrop" (click)="showVersionModal = false">
+    <div class="pol-modal-card" (click)="$event.stopPropagation()">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Publish New Version — {{ versionTargetDoc.doc_code }} (Current v{{ versionTargetDoc.version_label }})</h5>
+        <button type="button" class="btn-close" (click)="showVersionModal = false"></button>
+      </div>
+
+      <div class="row g-2 small">
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">New Version *</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="versionForm.version_label" />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Effective Date</label>
+          <input type="date" class="form-control form-control-sm" [(ngModel)]="versionForm.effective_date" />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Ack Due Date</label>
+          <input type="date" class="form-control form-control-sm" [(ngModel)]="versionForm.ack_due_date" />
+        </div>
+        <div class="col-md-3 d-flex align-items-end">
+          <div class="form-check p-2 border rounded bg-light w-100">
+            <input class="form-check-input ms-0 me-1" type="checkbox" id="reackCheck" [(ngModel)]="versionForm.require_reack" />
+            <label class="form-check-label x-small fw-semibold" for="reackCheck">Require Re-Ack</label>
+          </div>
+        </div>
+        <div class="col-12">
+          <label class="form-label fw-semibold">What Changed? (Audit Note)</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="versionForm.change_notes" placeholder="e.g. Updated remote work & break policy clauses" />
+        </div>
+        <div class="col-12">
+          <label class="form-label fw-semibold">Updated Body Content</label>
+          <textarea rows="6" class="form-control form-control-sm" [(ngModel)]="versionForm.body_content"></textarea>
+        </div>
+        <div class="col-12">
+          <label class="form-label fw-semibold">Replace Attached File (Optional)</label>
+          <input type="file" class="form-control form-control-sm" (change)="onVersionFileSelected($event)" />
+        </div>
+      </div>
+
+      <div class="d-flex justify-content-end gap-2 mt-3">
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="showVersionModal = false">Cancel</button>
+        <button type="button" class="btn btn-sm btn-primary" [disabled]="saving" (click)="publishNewVersion()">
+          Publish v{{ versionForm.version_label }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

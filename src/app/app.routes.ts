@@ -364,6 +364,22 @@ export const routes: Routes = [
             (m) => m.ManageLettersComponent
           ),
       },
+      // Policies, SOPs & Circulars
+      {
+        path: 'policies/library',
+        loadComponent: () =>
+          import('./features/policies/my-policies/my-policies').then(
+            (m) => m.MyPoliciesComponent
+          ),
+      },
+      {
+        path: 'policies/manage',
+        canActivate: [teleCrmRoleGuard(['Admin', 'Management', 'HR'])],
+        loadComponent: () =>
+          import('./features/policies/manage-policies/manage-policies').then(
+            (m) => m.ManagePoliciesComponent
+          ),
+      },
       // Telecalling CRM (Strict 3-Role Access: Management, Telecaller, Digital Marketing)
       {
         path: 'tele-crm/dashboard',

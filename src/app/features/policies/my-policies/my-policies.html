@@ -1,0 +1,292 @@
+<div class="pol-page">
+  <div class="pol-hero-card mb-3">
+    <div>
+      <h4>Policies, SOPs &amp; Circulars</h4>
+      <div class="small opacity-75">
+        Read company policies, role SOPs, and official circulars carefully and confirm your digital acknowledgement
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      @if (canManage) {
+        <a routerLink="/dashboard/policies/manage" class="btn btn-sm btn-light fw-semibold">
+          <i class="bi bi-sliders me-1"></i>Manage &amp; Compliance
+        </a>
+      }
+      <button type="button" class="btn btn-sm btn-outline-light fw-semibold" (click)="loadData()">
+        <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+      </button>
+    </div>
+  </div>
+
+  @if (!hasEmployeeProfile && !loading) {
+    <div class="alert alert-warning small">
+      No employee profile is linked to your account. Use Manage &amp; Compliance above to administer company documents.
+    </div>
+  } @else {
+    <!-- KPI & Compliance Progress -->
+    <div class="row g-2 mb-3">
+      <div class="col-6 col-md-3">
+        <div class="pol-kpi-card">
+          <div class="kpi-label">Total Applicable</div>
+          <div class="kpi-val">{{ summary.total || 0 }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="pol-kpi-card">
+          <div class="kpi-label">Acknowledged</div>
+          <div class="kpi-val text-success">{{ summary.acknowledged || 0 }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="pol-kpi-card">
+          <div class="kpi-label">Pending Reading</div>
+          <div class="kpi-val text-warning-emphasis">{{ summary.pending || 0 }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="pol-kpi-card">
+          <div class="kpi-label">Completion Rate</div>
+          <div class="kpi-val text-primary">{{ completionPercent }}%</div>
+          <div class="progress mt-1" style="height: 5px;">
+            <div class="progress-bar bg-success" [style.width.%]="completionPercent"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pol-panel">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div class="d-flex flex-wrap gap-1 align-items-center">
+          <button
+            type="button"
+            class="btn btn-sm"
+            [ngClass]="selectedCategory === 'ALL' ? 'btn-primary' : 'btn-outline-secondary'"
+            (click)="setCategory('ALL')"
+          >
+            All
+          </button>
+          @for (cat of categories; track cat.value) {
+            <button
+              type="button"
+              class="btn btn-sm"
+              [ngClass]="selectedCategory === cat.value ? 'btn-primary' : 'btn-outline-secondary'"
+              (click)="setCategory(cat.value)"
+            >
+              {{ cat.label }}
+            </button>
+          }
+          <button
+            type="button"
+            class="btn btn-sm ms-1"
+            [ngClass]="pendingOnly ? 'btn-warning' : 'btn-outline-warning text-dark'"
+            (click)="togglePendingOnly()"
+          >
+            <i class="bi bi-funnel me-1"></i>Pending Only ({{ summary.pending || 0 }})
+          </button>
+        </div>
+
+        <div class="input-group input-group-sm" style="width: 240px;">
+          <input
+            type="text"
+            class="form-control"
+            placeholder="Search policy code or title..."
+            [(ngModel)]="searchQuery"
+            (keyup.enter)="loadData()"
+          />
+          <button type="button" class="btn btn-outline-secondary" (click)="loadData()">
+            <i class="bi bi-search"></i>
+          </button>
+        </div>
+      </div>
+
+      @if (loading) {
+        <div class="text-center py-4 text-muted">
+          <span class="spinner-border spinner-border-sm me-2"></span>Loading policies &amp; SOPs...
+        </div>
+      } @else if (documents.length === 0) {
+        <div class="text-center py-5 text-muted">
+          <i class="bi bi-journal-check fs-2 d-block mb-2"></i>
+          No documents match your filter.
+        </div>
+      } @else {
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+              <tr>
+                <th>Document &amp; Overview</th>
+                <th>Category</th>
+                <th>Version</th>
+                <th>Effective / Due</th>
+                <th>Status</th>
+                <th class="text-end">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (doc of documents; track doc.id) {
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ doc.title }}</div>
+                    <div class="x-small text-muted">{{ doc.doc_code }} @if (doc.summary) { • {{ doc.summary }} }</div>
+                  </td>
+                  <td>
+                    <span class="badge rounded-pill" [ngClass]="categoryBadgeClass(doc.category)">
+                      {{ doc.category_label }}
+                    </span>
+                  </td>
+                  <td class="fw-semibold">v{{ doc.version_label }}</td>
+                  <td class="x-small">
+                    <div>Eff: {{ doc.effective_date }}</div>
+                    @if (doc.ack_due_date) {
+                      <div [class.text-danger]="doc.is_overdue" [class.fw-bold]="doc.is_overdue">
+                        Due: {{ doc.ack_due_date }} @if (doc.is_overdue) { (Overdue) }
+                      </div>
+                    }
+                  </td>
+                  <td>
+                    @if (doc.my_status === 'ACKNOWLEDGED') {
+                      <span class="badge bg-success-subtle text-success border border-success-subtle">
+                        Acknowledged
+                      </span>
+                    } @else if (doc.my_status === 'VIEWED') {
+                      <span class="badge bg-info-subtle text-info border border-info-subtle">
+                        Read • Ack Pending
+                      </span>
+                    } @else {
+                      <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+                        Unread • Action Needed
+                      </span>
+                    }
+                  </td>
+                  <td class="text-end">
+                    <button
+                      type="button"
+                      class="btn btn-sm"
+                      [ngClass]="doc.my_status === 'ACKNOWLEDGED' ? 'btn-outline-secondary' : 'btn-primary'"
+                      (click)="openReader(doc)"
+                    >
+                      @if (doc.my_status === 'ACKNOWLEDGED') {
+                        View
+                      } @else {
+                        Read &amp; Acknowledge
+                      }
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<!-- Reader & Acknowledgement Drawer -->
+@if (selectedDoc) {
+  <div class="pol-drawer-backdrop" (click)="closeReader()">
+    <div class="pol-drawer-panel" (click)="$event.stopPropagation()">
+      <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="badge rounded-pill" [ngClass]="categoryBadgeClass(selectedDoc.category)">
+              {{ selectedDoc.category_label }}
+            </span>
+            <span class="badge bg-light text-dark border">v{{ selectedDoc.version_label }}</span>
+            <span class="x-small text-muted">{{ selectedDoc.doc_code }}</span>
+          </div>
+          <h5 class="fw-bold mb-1">{{ selectedDoc.title }}</h5>
+          <div class="x-small text-muted">
+            Effective: {{ selectedDoc.effective_date }}
+            @if (selectedDoc.ack_due_date) {
+              • Acknowledgement Due: {{ selectedDoc.ack_due_date }}
+            }
+          </div>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="closeReader()">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        @if (selectedDoc.has_generated_pdf) {
+          <button type="button" class="btn btn-sm btn-outline-primary" (click)="download(selectedDoc, 'pdf')">
+            <i class="bi bi-file-earmark-pdf me-1"></i>Download Branded PDF
+          </button>
+        }
+        @if (selectedDoc.has_uploaded_file) {
+          <button type="button" class="btn btn-sm btn-outline-success" (click)="download(selectedDoc, 'uploaded')">
+            <i class="bi bi-download me-1"></i>Download Attachment ({{ selectedDoc.uploaded_filename }})
+          </button>
+        }
+      </div>
+
+      @if (selectedDoc.summary) {
+        <div class="alert alert-light border py-2 small mb-3">
+          <strong>Overview:</strong> {{ selectedDoc.summary }}
+        </div>
+      }
+
+      @if (selectedDoc.body_content) {
+        <div class="pol-reader-sheet mb-3">{{ selectedDoc.body_content }}</div>
+      } @else {
+        <div class="alert alert-info small mb-3">
+          Please download and review the attached file ({{ selectedDoc.uploaded_filename }}) using the button above before acknowledging.
+        </div>
+      }
+
+      @if (selectedDoc.my_status === 'ACKNOWLEDGED') {
+        <div class="alert alert-success py-2 small mb-3">
+          <strong>Acknowledged</strong> (v{{ selectedDoc.version_label }}) on {{ selectedDoc.my_acknowledged_at | date:'medium' }}.
+          @if (selectedDoc.my_remarks) {
+            <div class="x-small mt-1">Remarks: {{ selectedDoc.my_remarks }}</div>
+          }
+        </div>
+      } @else {
+        <div class="border border-primary rounded p-3 bg-light mb-3">
+          <h6 class="fw-bold small mb-2">Confirm &amp; Acknowledge (v{{ selectedDoc.version_label }})</h6>
+          <div class="form-check mb-2">
+            <input
+              class="form-check-input"
+              type="checkbox"
+              id="confirmPolicyRead"
+              [(ngModel)]="confirmReadChecked"
+            />
+            <label class="form-check-label small fw-semibold" for="confirmPolicyRead">
+              I confirm that I have read and understood this document ({{ selectedDoc.doc_code }} v{{ selectedDoc.version_label }}) and agree to comply with it.
+            </label>
+          </div>
+          <input
+            type="text"
+            class="form-control form-control-sm mb-2"
+            placeholder="Optional remarks or questions..."
+            [(ngModel)]="ackRemarks"
+          />
+          <button
+            type="button"
+            class="btn btn-sm btn-primary fw-semibold"
+            [disabled]="!confirmReadChecked || submitting"
+            (click)="acknowledgeSelected()"
+          >
+            @if (submitting) {
+              <span class="spinner-border spinner-border-sm me-1"></span>
+            }
+            <i class="bi bi-check2-circle me-1"></i>Acknowledge Document
+          </button>
+        </div>
+      }
+
+      @if ((selectedDoc.version_history || []).length > 0) {
+        <div class="border-top pt-3 mt-3">
+          <h6 class="fw-bold small mb-2">Previous Versions</h6>
+          <div class="d-flex flex-column gap-1">
+            @for (vh of selectedDoc.version_history; track vh.id) {
+              <div class="x-small text-muted">
+                <strong>v{{ vh.version_label }}</strong> ({{ vh.created_at | date:'mediumDate' }}) — {{ vh.change_notes || 'Archived snapshot' }}
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+}

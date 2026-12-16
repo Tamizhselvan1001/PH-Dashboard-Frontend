@@ -23,6 +23,28 @@
       <p class="text-muted small mb-0">Synchronizing corporate metrics, biometric presence & productivity signals...</p>
     </div>
   } @else if (dashboard) {
+    @if (pendingPoliciesCount > 0) {
+      <div
+        class="alert d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 shadow-sm"
+        [ngClass]="overduePoliciesCount > 0 ? 'alert-danger' : 'alert-warning'"
+        role="alert"
+      >
+        <div class="d-flex align-items-center gap-2 small">
+          <i class="bi bi-journal-bookmark-fill fs-5"></i>
+          <div>
+            <strong>Pending Policy / SOP Acknowledgements:</strong>
+            You have <strong>{{ pendingPoliciesCount }}</strong> unread or unacknowledged document(s)
+            @if (overduePoliciesCount > 0) {
+              (<span class="fw-bold text-danger">{{ overduePoliciesCount }} overdue</span>)
+            }.
+          </div>
+        </div>
+        <a routerLink="/dashboard/policies/library" class="btn btn-sm btn-dark fw-semibold">
+          Read &amp; Acknowledge <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+      </div>
+    }
+
     <!-- SECTION 1: EXECUTIVE HERO COMMAND CENTER -->
     <div class="hero-command-card mb-4">
       <div class="hero-glow"></div>
