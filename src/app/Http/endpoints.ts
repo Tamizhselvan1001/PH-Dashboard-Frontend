@@ -1,4 +1,3 @@
-import { HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { environment } from '../../environments/environment';
 
@@ -6,26 +5,12 @@ import { environment } from '../../environments/environment';
   providedIn: 'root',
 })
 export class EndPoints {
-  specialdaySourceList<T>(
-    specialdaySourceList: any,
-    arg1: { headers: HttpHeaders }
-  ): import('rxjs').Observable<string[]> {
-    throw new Error('Method not implemented.');
-  }
-  // signup: string;
-  userProfile(userProfile: any, arg1: { headers: HttpHeaders }) {
-    throw new Error('Method not implemented.');
-  }
-  private resolveServerUrl(): string {
-    const isLocalHost =
-      typeof window !== 'undefined' &&
-      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-    const base = isLocalHost ? 'http://127.0.0.1:8000/' : environment.apiBaseUrl;
-    return base.endsWith('/') ? base : `${base}/`;
+  private normalizeBaseUrl(url: string): string {
+    const trimmed = (url || '').trim();
+    return trimmed.endsWith('/') ? trimmed : `${trimmed}/`;
   }
 
-  // Base API URL: always uses local Django when running on localhost/127.0.0.1
-  serverUrl = this.resolveServerUrl();
+  readonly serverUrl = this.normalizeBaseUrl(environment.apiBaseUrl);
 
 /** Login endpoint */
   get login() {
@@ -215,20 +200,8 @@ export class EndPoints {
     return this.serverUrl + 'hr/wfh/emergency/';
   }
 
-  get getDepartments () {
+  get getDepartments() {
     return this.serverUrl + 'hr/departments/';
-  }
-
-  get timesheetMatrix() {
-    return this.serverUrl + 'hr/timesheet/my/matrix/';
-  }
-
-  get hrTimesheetMatrix() {
-    return this.serverUrl + 'hr/timesheet/hr/matrix/';
-  }
-
-  get hrTimesheetMatrixExport() {
-    return this.serverUrl + 'hr/timesheet/hr/matrix/export/';
   }
 
   get teleCrmBase() {

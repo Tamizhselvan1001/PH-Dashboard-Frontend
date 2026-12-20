@@ -125,7 +125,19 @@ export class AnnouncementsWidgetComponent implements OnInit {
   }
 
   isUrl(val?: string): boolean {
-    return !!val && /^https?:\/\//i.test(val.trim());
+    return this.safeHref(val) !== null;
+  }
+
+  safeHref(val?: string): string | null {
+    if (!val) return null;
+    try {
+      const parsed = new URL(val.trim());
+      return parsed.protocol === 'https:' || parsed.protocol === 'http:'
+        ? parsed.toString()
+        : null;
+    } catch {
+      return null;
+    }
   }
 
   openDetail(item: AnnouncementItem): void {

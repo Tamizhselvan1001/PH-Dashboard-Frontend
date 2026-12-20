@@ -2,8 +2,10 @@ import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { AuthService } from '../../../services/auth.service';
 import { PayrollService } from '../../../services/payroll.service';
 import { ToastService } from '../../../services/toast.service';
+import { downloadBlob } from '../../../shared/utils/download.util';
 
 @Component({
   selector: 'app-payroll-runs',
@@ -51,6 +53,7 @@ export class PayrollRunsComponent implements OnInit {
   slipForm: any = {};
 
   constructor(
+    private authService: AuthService,
     private payrollService: PayrollService,
     private toast: ToastService,
     private router: Router,
@@ -77,20 +80,7 @@ export class PayrollRunsComponent implements OnInit {
   }
 
   hasManagementRole(): boolean {
-    try {
-      const user = JSON.parse(localStorage.getItem('user') || '{}');
-      const tokens: string[] = [];
-      for (const r of user?.roles || []) {
-        if (typeof r === 'string') tokens.push(r);
-        else if (r) {
-          if (r.name) tokens.push(String(r.name));
-          if (r.code) tokens.push(String(r.code));
-        }
-      }
-      return tokens.some((t) => t.trim().toLowerCase().replace(/_/g, ' ') === 'management');
-    } catch {
-      return false;
-    }
+    return this.authService.hasRole(['Management']);
   }
 
   loadSalariedEmployees(): void {
@@ -138,6 +128,7 @@ export class PayrollRunsComponent implements OnInit {
       },
       error: (err) => {
         this.toast.error(err?.error?.detail || 'Failed to load run details.');
+        this.cdr.detectChanges();
       },
     });
   }
@@ -286,6 +277,7 @@ export class PayrollRunsComponent implements OnInit {
       return;
     }
     this.processing = true;
+    this.cdr.detectChanges();
     this.payrollService.reopenRun(this.selectedRun.id).subscribe({
       next: (res) => {
         this.processing = false;
@@ -303,6 +295,7 @@ export class PayrollRunsComponent implements OnInit {
   lockSelectedRun(): void {
     if (!this.selectedRun || !confirm('Lock this payroll run? Pending EMI balances will be deducted and components frozen.')) return;
     this.processing = true;
+    this.cdr.detectChanges();
     this.payrollService.lockRun(this.selectedRun.id).subscribe({
       next: (res) => {
         this.processing = false;
@@ -320,6 +313,7 @@ export class PayrollRunsComponent implements OnInit {
   publishSelectedRun(): void {
     if (!this.selectedRun || !confirm('Publish payslips so employees can download them from My Payslips?')) return;
     this.processing = true;
+    this.cdr.detectChanges();
     this.payrollService.publishRun(this.selectedRun.id).subscribe({
       next: (res) => {
         this.processing = false;
@@ -338,12 +332,10 @@ export class PayrollRunsComponent implements OnInit {
     if (!this.selectedRun) return;
     this.payrollService.downloadBankExport(this.selectedRun.id, fmt).subscribe({
       next: (blob) => {
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `bank_transfer_${this.selectedRun.year}_${String(this.selectedRun.month).padStart(2, '0')}.${fmt}`;
-        a.click();
-        window.URL.revokeObjectURL(url);
+        downloadBlob(
+          blob,
+          `bank_transfer_${this.selectedRun.year}_${String(this.selectedRun.month).padStart(2, '0')}.${fmt}`
+        );
       },
       error: () => this.toast.error('Failed to download bank export.'),
     });
@@ -352,12 +344,7 @@ export class PayrollRunsComponent implements OnInit {
   downloadPdf(slip: any): void {
     this.payrollService.downloadPayslipPdf(slip.id).subscribe({
       next: (blob) => {
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${slip.payslip_number}.pdf`;
-        a.click();
-        window.URL.revokeObjectURL(url);
+        downloadBlob(blob, `${slip.payslip_number}.pdf`);
       },
       error: () => this.toast.error('Failed to download payslip PDF.'),
     });
@@ -381,6 +368,7 @@ export class PayrollRunsComponent implements OnInit {
   saveAdjustment(): void {
     if (!this.editingSlip) return;
     this.processing = true;
+    this.cdr.detectChanges();
     this.payrollService.adjustPayslip(this.editingSlip.id, this.slipForm).subscribe({
       next: () => {
         this.processing = false;
@@ -404,12 +392,7 @@ export class PayrollRunsComponent implements OnInit {
     this.payrollService.downloadPayoutSheet(y, m).subscribe({
       next: (blob) => {
         this.downloadingPayout = false;
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `pre_payroll_payout_${y}_${String(m).padStart(2, '0')}.xlsx`;
-        a.click();
-        window.URL.revokeObjectURL(url);
+        downloadBlob(blob, `pre_payroll_payout_${y}_${String(m).padStart(2, '0')}.xlsx`);
         this.toast.success('Pre-Payroll Payout Excel downloaded.');
         this.cdr.detectChanges();
       },

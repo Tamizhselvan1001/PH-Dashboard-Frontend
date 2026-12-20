@@ -16,7 +16,7 @@
 
     <!-- Error Alert -->
     @if (errorMsg) {
-      <div class="alert-error">
+      <div class="alert-error" role="alert" aria-live="assertive">
         <i class="bi bi-exclamation-circle-fill me-2"></i>{{ errorMsg }}
       </div>
     }

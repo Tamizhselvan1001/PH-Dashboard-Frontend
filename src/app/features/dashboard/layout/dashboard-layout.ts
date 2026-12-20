@@ -2,7 +2,7 @@ import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit } from '@
 import { CommonModule } from '@angular/common';
 import { NavigationEnd, Router, RouterModule, RouterOutlet } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { filter } from 'rxjs/operators';
+import { filter, finalize } from 'rxjs/operators';
 import { AuthService } from '../../../services/auth.service';
 import { ToastService } from '../../../services/toast.service';
 
@@ -22,13 +22,12 @@ export class DashboardLayoutComponent implements OnInit, OnDestroy {
   avatarBroken = false;
   currentTitle = 'Employee Dashboard';
   currentCategory = 'Overview';
-  private userRoles: string[] = [];
-  private isPrivilegedUser = false;
   private subs = new Subscription();
   private dailyLogoutTimer: any = null;
   private scheduledLogoutAt = 0;
 
   private routeMetaMap: Record<string, { title: string; category: string }> = {
+    'desktop-only': { title: 'Desktop Required', category: 'Access Notice' },
     'hr-dashboard': { title: 'Excellence Center', category: 'Dashboard' },
     'hr-attendance': { title: 'Attendance Intelligence', category: 'Attendance' },
     'hr-checkinout': { title: 'Check-In Logs', category: 'Attendance' },
@@ -37,10 +36,6 @@ export class DashboardLayoutComponent implements OnInit, OnDestroy {
     'wfh-request': { title: 'Work From Home', category: 'Requests' },
     'approvals': { title: 'Approval Queue', category: 'Management' },
     'tasks': { title: 'Task & Workspace Studio', category: 'Operations' },
-    'lead-upload': { title: 'Lead Ingestion', category: 'CRM & Calling' },
-    'lead-show': { title: 'Telecaller Workbench', category: 'CRM & Calling' },
-    'call-history': { title: 'Call History Logs', category: 'CRM & Calling' },
-    'lead-history': { title: 'Lead Lifecycle History', category: 'CRM & Calling' },
     'hr-holidays': { title: 'Holiday Calendar', category: 'Organization' },
     'hr-announcements': { title: 'Announcements & Events', category: 'Organization' },
     'hr-admin': { title: 'HR Administration', category: 'Administration' },
@@ -95,19 +90,6 @@ export class DashboardLayoutComponent implements OnInit, OnDestroy {
       this.userName = user?.full_name || user?.name || 'Employee';
       this.empId = user?.emp_id || localStorage.getItem('emp_id') || '';
       this.profilePictureUrl = user?.profile_picture_url || null;
-      this.isPrivilegedUser = Boolean(user?.is_superuser || user?.is_staff);
-      const roleTokens: string[] = [];
-      for (const r of user?.roles || []) {
-        if (typeof r === 'string') {
-          roleTokens.push(r);
-        } else if (r) {
-          if (r.name) roleTokens.push(String(r.name));
-          if (r.code) roleTokens.push(String(r.code));
-        }
-      }
-      this.userRoles = roleTokens
-        .map((r) => r.trim().toLowerCase().replace(/_/g, ' '))
-        .filter(Boolean);
     } catch {
       this.userName = 'Employee';
     }
@@ -169,9 +151,15 @@ export class DashboardLayoutComponent implements OnInit, OnDestroy {
     }
     this.scheduledLogoutAt = 0;
     this.toastService.error('Daily session ended at 11:58 PM. Please log in again.');
-    this.auth.logout().subscribe({ next: () => {}, error: () => {} });
-    this.auth.clearLocalSession();
-    this.router.navigate(['/login']);
+    this.auth
+      .logout()
+      .pipe(
+        finalize(() => {
+          this.auth.clearLocalSession();
+          this.router.navigate(['/login']);
+        })
+      )
+      .subscribe({ next: () => {}, error: () => {} });
   }
 
   @HostListener('document:click', ['$event'])
@@ -217,16 +205,7 @@ export class DashboardLayoutComponent implements OnInit, OnDestroy {
   }
 
   hasRole(allowedRoles: string[]): boolean {
-    if (!allowedRoles || allowedRoles.length === 0) {
-      return true;
-    }
-    const normalizedAllowed = allowedRoles.map((r) =>
-      r.trim().toLowerCase().replace(/_/g, ' ')
-    );
-    if (this.isPrivilegedUser && normalizedAllowed.includes('admin')) {
-      return true;
-    }
-    return normalizedAllowed.some((role) => this.userRoles.includes(role));
+    return this.auth.hasRole(allowedRoles);
   }
 
   toggleSidebar(): void {
@@ -242,15 +221,14 @@ export class DashboardLayoutComponent implements OnInit, OnDestroy {
   }
 
   logout(): void {
-    this.auth.logout().subscribe({
-      next: () => {
-        this.auth.clearLocalSession();
-        this.router.navigate(['/login']);
-      },
-      error: () => {
-        this.auth.clearLocalSession();
-        this.router.navigate(['/login']);
-      },
-    });
+    this.auth
+      .logout()
+      .pipe(
+        finalize(() => {
+          this.auth.clearLocalSession();
+          this.router.navigate(['/login']);
+        })
+      )
+      .subscribe({ next: () => {}, error: () => {} });
   }
 }

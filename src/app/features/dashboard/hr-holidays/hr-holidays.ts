@@ -1,11 +1,9 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { HttpClient } from '@angular/common/http';
 import { catchError } from 'rxjs/operators';
 import { of } from 'rxjs';
 import { HrHolidaysService } from '../../../services/holidays.service';
-import { EndPoints } from '../../../Http/endpoints';
 
 @Component({
   selector: 'app-hr-holidays',
@@ -37,8 +35,6 @@ export class HrHolidaysComponent implements OnInit {
 
   constructor(
     private holidaysService: HrHolidaysService,
-    private http: HttpClient,
-    private endpoints: EndPoints,
     private cdr: ChangeDetectorRef
   ) {
     const now = new Date();
@@ -77,8 +73,8 @@ export class HrHolidaysComponent implements OnInit {
   }
 
   private loadOfficeLocations(): void {
-    this.http
-      .get<any>(this.endpoints.officeLocations)
+    this.holidaysService
+      .getOfficeLocations()
       .pipe(catchError(() => of([])))
       .subscribe((res) => {
         this.officeLocations = Array.isArray(res) ? res : res?.results || res?.data || [];

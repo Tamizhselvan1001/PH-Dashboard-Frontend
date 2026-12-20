@@ -1,38 +1,31 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
+import { AuthService } from '../services/auth.service';
 
 /**
- * Restricts direct URL navigation inside Telecalling CRM:
- * - Management: all 6 screens
- * - Telecaller: Telecaller Workspace only
- * - Digital Marketing: Upload & Sources only
+ * Reusable role guard:
+ * - Redirects unauthenticated users to /login
+ * - Allows superusers/staff and users holding any allowed role
+ * - Redirects unauthorized authenticated users to /dashboard/hr-dashboard
  */
-export function teleCrmRoleGuard(allowedRoles: string[]): CanActivateFn {
-  const normalizedAllowed = allowedRoles.map((r) => r.trim().toLowerCase().replace(/_/g, ' '));
-
+export function roleGuard(allowedRoles: string[]): CanActivateFn {
   return () => {
+    const auth = inject(AuthService);
     const router = inject(Router);
-    try {
-      const user = JSON.parse(localStorage.getItem('user') || '{}');
-      const roleTokens: string[] = [];
-      for (const r of user?.roles || []) {
-        if (typeof r === 'string') {
-          roleTokens.push(r);
-        } else if (r) {
-          if (r.name) roleTokens.push(String(r.name));
-          if (r.code) roleTokens.push(String(r.code));
-        }
-      }
-      const normalizedUserRoles = roleTokens
-        .map((r) => r.trim().toLowerCase().replace(/_/g, ' '))
-        .filter(Boolean);
 
-      if (normalizedAllowed.some((role) => normalizedUserRoles.includes(role))) {
-        return true;
-      }
-    } catch {
-      // Fall through to redirect
+    if (!auth.isLoggedIn()) {
+      return router.createUrlTree(['/login']);
+    }
+    if (auth.hasRole(allowedRoles)) {
+      return true;
     }
     return router.createUrlTree(['/dashboard/hr-dashboard']);
   };
+}
+
+/**
+ * Backwards-compatible alias used by Telecalling CRM routes.
+ */
+export function teleCrmRoleGuard(allowedRoles: string[]): CanActivateFn {
+  return roleGuard(allowedRoles);
 }

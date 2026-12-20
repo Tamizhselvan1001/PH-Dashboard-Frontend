@@ -175,9 +175,9 @@
         @if (selectedItem.location_or_link) {
           <div class="mb-3">
             <small class="text-muted d-block mb-1">Venue / Link</small>
-            @if (isUrl(selectedItem.location_or_link)) {
+            @if (safeHref(selectedItem.location_or_link); as linkUrl) {
               <a
-                [href]="selectedItem.location_or_link"
+                [href]="linkUrl"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="small fw-semibold"

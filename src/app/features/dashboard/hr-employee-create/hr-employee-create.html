@@ -740,6 +740,7 @@
                       <a
                         [href]="doc.file_url || doc.file"
                         target="_blank"
+                        rel="noopener noreferrer"
                         class="text-decoration-none text-purple fw-semibold"
                       >
                         {{ doc.file_name || 'Document' }}
@@ -1008,7 +1009,7 @@
                   <a
                     [href]="doc.file_url || doc.file"
                     target="_blank"
-                    rel="noopener"
+                    rel="noopener noreferrer"
                     class="view-doc-link"
                   >
                     <div class="d-flex align-items-center gap-2 min-w-0">

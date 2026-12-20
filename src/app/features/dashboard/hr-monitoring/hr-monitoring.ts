@@ -1,9 +1,8 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { HttpClient, HttpParams } from '@angular/common/http';
 import { HrAdminService } from '../../../services/admin.service';
-import { EndPoints } from '../../../Http/endpoints';
+import { downloadBlob } from '../../../shared/utils/download.util';
 
 @Component({
   selector: 'app-hr-monitoring',
@@ -26,8 +25,6 @@ export class HrMonitoringComponent implements OnInit {
 
   constructor(
     private adminService: HrAdminService,
-    private http: HttpClient,
-    private endpoints: EndPoints,
     private cdr: ChangeDetectorRef
   ) {
     const now = new Date();
@@ -70,28 +67,16 @@ export class HrMonitoringComponent implements OnInit {
     this.errorMsg = '';
     this.cdr.detectChanges();
 
-    let httpParams = new HttpParams()
-      .set('date', this.selectedDate)
-      .set('csv', 'true');
-    if (this.loginStatus) httpParams = httpParams.set('login_status', this.loginStatus);
-    if (this.locationMatch !== '') {
-      httpParams = httpParams.set('location_match', this.locationMatch);
-    }
-
-    this.http
-      .get(this.endpoints.hrMonitoring, {
-        params: httpParams,
-        responseType: 'blob',
+    this.adminService
+      .exportHRDailyMonitoringCsv({
+        date: this.selectedDate,
+        login_status: this.loginStatus || undefined,
+        location_match: this.locationMatch !== '' ? this.locationMatch : undefined,
       })
       .subscribe({
         next: (blob) => {
           this.exporting = false;
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `hr_daily_monitor_${this.selectedDate}.csv`;
-          a.click();
-          URL.revokeObjectURL(url);
+          downloadBlob(blob, `hr_daily_monitor_${this.selectedDate}.csv`);
           this.cdr.detectChanges();
         },
         error: () => {

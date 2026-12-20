@@ -39,6 +39,10 @@ export class HrAttendanceService {
     return this.http.get(this.endpoints.monthlyAttendanceMatrix, { params });
   }
 
+  getDepartments(): Observable<any[]> {
+    return this.http.get<any[]>(this.endpoints.getDepartments);
+  }
+
   getCheckinoutList(filters: any): Observable<any> {
     let params = new HttpParams();
     if (filters.employee) params = params.set('employee', filters.employee);

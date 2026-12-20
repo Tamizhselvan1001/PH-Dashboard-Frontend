@@ -12,13 +12,17 @@ export class AuthService {
 
   constructor(private http: HttpClient, private endPoints: EndPoints) {}
 
-  private readStoredProfilePicture(): string | null {
+  private readStoredUser(): any {
     try {
-      const user = JSON.parse(localStorage.getItem('user') || '{}');
-      return user?.profile_picture_url || null;
+      const parsed = JSON.parse(localStorage.getItem('user') || '{}');
+      return parsed && typeof parsed === 'object' ? parsed : {};
     } catch {
-      return null;
+      return {};
     }
+  }
+
+  private readStoredProfilePicture(): string | null {
+    return this.readStoredUser()?.profile_picture_url || null;
   }
 
   setProfilePictureUrl(url: string | null): void {
@@ -105,8 +109,34 @@ export class AuthService {
   }
 
   getUserPermissions(): string[] {
-    const user = JSON.parse(localStorage.getItem('user') || '{}');
-    return user.permissions || [];
+    const user = this.readStoredUser();
+    return Array.isArray(user.permissions) ? user.permissions : [];
+  }
+
+  hasRole(allowedRoles: string[]): boolean {
+    if (!allowedRoles || allowedRoles.length === 0) {
+      return true;
+    }
+    const user = this.readStoredUser();
+    if (Boolean(user?.is_superuser || user?.is_staff)) {
+      return true;
+    }
+    const roleTokens: string[] = [];
+    for (const r of Array.isArray(user?.roles) ? user.roles : []) {
+      if (typeof r === 'string') {
+        roleTokens.push(r);
+      } else if (r) {
+        if (r.name) roleTokens.push(String(r.name));
+        if (r.code) roleTokens.push(String(r.code));
+      }
+    }
+    const normalizedUserRoles = roleTokens
+      .map((r) => r.trim().toLowerCase().replace(/_/g, ' '))
+      .filter(Boolean);
+    const normalizedAllowed = allowedRoles.map((r) =>
+      r.trim().toLowerCase().replace(/_/g, ' ')
+    );
+    return normalizedAllowed.some((role) => normalizedUserRoles.includes(role));
   }
 
   updateUser(data: any): Observable<any> {

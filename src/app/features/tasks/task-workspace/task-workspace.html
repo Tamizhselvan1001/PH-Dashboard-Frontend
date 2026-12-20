@@ -1504,7 +1504,7 @@
             <label class="form-label small fw-semibold mb-1">Attached Images & Documents</label>
             <div class="att-gallery">
               @for (att of selectedAssignment.task_attachments; track att.id) {
-                <a [href]="fileUrl(att.file)" target="_blank" rel="noopener" class="att-item">
+                <a [href]="fileUrl(att.file)" target="_blank" rel="noopener noreferrer" class="att-item">
                   @if (isImageFile(att.file_name || att.file)) {
                     <img [src]="fileUrl(att.file)" [alt]="att.file_name" class="att-thumb" />
                   } @else {
@@ -1513,7 +1513,7 @@
                 </a>
               }
               @for (att of selectedAssignment.attachments; track att.id) {
-                <a [href]="fileUrl(att.file)" target="_blank" rel="noopener" class="att-item">
+                <a [href]="fileUrl(att.file)" target="_blank" rel="noopener noreferrer" class="att-item">
                   @if (isImageFile(att.file_name || att.file)) {
                     <img [src]="fileUrl(att.file)" [alt]="att.file_name" class="att-thumb" />
                   } @else {

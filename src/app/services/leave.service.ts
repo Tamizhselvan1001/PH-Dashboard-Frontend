@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, catchError, throwError } from 'rxjs';
 import { EndPoints } from '../Http/endpoints';
 
@@ -13,8 +13,12 @@ export class HrLeaveService {
     return this.http.get(this.endpoints.leaveTypes);
   }
 
-  getLeaves(empId: string): Observable<any> {
-    return this.http.get(this.endpoints.leaves);
+  getLeaves(empId?: string): Observable<any> {
+    let params = new HttpParams();
+    if (empId && empId.trim()) {
+      params = params.set('emp_id', empId.trim());
+    }
+    return this.http.get(this.endpoints.leaves, { params });
   }
 
   getLeaveDetail(id: number): Observable<any> {

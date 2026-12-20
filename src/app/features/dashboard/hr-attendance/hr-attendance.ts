@@ -1,10 +1,10 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { HttpClient } from '@angular/common/http';
-import { forkJoin } from 'rxjs';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { HrAttendanceService } from '../../../services/attendance.service';
-import { EndPoints } from '../../../Http/endpoints';
+import { downloadBlob } from '../../../shared/utils/download.util';
 
 @Component({
   selector: 'app-hr-attendance',
@@ -48,8 +48,6 @@ export class HrAttendanceComponent implements OnInit {
 
   constructor(
     private attendanceService: HrAttendanceService,
-    private http: HttpClient,
-    private endpoints: EndPoints,
     private cdr: ChangeDetectorRef
   ) {
     this.selectedYear = this.today.getFullYear();
@@ -74,7 +72,7 @@ export class HrAttendanceComponent implements OnInit {
         this.selectedMonth,
         this.selectedDepartment
       ),
-      departments: this.http.get<any[]>(this.endpoints.getDepartments),
+      departments: this.attendanceService.getDepartments().pipe(catchError(() => of([]))),
     }).subscribe({
       next: ({ matrix, departments }) => {
         this.applyMatrixResponse(matrix);
@@ -219,12 +217,10 @@ export class HrAttendanceComponent implements OnInit {
     ]);
     const csv = [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `attendance-matrix-${this.selectedYear}-${String(this.selectedMonth).padStart(2, '0')}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(
+      blob,
+      `attendance-matrix-${this.selectedYear}-${String(this.selectedMonth).padStart(2, '0')}.csv`
+    );
   }
 
   brokenAvatars = new Set<string>();

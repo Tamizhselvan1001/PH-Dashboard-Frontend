@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { AuthGuard } from './services/auth.guard';
 import { DesktopOnlyGuard } from './services/desktop-only.guard';
-import { teleCrmRoleGuard } from './guards/tele-crm-role.guard';
+import { roleGuard, teleCrmRoleGuard } from './guards/tele-crm-role.guard';
 
 export const routes: Routes = [
   // Default → redirect to login
@@ -59,6 +59,7 @@ export const routes: Routes = [
       },
       {
         path: 'hr-checkinout',
+        canActivate: [roleGuard(['Admin', 'Management', 'HR'])],
         loadComponent: () =>
           import('./features/dashboard/hr-checkinout/hr-checkinout').then(
             (m) => m.HrCheckinoutComponent
@@ -66,6 +67,7 @@ export const routes: Routes = [
       },
       {
         path: 'hr-holidays',
+        canActivate: [roleGuard(['Admin', 'Management', 'HR'])],
         loadComponent: () =>
           import('./features/dashboard/hr-holidays/hr-holidays').then(
             (m) => m.HrHolidaysComponent
@@ -73,6 +75,7 @@ export const routes: Routes = [
       },
       {
         path: 'hr-announcements',
+        canActivate: [roleGuard(['Admin', 'Management'])],
         loadComponent: () =>
           import('./features/dashboard/hr-announcements/hr-announcements').then(
             (m) => m.HrAnnouncementsComponent
@@ -80,6 +83,7 @@ export const routes: Routes = [
       },
       {
         path: 'hr-admin',
+        canActivate: [roleGuard(['Admin', 'Management', 'HR'])],
         loadComponent: () =>
           import('./features/dashboard/hr-admin/hr-admin').then(
             (m) => m.HrAdminComponent
@@ -87,6 +91,7 @@ export const routes: Routes = [
       },
       {
         path: 'hr-monitoring',
+        canActivate: [roleGuard(['Admin', 'Management', 'HR'])],
         loadComponent: () =>
           import('./features/dashboard/hr-monitoring/hr-monitoring').then(
             (m) => m.HrMonitoringComponent
@@ -94,37 +99,10 @@ export const routes: Routes = [
       },
       {
         path: 'hr-break-monitoring',
+        canActivate: [roleGuard(['Admin', 'Management', 'HR'])],
         loadComponent: () =>
           import('./features/dashboard/hr-break-monitoring/hr-break-monitoring').then(
             (m) => m.HrBreakMonitoringComponent
-          ),
-      },
-      {
-        path: 'lead-upload',
-        loadComponent: () =>
-          import('./features/leads/lead-upload/lead-upload').then(
-            (m) => m.LeadUploadComponent
-          ),
-      },
-      {
-        path: 'lead-show',
-        loadComponent: () =>
-          import('./features/leads/lead-show/lead-show').then(
-            (m) => m.LeadShowComponent
-          ),
-      },
-      {
-        path: 'call-history',
-        loadComponent: () =>
-          import('./features/leads/call-history/call-history').then(
-            (m) => m.CallHistoryComponent
-          ),
-      },
-      {
-        path: 'lead-history',
-        loadComponent: () =>
-          import('./features/leads/lead-history/lead-history').then(
-            (m) => m.LeadHistoryComponent
           ),
       },
       {
@@ -143,6 +121,7 @@ export const routes: Routes = [
       },
       {
         path: 'approvals',
+        canActivate: [roleGuard(['Admin', 'Management', 'HR'])],
         loadComponent: () =>
           import('./features/dashboard/approvals/approvals').then(
             (m) => m.ApprovalsComponent
@@ -157,6 +136,7 @@ export const routes: Routes = [
       },
       {
         path: 'hr-employee-create',
+        canActivate: [roleGuard(['Admin', 'Management', 'HR'])],
         loadComponent: () =>
           import('./features/dashboard/hr-employee-create/hr-employee-create').then(
             (m) => m.HrEmployeeCreateComponent
@@ -172,6 +152,7 @@ export const routes: Routes = [
       // Asset Management
       {
         path: 'assets/dashboard',
+        canActivate: [roleGuard(['Admin', 'Management', 'Asset Manager'])],
         loadComponent: () =>
           import('./features/assets/asset-dashboard/asset-dashboard').then(
             (m) => m.AssetDashboardComponent
@@ -179,6 +160,7 @@ export const routes: Routes = [
       },
       {
         path: 'assets/inventory',
+        canActivate: [roleGuard(['Admin', 'Management', 'Asset Manager'])],
         loadComponent: () =>
           import('./features/assets/asset-inventory/asset-inventory').then(
             (m) => m.AssetInventoryComponent
@@ -186,6 +168,7 @@ export const routes: Routes = [
       },
       {
         path: 'assets/allocations',
+        canActivate: [roleGuard(['Admin', 'Management', 'Asset Manager'])],
         loadComponent: () =>
           import('./features/assets/asset-allocations/asset-allocations').then(
             (m) => m.AssetAllocationsComponent
@@ -193,6 +176,7 @@ export const routes: Routes = [
       },
       {
         path: 'assets/transfers',
+        canActivate: [roleGuard(['Admin', 'Management', 'Asset Manager'])],
         loadComponent: () =>
           import('./features/assets/asset-transfers/asset-transfers').then(
             (m) => m.AssetTransfersComponent
@@ -200,6 +184,7 @@ export const routes: Routes = [
       },
       {
         path: 'assets/returns',
+        canActivate: [roleGuard(['Admin', 'Management', 'Asset Manager'])],
         loadComponent: () =>
           import('./features/assets/asset-returns/asset-returns').then(
             (m) => m.AssetReturnsComponent
@@ -207,6 +192,7 @@ export const routes: Routes = [
       },
       {
         path: 'assets/maintenance',
+        canActivate: [roleGuard(['Admin', 'Management', 'Asset Manager'])],
         loadComponent: () =>
           import('./features/assets/asset-maintenance/asset-maintenance').then(
             (m) => m.AssetMaintenanceComponent
@@ -214,6 +200,7 @@ export const routes: Routes = [
       },
       {
         path: 'assets/audit',
+        canActivate: [roleGuard(['Admin', 'Management', 'Asset Manager'])],
         loadComponent: () =>
           import('./features/assets/asset-audit/asset-audit').then(
             (m) => m.AssetAuditComponent
@@ -221,6 +208,7 @@ export const routes: Routes = [
       },
       {
         path: 'assets/history',
+        canActivate: [roleGuard(['Admin', 'Management', 'Asset Manager'])],
         loadComponent: () =>
           import('./features/assets/asset-history/asset-history').then(
             (m) => m.AssetHistoryComponent
@@ -228,6 +216,7 @@ export const routes: Routes = [
       },
       {
         path: 'assets/reports',
+        canActivate: [roleGuard(['Admin', 'Management', 'Asset Manager'])],
         loadComponent: () =>
           import('./features/assets/asset-reports/asset-reports').then(
             (m) => m.AssetReportsComponent
@@ -235,6 +224,7 @@ export const routes: Routes = [
       },
       {
         path: 'assets/settings',
+        canActivate: [roleGuard(['Admin', 'Management', 'Asset Manager'])],
         loadComponent: () =>
           import('./features/assets/asset-settings/asset-settings').then(
             (m) => m.AssetSettingsComponent
@@ -250,6 +240,7 @@ export const routes: Routes = [
       // Payroll & Payslips
       {
         path: 'payroll/dashboard',
+        canActivate: [roleGuard(['Management'])],
         loadComponent: () =>
           import('./features/payroll/payroll-dashboard/payroll-dashboard').then(
             (m) => m.PayrollDashboardComponent
@@ -257,6 +248,7 @@ export const routes: Routes = [
       },
       {
         path: 'payroll/salaries',
+        canActivate: [roleGuard(['Management'])],
         loadComponent: () =>
           import('./features/payroll/payroll-salaries/payroll-salaries').then(
             (m) => m.PayrollSalariesComponent
@@ -264,6 +256,7 @@ export const routes: Routes = [
       },
       {
         path: 'payroll/runs',
+        canActivate: [roleGuard(['Management'])],
         loadComponent: () =>
           import('./features/payroll/payroll-runs/payroll-runs').then(
             (m) => m.PayrollRunsComponent
@@ -271,6 +264,7 @@ export const routes: Routes = [
       },
       {
         path: 'payroll/loans',
+        canActivate: [roleGuard(['Management'])],
         loadComponent: () =>
           import('./features/payroll/payroll-loans/payroll-loans').then(
             (m) => m.PayrollLoansComponent
@@ -278,6 +272,7 @@ export const routes: Routes = [
       },
       {
         path: 'payroll/settings',
+        canActivate: [roleGuard(['Management'])],
         loadComponent: () =>
           import('./features/payroll/payroll-settings/payroll-settings').then(
             (m) => m.PayrollSettingsComponent
@@ -285,6 +280,7 @@ export const routes: Routes = [
       },
       {
         path: 'payroll/lop-approvals',
+        canActivate: [roleGuard(['HR', 'Management'])],
         loadComponent: () =>
           import('./features/payroll/payroll-lop-approvals/payroll-lop-approvals').then(
             (m) => m.PayrollLopApprovalsComponent
@@ -292,6 +288,7 @@ export const routes: Routes = [
       },
       {
         path: 'payroll/bank-details',
+        canActivate: [roleGuard(['HR', 'Management'])],
         loadComponent: () =>
           import('./features/payroll/payroll-bank-details/payroll-bank-details').then(
             (m) => m.PayrollBankDetailsComponent
@@ -314,6 +311,7 @@ export const routes: Routes = [
       },
       {
         path: 'exit/approvals',
+        canActivate: [roleGuard(['Admin', 'Management', 'HR', 'Appraisal Manager', 'Team Lead'])],
         loadComponent: () =>
           import('./features/exit-management/exit-approvals/exit-approvals').then(
             (m) => m.ExitApprovalsComponent
@@ -321,6 +319,7 @@ export const routes: Routes = [
       },
       {
         path: 'exit/clearances',
+        canActivate: [roleGuard(['Admin', 'Management', 'HR', 'Asset Manager', 'Finance', 'Appraisal Manager'])],
         loadComponent: () =>
           import('./features/exit-management/exit-clearances/exit-clearances').then(
             (m) => m.ExitClearancesComponent
@@ -336,6 +335,7 @@ export const routes: Routes = [
       },
       {
         path: 'appraisal/reviews',
+        canActivate: [roleGuard(['Admin', 'Management', 'HR', 'Appraisal Manager', 'Team Lead'])],
         loadComponent: () =>
           import('./features/appraisal/appraisal-reviews/appraisal-reviews').then(
             (m) => m.AppraisalReviewsComponent
@@ -343,6 +343,7 @@ export const routes: Routes = [
       },
       {
         path: 'appraisal/setup',
+        canActivate: [roleGuard(['Admin', 'Management', 'HR'])],
         loadComponent: () =>
           import('./features/appraisal/appraisal-setup/appraisal-setup').then(
             (m) => m.AppraisalSetupComponent

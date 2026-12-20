@@ -22,4 +22,8 @@ export class HrHolidaysService {
   createHoliday(data: any): Observable<any> {
     return this.http.post(this.endpoints.holidays, data);
   }
+
+  getOfficeLocations(): Observable<any> {
+    return this.http.get<any>(this.endpoints.officeLocations);
+  }
 }

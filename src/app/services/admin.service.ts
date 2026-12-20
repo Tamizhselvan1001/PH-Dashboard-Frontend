@@ -7,10 +7,6 @@ import { EndPoints } from '../Http/endpoints';
   providedIn: 'root',
 })
 export class HrAdminService {
-  getDepartments() {
-    throw new Error('Method not implemented.');
-  }
-
   constructor(private http: HttpClient, private endpoints: EndPoints) {}
 
   getAttendanceList(params?: any): Observable<any> {
@@ -54,6 +50,24 @@ export class HrAdminService {
 
     return this.http.get(this.endpoints.hrMonitoring, {
       params: httpParams,
+    });
+  }
+
+  exportHRDailyMonitoringCsv(params: {
+    date: string;
+    login_status?: 'logged_in' | 'not_logged_in';
+    location_match?: boolean | string;
+  }): Observable<Blob> {
+    let httpParams = new HttpParams().set('date', params.date).set('csv', 'true');
+    if (params.login_status) {
+      httpParams = httpParams.set('login_status', params.login_status);
+    }
+    if (params.location_match !== undefined && params.location_match !== '') {
+      httpParams = httpParams.set('location_match', String(params.location_match));
+    }
+    return this.http.get(this.endpoints.hrMonitoring, {
+      params: httpParams,
+      responseType: 'blob',
     });
   }
 }

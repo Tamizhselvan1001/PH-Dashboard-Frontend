@@ -68,6 +68,7 @@ export class LeaveRequestComponent implements OnInit {
   }
 
   onDateChange(): void {
+    // UX preview only — backend remains authoritative for leave day calculation
     if (this.startDate && this.endDate) {
       const start = new Date(this.startDate);
       const end = new Date(this.endDate);
