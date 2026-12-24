@@ -11,11 +11,18 @@ import { PoliciesService } from '../../../services/policies.service';
 import { AuthService } from '../../../services/auth.service';
 import { ToastService } from '../../../services/toast.service';
 import { AnnouncementsWidgetComponent } from '../hr-announcements/announcements-widget/announcements-widget';
+import { ManagementDashboardComponent } from './management-dashboard/management-dashboard';
 
 @Component({
   selector: 'app-hr-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, AnnouncementsWidgetComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    RouterModule,
+    AnnouncementsWidgetComponent,
+    ManagementDashboardComponent,
+  ],
   templateUrl: './hr-dashboard.html',
   styleUrls: ['./hr-dashboard.scss'],
 })
@@ -24,6 +31,12 @@ export class HrDashboardComponent implements OnInit, OnDestroy {
   refreshing = false;
   attendanceLoading = false;
   breakLoading = false;
+
+  // Strictly Management-role-only executive dashboard flag
+  isManagementView = false;
+  mgmtDashboard: any = null;
+  mgmtLoading = false;
+  mgmtError = '';
 
   errorMsg = '';
   successMsg = '';
@@ -55,6 +68,7 @@ export class HrDashboardComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.isManagementView = this.authService.isManagementOnly();
     this.loadAll();
     // Refresh live metrics every 60 seconds
     this.refreshTimer = setInterval(() => this.loadAll(true), 60000);
@@ -72,6 +86,10 @@ export class HrDashboardComponent implements OnInit, OnDestroy {
       this.refreshing = !!this.dashboard;
     }
     this.errorMsg = '';
+    if (this.isManagementView) {
+      this.mgmtLoading = true;
+      this.mgmtError = '';
+    }
 
     forkJoin({
       dashboard: this.dashboardService.refreshDashboard(),
@@ -79,12 +97,25 @@ export class HrDashboardComponent implements OnInit, OnDestroy {
       policySummary: this.policiesService
         .getPendingSummary()
         .pipe(catchError(() => of({ total_applicable: 0, pending_count: 0, overdue_count: 0 }))),
+      mgmt: this.isManagementView
+        ? this.dashboardService.getManagementDashboard().pipe(
+            catchError((err) => {
+              this.mgmtError =
+                err?.error?.detail || 'Unable to load organization monitoring telemetry.';
+              return of(null);
+            })
+          )
+        : of(null),
     }).subscribe({
-      next: ({ dashboard, breaks, policySummary }) => {
+      next: ({ dashboard, breaks, policySummary, mgmt }) => {
         this.dashboard = dashboard;
         this.breakSummary = breaks;
         this.pendingPoliciesCount = policySummary?.pending_count || 0;
         this.overduePoliciesCount = policySummary?.overdue_count || 0;
+        if (this.isManagementView && mgmt) {
+          this.mgmtDashboard = mgmt;
+        }
+        this.mgmtLoading = false;
         this.avatarBroken = false;
         if (dashboard && 'profile_picture_url' in dashboard) {
           this.authService.setProfilePictureUrl(dashboard.profile_picture_url || null);
@@ -96,6 +127,7 @@ export class HrDashboardComponent implements OnInit, OnDestroy {
       error: (err) => {
         this.loading = false;
         this.refreshing = false;
+        this.mgmtLoading = false;
         this.errorMsg =
           err?.error?.detail || 'Failed to load dashboard data. Please try again.';
         this.cdr.detectChanges();

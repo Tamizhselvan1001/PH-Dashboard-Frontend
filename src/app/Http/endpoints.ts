@@ -57,6 +57,10 @@ export class EndPoints {
     return this.serverUrl + 'hr/dashboard/';
   }
 
+  get managementDashboard() {
+    return this.serverUrl + 'hr/dashboard/management/';
+  }
+
   // Break Management
   get breakStart() {
     return this.serverUrl + 'hr/breaks/start/';

@@ -48,4 +48,24 @@ describe('AuthService', () => {
     expect(service.hasRole(['Management'])).toBe(false);
     expect(service.hasRole([])).toBe(true);
   });
+
+  it('checks isManagementOnly strictly without superuser/staff/admin/hr bypass', () => {
+    localStorage.setItem(
+      'user',
+      JSON.stringify({ is_superuser: true, is_staff: true, roles: [{ name: 'Admin', code: 'ADMIN' }, { name: 'HR', code: 'HR' }] })
+    );
+    expect(service.isManagementOnly()).toBe(false);
+
+    localStorage.setItem(
+      'user',
+      JSON.stringify({ roles: [{ name: 'Management', code: 'MANAGEMENT' }] })
+    );
+    expect(service.isManagementOnly()).toBe(true);
+
+    localStorage.setItem('user', JSON.stringify({ roles: ['management'] }));
+    expect(service.isManagementOnly()).toBe(true);
+
+    localStorage.setItem('user', '{corrupted');
+    expect(service.isManagementOnly()).toBe(false);
+  });
 });

@@ -1,0 +1,849 @@
+<div class="mgmt-shell">
+  <!-- Pending Policy Alert -->
+  @if (pendingPoliciesCount > 0) {
+    <div
+      class="mgmt-policy-banner mb-3"
+      [class.is-overdue]="overduePoliciesCount > 0"
+      role="alert"
+    >
+      <div class="d-flex align-items-center gap-2 small">
+        <i class="bi bi-journal-bookmark-fill fs-5"></i>
+        <span>
+          <strong>Pending Policy / SOP Acknowledgements:</strong>
+          {{ pendingPoliciesCount }} unread document(s)
+          @if (overduePoliciesCount > 0) {
+            (<strong class="text-danger">{{ overduePoliciesCount }} overdue</strong>)
+          }
+        </span>
+      </div>
+      <a routerLink="/dashboard/policies/library" class="btn btn-sm btn-dark fw-semibold">
+        Read &amp; Acknowledge <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+    </div>
+  }
+
+  <!-- EXECUTIVE MANAGEMENT COMMAND HERO -->
+  <section class="mgmt-hero mb-4">
+    <div class="mgmt-hero-mesh"></div>
+    <div class="mgmt-hero-top">
+      <!-- Identity -->
+      <div class="mgmt-identity">
+        <div class="mgmt-avatar">
+          @if (dashboard?.profile_picture_url && !avatarBroken) {
+            <img
+              [src]="dashboard.profile_picture_url"
+              [alt]="dashboard.employee_name"
+              (error)="avatarBroken = true"
+            />
+          } @else {
+            <span>{{ dashboard?.employee_name?.charAt(0) || 'M' }}</span>
+          }
+          <span class="mgmt-dot" [class.live]="hasCheckedIn && !hasCheckedOut"></span>
+        </div>
+        <div>
+          <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+            <span class="mgmt-badge-crown"><i class="bi bi-shield-lock-fill me-1"></i>MANAGEMENT COMMAND CENTER</span>
+            <span class="mgmt-live-chip">
+              <span class="pulse-ring"></span> Live &bull; {{ asOfTime }}
+            </span>
+          </div>
+          <h2 class="mgmt-title">{{ dashboard?.employee_name }}</h2>
+          <div class="mgmt-meta">
+            <span><i class="bi bi-person-badge me-1"></i>{{ dashboard?.employee_id }}</span>
+            <span>&bull;</span>
+            <span>{{ dashboard?.designation || 'Leadership' }}</span>
+            <span>&bull;</span>
+            <span><i class="bi bi-geo-alt me-1"></i>{{ dashboard?.office || 'Corporate HQ' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact Biometric Console (Keeps ALL Existing Personal Controls) -->
+      <div class="mgmt-console">
+        <div class="mgmt-shift-readout">
+          <div class="readout-label">My Shift Today</div>
+          <div class="readout-value">{{ dailyOutputFormatted }}</div>
+          <div class="readout-sub">{{ remainingTimeText }}</div>
+        </div>
+
+        <div class="mgmt-console-btns">
+          @if (hasWfhRequestToday) {
+            <button type="button" class="mbtn mbtn-muted" disabled>
+              <i class="bi bi-house-heart-fill"></i> {{ wfhRequestLabel }}
+            </button>
+          } @else if (!hasCheckedIn) {
+            <button type="button" class="mbtn mbtn-start" (click)="markArrival.emit()" [disabled]="attendanceLoading">
+              <i class="bi bi-fingerprint"></i> {{ attendanceLoading ? 'Verifying...' : 'Register Arrival' }}
+            </button>
+          } @else if (!hasCheckedOut && remainingMinutes > 0) {
+            <button type="button" class="mbtn mbtn-active" disabled>
+              <i class="bi bi-check2-circle"></i> In ({{ formattedInTime }})
+            </button>
+            <button
+              type="button"
+              class="mbtn mbtn-icon-warn"
+              (click)="openEarlyExit.emit()"
+              [title]="remainingTimeText + ' — Early Exit'"
+            >
+              <i class="bi bi-door-open-fill"></i>
+              <small>{{ remainingTimeBadge }}</small>
+            </button>
+          } @else if (!hasCheckedOut) {
+            <button type="button" class="mbtn mbtn-end" (click)="markExit.emit()" [disabled]="attendanceLoading">
+              <i class="bi bi-box-arrow-right"></i> {{ attendanceLoading ? 'Verifying...' : 'Conclude Shift' }}
+            </button>
+          } @else {
+            <span class="mbtn mbtn-done"><i class="bi bi-patch-check-fill"></i> Shift Completed</span>
+          }
+
+          @if (breakSummary?.is_on_break) {
+            <button type="button" class="mbtn mbtn-break-live" (click)="endBreak.emit()" [disabled]="breakLoading">
+              <i class="bi bi-play-circle-fill"></i> End Break
+            </button>
+          }
+
+          <button
+            type="button"
+            class="mbtn mbtn-refresh"
+            (click)="refresh.emit()"
+            [disabled]="refreshing || mgmtLoading"
+            title="Sync Live Executive Data"
+          >
+            <i class="bi bi-arrow-clockwise" [class.spin]="refreshing || mgmtLoading"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Personal Shift Bar + Command Navigation Tabs -->
+    <div class="mgmt-hero-bottom">
+      <div class="mgmt-tabs" role="tablist">
+        <button
+          type="button"
+          class="mgmt-tab"
+          [class.active]="activeTab === 'overview'"
+          (click)="setTab('overview')"
+        >
+          <i class="bi bi-grid-1x2-fill"></i> Executive Overview
+        </button>
+        <button
+          type="button"
+          class="mgmt-tab"
+          [class.active]="activeTab === 'workforce'"
+          (click)="setTab('workforce')"
+        >
+          <i class="bi bi-people-fill"></i> Live Workforce &amp; Breaks
+          @if ((wf.on_break_now || 0) > 0 || (wf.late || 0) > 0) {
+            <span class="tab-pill">{{ (wf.on_break_now || 0) + (wf.late || 0) }}</span>
+          }
+        </button>
+        <button
+          type="button"
+          class="mgmt-tab"
+          [class.active]="activeTab === 'operations'"
+          (click)="setTab('operations')"
+        >
+          <i class="bi bi-building-gear"></i> Operations &amp; Finance
+          @if ((approvals.total_pending || 0) > 0) {
+            <span class="tab-pill warn">{{ approvals.total_pending }}</span>
+          }
+        </button>
+        <button
+          type="button"
+          class="mgmt-tab"
+          [class.active]="activeTab === 'personal'"
+          (click)="setTab('personal')"
+        >
+          <i class="bi bi-person-workspace"></i> My Workspace
+        </button>
+      </div>
+
+      <div class="mgmt-shift-bar">
+        <div class="d-flex justify-content-between x-small mb-1">
+          <span>Personal 9h Target</span>
+          <strong>{{ shiftCompletionPercent }}%</strong>
+        </div>
+        <div class="shift-track"><div class="shift-fill" [style.width.%]="shiftCompletionPercent"></div></div>
+      </div>
+    </div>
+  </section>
+
+  @if (mgmtError) {
+    <div class="alert alert-warning d-flex align-items-center justify-content-between mb-3 small">
+      <span><i class="bi bi-exclamation-triangle-fill me-2"></i>{{ mgmtError }}</span>
+      <button type="button" class="btn btn-sm btn-outline-dark" (click)="refresh.emit()">Retry</button>
+    </div>
+  }
+
+  @if (mgmtLoading && !mgmt) {
+    <div class="mgmt-panel text-center py-5 mb-4">
+      <div class="spinner-border text-primary mb-2" role="status"></div>
+      <div class="fw-semibold">Loading Organization Monitoring Telemetry...</div>
+      <div class="text-muted small">Aggregating live workforce, breaks, payroll, approvals &amp; Tele-CRM pulse</div>
+    </div>
+  }
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       TAB 1: EXECUTIVE OVERVIEW
+       ════════════════════════════════════════════════════════════════════════ -->
+  @if (activeTab === 'overview') {
+    <!-- Executive Attention Strip -->
+    @if (alerts.length > 0) {
+      <div class="mgmt-alerts-grid mb-4">
+        @for (al of alerts; track al.title) {
+          <button
+            type="button"
+            class="mgmt-alert-chip"
+            [ngClass]="'sev-' + al.severity"
+            (click)="navigate.emit(al.route)"
+          >
+            <div class="al-icon"><i class="bi" [ngClass]="al.icon"></i></div>
+            <div class="al-body">
+              <div class="al-title">{{ al.title }}</div>
+              <div class="al-detail">{{ al.detail }}</div>
+            </div>
+            <i class="bi bi-chevron-right al-arrow"></i>
+          </button>
+        }
+      </div>
+    }
+
+    <!-- 6-Card Organization Pulse KPIs -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="pulse-card accent-emerald" (click)="setTab('workforce')">
+          <div class="pc-label">Org Presence</div>
+          <div class="pc-val">{{ wf.attendance_rate ?? 0 }}%</div>
+          <div class="pc-sub">{{ (wf.present ?? 0) + (wf.wfh ?? 0) }} / {{ wf.total_active ?? 0 }} active</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="pulse-card accent-amber" (click)="setRosterFilter('late'); setTab('workforce')">
+          <div class="pc-label">Late / Early Exit</div>
+          <div class="pc-val">{{ wf.late ?? 0 }} <small>/ {{ wf.early_exits_today ?? 0 }}</small></div>
+          <div class="pc-sub">{{ wf.not_checked_in ?? 0 }} not checked in</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="pulse-card accent-cyan" (click)="setRosterFilter('on_break'); setTab('workforce')">
+          <div class="pc-label">On Break Now</div>
+          <div class="pc-val">{{ wf.on_break_now ?? 0 }}</div>
+          <div class="pc-sub">{{ wf.break_overages_today ?? 0 }} over 60m limit</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="pulse-card accent-rose" (click)="setTab('operations')">
+          <div class="pc-label">Pending Approvals</div>
+          <div class="pc-val">{{ approvals.total_pending ?? 0 }}</div>
+          <div class="pc-sub">{{ approvals.pending_leaves ?? 0 }}L &bull; {{ approvals.pending_wfh ?? 0 }}W &bull; {{ approvals.pending_exits_am ?? 0 }}E</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="pulse-card accent-indigo" (click)="navigate.emit('/dashboard/payroll/runs')">
+          <div class="pc-label">Payroll ({{ payroll.latest_run?.label || '—' }})</div>
+          <div class="pc-val">{{ payroll.latest_run ? formatShortInr(payroll.latest_run.total_net_pay) : '—' }}</div>
+          <div class="pc-sub">{{ payroll.latest_run?.status || 'No run' }} &bull; {{ payroll.unverified_bank_count ?? 0 }} unverified</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="pulse-card accent-violet" (click)="navigate.emit('/dashboard/tele-crm/dashboard')">
+          <div class="pc-label">CRM Verified (Mo)</div>
+          <div class="pc-val">{{ formatShortInr(crm.verified_month_amount) }}</div>
+          <div class="pc-sub">{{ crm.calls_today ?? 0 }} calls today &bull; {{ crm.reported_paid_pending_count ?? 0 }} verify</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Split: Left 8 Cols / Right 4 Cols -->
+    <div class="row g-4">
+      <div class="col-lg-8 d-flex flex-column gap-4">
+        <!-- 7-Day Org Attendance Trend -->
+        <div class="mgmt-panel">
+          <div class="panel-top">
+            <div>
+              <h5 class="panel-heading"><i class="bi bi-bar-chart-fill me-2 text-primary"></i>7-Day Workforce Attendance Trend</h5>
+              <div class="panel-sub">Daily headcount mix across on-site, late, remote, leave &amp; absent</div>
+            </div>
+            <div class="legend-row">
+              <span><i class="lg-dot lg-present"></i>On-Time</span>
+              <span><i class="lg-dot lg-late"></i>Late</span>
+              <span><i class="lg-dot lg-wfh"></i>WFH</span>
+              <span><i class="lg-dot lg-leave"></i>Leave</span>
+              <span><i class="lg-dot lg-absent"></i>Unmarked</span>
+            </div>
+          </div>
+
+          <div class="trend-grid">
+            @for (d of trend7d; track d.date) {
+              <div class="trend-col" [class.is-today]="d.is_today">
+                <div class="trend-rate">
+                  @if (d.is_off_day) {
+                    <span class="off-tag">{{ d.off_label }}</span>
+                  } @else {
+                    {{ d.attendance_rate }}%
+                  }
+                </div>
+                <div class="trend-stack" [title]="d.label + ': ' + d.present + ' on-time, ' + d.late + ' late, ' + d.wfh + ' WFH, ' + d.on_leave + ' leave, ' + d.absent + ' unmarked'">
+                  @if (!d.is_off_day) {
+                    <div class="ts-seg lg-absent" [style.height.%]="trendPct(d.absent)"></div>
+                    <div class="ts-seg lg-leave" [style.height.%]="trendPct(d.on_leave)"></div>
+                    <div class="ts-seg lg-wfh" [style.height.%]="trendPct(d.wfh)"></div>
+                    <div class="ts-seg lg-late" [style.height.%]="trendPct(d.late)"></div>
+                    <div class="ts-seg lg-present" [style.height.%]="trendPct(d.present)"></div>
+                  } @else {
+                    <div class="ts-off-bar"></div>
+                  }
+                </div>
+                <div class="trend-lbl">{{ d.label }}</div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Department Health Matrix -->
+        <div class="mgmt-panel">
+          <div class="panel-top">
+            <div>
+              <h5 class="panel-heading"><i class="bi bi-diagram-3-fill me-2 text-primary"></i>Department Attendance Matrix</h5>
+              <div class="panel-sub">Live breakdown across active teams today</div>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="navigate.emit('/dashboard/hr-monitoring')">
+              Full Monitoring <i class="bi bi-arrow-up-right ms-1"></i>
+            </button>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 mgmt-table">
+              <thead>
+                <tr>
+                  <th>Department</th>
+                  <th class="text-center">Headcount</th>
+                  <th class="text-center">On-Site</th>
+                  <th class="text-center">Late</th>
+                  <th class="text-center">WFH</th>
+                  <th class="text-center">Leave</th>
+                  <th class="text-center">Not In</th>
+                  <th class="text-center">On Break</th>
+                  <th style="min-width: 140px;">Rate</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (dept of departments; track dept.department) {
+                  <tr class="clickable-row" (click)="selectedDept = dept.department; setTab('workforce')">
+                    <td class="fw-semibold">{{ dept.department }}</td>
+                    <td class="text-center">{{ dept.total }}</td>
+                    <td class="text-center text-success fw-semibold">{{ dept.present }}</td>
+                    <td class="text-center" [class.text-warning]="dept.late > 0" [class.fw-bold]="dept.late > 0">{{ dept.late }}</td>
+                    <td class="text-center text-info fw-semibold">{{ dept.wfh }}</td>
+                    <td class="text-center text-secondary">{{ dept.on_leave }}</td>
+                    <td class="text-center" [class.text-danger]="dept.not_checked_in > 0">{{ dept.not_checked_in }}</td>
+                    <td class="text-center">
+                      @if (dept.on_break > 0) {
+                        <span class="badge bg-info-subtle text-info-emphasis">{{ dept.on_break }}</span>
+                      } @else {
+                        <span class="text-muted">0</span>
+                      }
+                    </td>
+                    <td>
+                      <div class="d-flex align-items-center gap-2">
+                        <div class="mini-track flex-grow-1">
+                          <div
+                            class="mini-fill"
+                            [class.good]="dept.attendance_rate >= 85"
+                            [class.mid]="dept.attendance_rate >= 60 && dept.attendance_rate < 85"
+                            [class.low]="dept.attendance_rate < 60"
+                            [style.width.%]="dept.attendance_rate"
+                          ></div>
+                        </div>
+                        <span class="x-small fw-bold" style="min-width: 36px;">{{ dept.attendance_rate }}%</span>
+                      </div>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="9" class="text-center text-muted py-3">No department records found.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Upcoming Exits & Quick Shortcuts -->
+        <div class="row g-3">
+          <div class="col-md-7">
+            <div class="mgmt-panel h-100">
+              <div class="panel-top">
+                <h6 class="panel-heading mb-0"><i class="bi bi-door-open-fill me-2 text-danger"></i>Active Exits &amp; Upcoming LWDs</h6>
+                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" (click)="navigate.emit('/dashboard/exit/approvals')">View All</button>
+              </div>
+              @if ((ops.exits?.upcoming_lwds || []).length > 0) {
+                <div class="d-flex flex-column gap-2">
+                  @for (ex of ops.exits.upcoming_lwds; track ex.id) {
+                    <div class="compact-list-row" (click)="navigate.emit('/dashboard/exit/clearances')">
+                      <div>
+                        <div class="fw-semibold small">{{ ex.name }} <span class="text-muted">({{ ex.emp_id }})</span></div>
+                        <div class="x-small text-muted">{{ ex.department }} &bull; {{ ex.status }}</div>
+                      </div>
+                      <span class="badge bg-light text-dark border">
+                        {{ ex.final_last_working_day || 'LWD TBD' }}
+                      </span>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <div class="text-muted small py-3 text-center">No active resignations in pipeline.</div>
+              }
+            </div>
+          </div>
+
+          <div class="col-md-5">
+            <div class="mgmt-panel h-100">
+              <h6 class="panel-heading mb-3"><i class="bi bi-lightning-charge-fill me-2 text-warning"></i>Executive Quick Links</h6>
+              <div class="quick-grid">
+                <button type="button" class="q-btn" (click)="navigate.emit('/dashboard/hr-break-monitoring')">
+                  <i class="bi bi-cup-hot"></i><span>Breaks</span>
+                </button>
+                <button type="button" class="q-btn" (click)="navigate.emit('/dashboard/hr-attendance')">
+                  <i class="bi bi-calendar3"></i><span>Matrix</span>
+                </button>
+                <button type="button" class="q-btn" (click)="navigate.emit('/dashboard/payroll/dashboard')">
+                  <i class="bi bi-wallet2"></i><span>Payroll</span>
+                </button>
+                <button type="button" class="q-btn" (click)="navigate.emit('/dashboard/appraisal/reviews')">
+                  <i class="bi bi-award"></i><span>Appraisals</span>
+                </button>
+                <button type="button" class="q-btn" (click)="navigate.emit('/dashboard/letters/manage')">
+                  <i class="bi bi-envelope-paper"></i><span>Letters</span>
+                </button>
+                <button type="button" class="q-btn" (click)="navigate.emit('/dashboard/policies/manage')">
+                  <i class="bi bi-journal-check"></i><span>Policies</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT 4 COLS: APPROVALS INBOX + ANNOUNCEMENTS -->
+      <div class="col-lg-4 d-flex flex-column gap-4">
+        <div class="mgmt-panel">
+          <div class="panel-top">
+            <div>
+              <h6 class="panel-heading mb-0"><i class="bi bi-inbox-fill me-2 text-danger"></i>Approvals Command Queue</h6>
+              <div class="panel-sub">Cross-module items awaiting action</div>
+            </div>
+            <span class="badge bg-dark">{{ approvals.total_pending ?? 0 }}</span>
+          </div>
+
+          @if (activeApprovalQueue.length > 0) {
+            <div class="d-flex flex-column gap-2">
+              @for (item of activeApprovalQueue; track item.label) {
+                <button type="button" class="queue-row" (click)="navigate.emit(item.route)">
+                  <div class="qr-icon" [ngClass]="'tone-' + item.tone"><i class="bi" [ngClass]="item.icon"></i></div>
+                  <span class="qr-label">{{ item.label }}</span>
+                  <span class="qr-count" [ngClass]="'tone-' + item.tone">{{ item.count }}</span>
+                </button>
+              }
+            </div>
+          } @else {
+            <div class="text-center py-4 text-muted small">
+              <i class="bi bi-check2-all fs-2 text-success d-block mb-1"></i>
+              All queues are clear!
+            </div>
+          }
+        </div>
+
+        <app-announcements-widget
+          [items]="dashboard?.upcoming_announcements || []"
+          [canManage]="canManageAnnouncements"
+          (changed)="announcementsChanged.emit()"
+        ></app-announcements-widget>
+      </div>
+    </div>
+  }
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       TAB 2: LIVE WORKFORCE & BREAKS
+       ════════════════════════════════════════════════════════════════════════ -->
+  @if (activeTab === 'workforce') {
+    <div class="row g-4">
+      <div class="col-xl-8">
+        <div class="mgmt-panel">
+          <div class="panel-top flex-wrap gap-2">
+            <div>
+              <h5 class="panel-heading mb-0"><i class="bi bi-person-lines-fill me-2 text-primary"></i>Live Employee Status Roster</h5>
+              <div class="panel-sub">Showing {{ filteredRoster.length }} of {{ wf.total_active ?? 0 }} active employees</div>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+              <input
+                type="text"
+                class="form-control form-control-sm"
+                style="width: 190px;"
+                placeholder="Search name / ID..."
+                [(ngModel)]="rosterSearch"
+              />
+              <select class="form-select form-select-sm" style="width: 160px;" [(ngModel)]="selectedDept">
+                <option value="ALL">All Departments</option>
+                @for (d of departmentNames; track d) {
+                  <option [value]="d">{{ d }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="filter-pills mb-3">
+            <button type="button" class="fpill" [class.active]="rosterFilter === 'all'" (click)="setRosterFilter('all')">All</button>
+            <button type="button" class="fpill" [class.active]="rosterFilter === 'on_break'" (click)="setRosterFilter('on_break')">On Break ({{ wf.on_break_now ?? 0 }})</button>
+            <button type="button" class="fpill" [class.active]="rosterFilter === 'late'" (click)="setRosterFilter('late')">Late ({{ wf.late ?? 0 }})</button>
+            <button type="button" class="fpill" [class.active]="rosterFilter === 'not_checked_in'" (click)="setRosterFilter('not_checked_in')">Not In ({{ wf.not_checked_in ?? 0 }})</button>
+            <button type="button" class="fpill" [class.active]="rosterFilter === 'wfh'" (click)="setRosterFilter('wfh')">WFH ({{ wf.wfh ?? 0 }})</button>
+            <button type="button" class="fpill" [class.active]="rosterFilter === 'on_leave'" (click)="setRosterFilter('on_leave')">On Leave ({{ wf.on_leave ?? 0 }})</button>
+            <button type="button" class="fpill" [class.active]="rosterFilter === 'early_exit'" (click)="setRosterFilter('early_exit')">Early Exit ({{ wf.early_exits_today ?? 0 }})</button>
+            <button type="button" class="fpill" [class.active]="rosterFilter === 'present'" (click)="setRosterFilter('present')">Checked In</button>
+          </div>
+
+          <div class="table-responsive" style="max-height: 540px; overflow-y: auto;">
+            <table class="table table-hover align-middle mb-0 mgmt-table">
+              <thead class="sticky-top bg-white">
+                <tr>
+                  <th>Employee</th>
+                  <th>Dept / Office</th>
+                  <th>Status</th>
+                  <th>In / Out</th>
+                  <th class="text-center">Late</th>
+                  <th class="text-center">Breaks</th>
+                  <th>Hours</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (emp of filteredRoster; track emp.emp_id) {
+                  <tr>
+                    <td>
+                      <div class="d-flex align-items-center gap-2">
+                        <div class="roster-avatar">
+                          @if (emp.profile_picture_url && !brokenRosterAvatars.has(emp.emp_id)) {
+                            <img [src]="emp.profile_picture_url" [alt]="emp.name" (error)="onRosterAvatarError(emp.emp_id)" />
+                          } @else {
+                            {{ emp.name?.charAt(0) || 'E' }}
+                          }
+                        </div>
+                        <div>
+                          <div class="fw-semibold small">{{ emp.name }}</div>
+                          <div class="x-small text-muted">{{ emp.emp_id }} &bull; {{ emp.designation }}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="small">{{ emp.department }}</div>
+                      <div class="x-small text-muted">{{ emp.office }}</div>
+                    </td>
+                    <td>
+                      <span class="st-badge" [ngClass]="statusPillClass(emp.status_key)">{{ emp.status_label }}</span>
+                      @if (emp.is_on_break) {
+                        <span class="st-badge st-break ms-1">{{ emp.ongoing_break_type }}</span>
+                      }
+                      @if (emp.is_early_exit) {
+                        <span class="st-badge st-early ms-1" [title]="emp.early_exit_reason">Early Exit</span>
+                      }
+                    </td>
+                    <td class="small">
+                      <div>{{ emp.in_time || '—' }}</div>
+                      <div class="x-small text-muted">{{ emp.out_time || 'Active' }}</div>
+                    </td>
+                    <td class="text-center small">
+                      @if (emp.late_minutes > 0) {
+                        <span class="text-warning fw-bold">{{ emp.late_minutes }}m</span>
+                      } @else {
+                        <span class="text-muted">—</span>
+                      }
+                    </td>
+                    <td class="text-center small">
+                      <span [class.text-danger]="emp.extra_break_minutes > 0" [class.fw-bold]="emp.extra_break_minutes > 0">
+                        {{ emp.total_break_minutes }}m
+                      </span>
+                      @if (emp.extra_break_minutes > 0) {
+                        <div class="x-small text-danger">+{{ emp.extra_break_minutes }}m extra</div>
+                      }
+                    </td>
+                    <td class="small fw-semibold">{{ emp.working_hours }}</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="7" class="text-center text-muted py-4">No employees match the current filter.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-xl-4 d-flex flex-column gap-4">
+        <div class="mgmt-panel">
+          <div class="panel-top">
+            <h6 class="panel-heading mb-0"><i class="bi bi-stopwatch-fill me-2 text-info"></i>Break Watchlist &amp; Overages</h6>
+            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" (click)="navigate.emit('/dashboard/hr-break-monitoring')">Open Monitor</button>
+          </div>
+          @if (breakAlerts.length > 0) {
+            <div class="d-flex flex-column gap-2">
+              @for (b of breakAlerts; track b.emp_id) {
+                <div class="compact-list-row">
+                  <div>
+                    <div class="fw-semibold small">
+                      {{ b.name }}
+                      @if (b.is_ongoing) {
+                        <span class="badge bg-info-subtle text-info-emphasis ms-1">Live</span>
+                      }
+                    </div>
+                    <div class="x-small text-muted">{{ b.department }} &bull; {{ b.break_type }} @if (b.started_at) { (since {{ b.started_at }}) }</div>
+                  </div>
+                  <div class="text-end">
+                    <div class="small fw-bold" [class.text-danger]="b.extra_break_minutes > 0">{{ b.total_break_minutes }}m</div>
+                    @if (b.extra_break_minutes > 0) {
+                      <div class="x-small text-danger">+{{ b.extra_break_minutes }}m over</div>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="text-muted small py-3 text-center">No active breaks or overages today.</div>
+          }
+        </div>
+
+        <div class="mgmt-panel">
+          <h6 class="panel-heading mb-3"><i class="bi bi-door-open me-2 text-warning"></i>Early Exit Log (Today)</h6>
+          @if (earlyExitRoster.length > 0) {
+            <div class="d-flex flex-column gap-2">
+              @for (ex of earlyExitRoster; track ex.emp_id) {
+                <div class="compact-list-row flex-column align-items-start gap-1">
+                  <div class="d-flex justify-content-between w-100">
+                    <span class="fw-semibold small">{{ ex.name }} ({{ ex.emp_id }})</span>
+                    <span class="x-small text-muted">Out: {{ ex.out_time }}</span>
+                  </div>
+                  <div class="x-small text-muted">{{ ex.early_exit_reason || 'No reason provided' }}</div>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="text-muted small py-3 text-center">No early exits recorded today.</div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       TAB 3: OPERATIONS & FINANCE
+       ════════════════════════════════════════════════════════════════════════ -->
+  @if (activeTab === 'operations') {
+    <div class="row g-4">
+      <!-- Payroll Executive Card -->
+      <div class="col-md-6">
+        <div class="mgmt-panel h-100">
+          <div class="panel-top">
+            <div>
+              <h5 class="panel-heading mb-0"><i class="bi bi-wallet2 me-2 text-primary"></i>Payroll &amp; Advances</h5>
+              <div class="panel-sub">Confidential Management-only snapshot</div>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-primary" (click)="navigate.emit('/dashboard/payroll/dashboard')">Open Payroll</button>
+          </div>
+          @if (payroll.latest_run) {
+            <div class="p-3 rounded-3 bg-light mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <strong>{{ payroll.latest_run.label }} Run</strong>
+                <span class="badge bg-dark">{{ payroll.latest_run.status }}</span>
+              </div>
+              <div class="row g-2 small">
+                <div class="col-4"><div class="text-muted x-small">Gross</div><div class="fw-bold">{{ formatInr(payroll.latest_run.total_gross) }}</div></div>
+                <div class="col-4"><div class="text-muted x-small">Deductions</div><div class="fw-bold text-danger">{{ formatInr(payroll.latest_run.total_deductions) }}</div></div>
+                <div class="col-4"><div class="text-muted x-small">Net Pay</div><div class="fw-bold text-success">{{ formatInr(payroll.latest_run.total_net_pay) }}</div></div>
+              </div>
+            </div>
+          } @else {
+            <div class="text-muted small mb-3">No payroll runs generated yet.</div>
+          }
+          <div class="row g-2 small">
+            <div class="col-4"><div class="metric-mini"><span class="mm-val">{{ payroll.active_loans_count ?? 0 }}</span><span class="mm-lbl">Active Loans</span></div></div>
+            <div class="col-4"><div class="metric-mini"><span class="mm-val">{{ formatShortInr(payroll.active_loans_balance) }}</span><span class="mm-lbl">Loan Balance</span></div></div>
+            <div class="col-4"><div class="metric-mini"><span class="mm-val text-warning">{{ payroll.unverified_bank_count ?? 0 }}</span><span class="mm-lbl">Unverified Bank</span></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tele-CRM Fundraising Pulse -->
+      <div class="col-md-6">
+        <div class="mgmt-panel h-100">
+          <div class="panel-top">
+            <div>
+              <h5 class="panel-heading mb-0"><i class="bi bi-telephone-inbound-fill me-2 text-success"></i>Tele-CRM Fundraising Pulse</h5>
+              <div class="panel-sub">Real-time calling &amp; verified donation inflow</div>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-success" (click)="navigate.emit('/dashboard/tele-crm/dashboard')">CRM Board</button>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6"><div class="p-3 rounded-3 bg-success-subtle"><div class="x-small text-muted">Verified This Month</div><div class="fs-5 fw-bold text-success">{{ formatInr(crm.verified_month_amount) }}</div></div></div>
+            <div class="col-6"><div class="p-3 rounded-3 bg-primary-subtle"><div class="x-small text-muted">Verified Today</div><div class="fs-5 fw-bold text-primary">{{ formatInr(crm.verified_today_amount) }}</div></div></div>
+          </div>
+          <div class="row g-2 small">
+            <div class="col-3"><div class="metric-mini"><span class="mm-val">{{ crm.calls_today ?? 0 }}</span><span class="mm-lbl">Calls Today</span></div></div>
+            <div class="col-3"><div class="metric-mini"><span class="mm-val">{{ crm.connected_today ?? 0 }}</span><span class="mm-lbl">Connected</span></div></div>
+            <div class="col-3"><div class="metric-mini"><span class="mm-val">{{ crm.unassigned_tasks ?? 0 }}</span><span class="mm-lbl">Unassigned</span></div></div>
+            <div class="col-3"><div class="metric-mini"><span class="mm-val text-danger">{{ crm.reported_paid_pending_count ?? 0 }}</span><span class="mm-lbl">To Verify</span></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tasks Health -->
+      <div class="col-md-4">
+        <div class="mgmt-panel h-100">
+          <div class="panel-top">
+            <h6 class="panel-heading mb-0"><i class="bi bi-kanban-fill me-2 text-primary"></i>Task Operations</h6>
+            <button type="button" class="btn btn-link btn-sm p-0" (click)="navigate.emit('/dashboard/tasks')">Open</button>
+          </div>
+          <div class="d-flex flex-column gap-2 small">
+            <div class="compact-list-row"><span>Overdue Instances</span><strong class="text-danger">{{ ops.tasks?.overdue ?? 0 }}</strong></div>
+            <div class="compact-list-row"><span>Due Today</span><strong>{{ ops.tasks?.due_today ?? 0 }}</strong></div>
+            <div class="compact-list-row"><span>In Progress</span><strong>{{ ops.tasks?.in_progress ?? 0 }}</strong></div>
+            <div class="compact-list-row"><span>Submitted for Review</span><strong class="text-warning">{{ ops.tasks?.submitted_for_review ?? 0 }}</strong></div>
+            <div class="compact-list-row"><span>Completed Today</span><strong class="text-success">{{ ops.tasks?.completed_today ?? 0 }}</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Assets Health -->
+      <div class="col-md-4">
+        <div class="mgmt-panel h-100">
+          <div class="panel-top">
+            <h6 class="panel-heading mb-0"><i class="bi bi-box-seam-fill me-2 text-info"></i>Asset Portfolio</h6>
+            <button type="button" class="btn btn-link btn-sm p-0" (click)="navigate.emit('/dashboard/assets/dashboard')">Open</button>
+          </div>
+          <div class="d-flex flex-column gap-2 small">
+            <div class="compact-list-row"><span>Total Active Assets</span><strong>{{ ops.assets?.total ?? 0 }}</strong></div>
+            <div class="compact-list-row"><span>Allocated</span><strong>{{ ops.assets?.allocated ?? 0 }}</strong></div>
+            <div class="compact-list-row"><span>Available in Stock</span><strong class="text-success">{{ ops.assets?.available ?? 0 }}</strong></div>
+            <div class="compact-list-row"><span>Under Maintenance</span><strong class="text-warning">{{ ops.assets?.under_maintenance ?? 0 }}</strong></div>
+            <div class="compact-list-row"><span>Open Repair Tickets</span><strong class="text-danger">{{ ops.assets?.open_maintenance ?? 0 }}</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Appraisal, Policies & Letters -->
+      <div class="col-md-4">
+        <div class="mgmt-panel h-100">
+          <div class="panel-top">
+            <h6 class="panel-heading mb-0"><i class="bi bi-shield-check me-2 text-success"></i>Appraisal &amp; Governance</h6>
+            <button type="button" class="btn btn-link btn-sm p-0" (click)="navigate.emit('/dashboard/appraisal/reviews')">Reviews</button>
+          </div>
+          <div class="d-flex flex-column gap-2 small">
+            <div class="compact-list-row"><span>Active Cycle</span><strong class="text-truncate ms-2">{{ ops.appraisals?.cycle_name || 'None' }}</strong></div>
+            <div class="compact-list-row"><span>Appraisals Completed</span><strong>{{ ops.appraisals?.completed ?? 0 }} / {{ ops.appraisals?.enrolled ?? 0 }}</strong></div>
+            <div class="compact-list-row"><span>Pending Final AM Call</span><strong class="text-warning">{{ ops.appraisals?.pending_am ?? 0 }}</strong></div>
+            <div class="compact-list-row"><span>Overdue Policy Docs</span><strong class="text-danger">{{ ops.policies?.overdue_policies_count ?? 0 }}</strong></div>
+            <div class="compact-list-row"><span>Letters Issued (Mo)</span><strong>{{ ops.letters?.issued_this_month ?? 0 }}</strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       TAB 4: MY WORKSPACE (ALL EXISTING PERSONAL HR FEATURES PRESERVED)
+       ════════════════════════════════════════════════════════════════════════ -->
+  @if (activeTab === 'personal') {
+    <!-- Personal 4 KPIs -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-xl-3"><div class="pulse-card accent-indigo"><div class="pc-label">My Attendance</div><div class="pc-val">{{ attendanceRate }}%</div><div class="pc-sub">Current Month</div></div></div>
+      <div class="col-6 col-xl-3"><div class="pulse-card accent-cyan"><div class="pc-label">Cumulative Effort</div><div class="pc-val">{{ monthCumulativeHours }}</div><div class="pc-sub">Avg {{ dashboard?.current_month?.average_daily_hours ?? 0 }}h/day</div></div></div>
+      <div class="col-6 col-xl-3"><div class="pulse-card accent-emerald" (click)="navigate.emit('/dashboard/leave-request')"><div class="pc-label">My Available Leaves</div><div class="pc-val">{{ totalLeaveAvailable }} <small>Days</small></div><div class="pc-sub">Used {{ totalLeaveUsed }} of {{ totalLeaveCap }}</div></div></div>
+      <div class="col-6 col-xl-3"><div class="pulse-card accent-amber"><div class="pc-label">YTD Compliance</div><div class="pc-val">{{ ytdComplianceRate }}%</div><div class="pc-sub">{{ dashboard?.year_to_date?.present ?? 0 }} days present</div></div></div>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-8 d-flex flex-column gap-4">
+        <!-- Full Break Studio -->
+        <div class="mgmt-panel">
+          <div class="panel-top">
+            <div>
+              <h5 class="panel-heading mb-0"><i class="bi bi-cup-hot-fill me-2 text-primary"></i>My Break Studio</h5>
+              <div class="panel-sub">60-minute daily allowance</div>
+            </div>
+            <span class="badge" [ngClass]="(breakSummary?.total_break_minutes ?? 0) > 60 ? 'bg-danger' : 'bg-light text-dark border'">
+              {{ breakSummary?.total_break_minutes ?? 0 }}m / 60m
+            </span>
+          </div>
+
+          @if (breakSummary?.is_on_break) {
+            <div class="d-flex justify-content-between align-items-center p-3 rounded-3 bg-info-subtle mb-3">
+              <div>
+                <div class="fw-bold small">Active Break in Progress</div>
+                <div class="x-small text-muted">Started at {{ breakSummary?.ongoing_break?.start_time ? (breakSummary?.ongoing_break?.start_time | slice:11:16) : 'Now' }}</div>
+              </div>
+              <button type="button" class="btn btn-sm btn-primary" (click)="endBreak.emit()" [disabled]="breakLoading">Conclude Break</button>
+            </div>
+          } @else {
+            <div class="row g-2 mb-3">
+              <div class="col-4"><button type="button" class="btn btn-outline-secondary w-100 py-3" (click)="startBreak.emit('mrg_tea')" [disabled]="breakLoading || !hasCheckedIn || hasCheckedOut || breakSummary?.mrg_tea_taken"><i class="bi bi-cup-hot d-block fs-5 text-warning"></i><span class="small fw-semibold">Morning Tea</span><div class="x-small text-muted">15m</div></button></div>
+              <div class="col-4"><button type="button" class="btn btn-outline-secondary w-100 py-3" (click)="startBreak.emit('lunch')" [disabled]="breakLoading || !hasCheckedIn || hasCheckedOut || breakSummary?.lunch_taken"><i class="bi bi-egg-fried d-block fs-5 text-success"></i><span class="small fw-semibold">Lunch</span><div class="x-small text-muted">30m</div></button></div>
+              <div class="col-4"><button type="button" class="btn btn-outline-secondary w-100 py-3" (click)="startBreak.emit('eve_tea')" [disabled]="breakLoading || !hasCheckedIn || hasCheckedOut || breakSummary?.eve_tea_taken"><i class="bi bi-cup d-block fs-5 text-info"></i><span class="small fw-semibold">Evening Tea</span><div class="x-small text-muted">15m</div></button></div>
+            </div>
+          }
+
+          <div class="row g-2 small">
+            <div class="col-4"><div class="metric-mini"><span class="mm-val">{{ breakSummary?.mrg_tea_minutes ?? 0 }}m</span><span class="mm-lbl">Morning / 15m</span></div></div>
+            <div class="col-4"><div class="metric-mini"><span class="mm-val">{{ breakSummary?.lunch_minutes ?? 0 }}m</span><span class="mm-lbl">Lunch / 30m</span></div></div>
+            <div class="col-4"><div class="metric-mini"><span class="mm-val">{{ breakSummary?.eve_tea_minutes ?? 0 }}m</span><span class="mm-lbl">Evening / 15m</span></div></div>
+          </div>
+        </div>
+
+        <!-- Personal Monthly & YTD -->
+        <div class="mgmt-panel">
+          <div class="panel-top">
+            <h5 class="panel-heading mb-0"><i class="bi bi-pie-chart-fill me-2 text-primary"></i>My Monthly &amp; YTD Record</h5>
+            <span class="badge bg-light text-dark border">{{ dashboard?.current_month?.month_name }} {{ dashboard?.current_month?.year }}</span>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6 col-sm-3"><div class="metric-mini"><span class="mm-val text-success">{{ dashboard?.current_month?.present ?? 0 }}</span><span class="mm-lbl">Present</span></div></div>
+            <div class="col-6 col-sm-3"><div class="metric-mini"><span class="mm-val text-info">{{ dashboard?.current_month?.wfh ?? 0 }}</span><span class="mm-lbl">WFH</span></div></div>
+            <div class="col-6 col-sm-3"><div class="metric-mini"><span class="mm-val text-warning">{{ dashboard?.current_month?.late_days ?? 0 }}</span><span class="mm-lbl">Late</span></div></div>
+            <div class="col-6 col-sm-3"><div class="metric-mini"><span class="mm-val text-danger">{{ dashboard?.current_month?.absent ?? 0 }}</span><span class="mm-lbl">Absent</span></div></div>
+          </div>
+          <div class="d-flex flex-wrap gap-2 x-small text-muted">
+            <span class="badge bg-light text-dark border">YTD Hours: {{ dashboard?.year_to_date?.total_working_hours ?? 0 }}h</span>
+            <span class="badge bg-light text-dark border">YTD Present: {{ dashboard?.year_to_date?.present ?? 0 }}</span>
+            <span class="badge bg-light text-dark border">YTD WFH: {{ dashboard?.year_to_date?.wfh ?? 0 }}</span>
+            <span class="badge bg-light text-dark border">YTD Late: {{ dashboard?.year_to_date?.late_days ?? 0 }}</span>
+            <span class="badge bg-light text-dark border">YTD Half-Days: {{ dashboard?.year_to_date?.half_days ?? 0 }}</span>
+            <span class="badge bg-light text-dark border">YTD Absences: {{ dashboard?.year_to_date?.absent ?? 0 }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4 d-flex flex-column gap-4">
+        <div class="mgmt-panel">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="panel-heading mb-0"><i class="bi bi-wallet2 me-2 text-success"></i>My Leave Balances</h6>
+            <strong class="text-success">{{ totalLeaveAvailable }}d</strong>
+          </div>
+          <div class="mb-3">
+            <div class="d-flex justify-content-between small mb-1"><span>Casual Leave (CL)</span><strong>{{ clRemaining }} avail</strong></div>
+            <div class="mini-track"><div class="mini-fill good" [style.width.%]="clTotal ? (clUsed / clTotal) * 100 : 0"></div></div>
+            <div class="d-flex justify-content-between x-small text-muted mt-1"><span>Used {{ clUsed }}</span><span>Cap {{ clTotal }}</span></div>
+          </div>
+          <div>
+            <div class="d-flex justify-content-between small mb-1"><span>Sick Leave (SL)</span><strong>{{ slRemaining }} avail</strong></div>
+            <div class="mini-track"><div class="mini-fill mid" [style.width.%]="slTotal ? (slUsed / slTotal) * 100 : 0"></div></div>
+            <div class="d-flex justify-content-between x-small text-muted mt-1"><span>Used {{ slUsed }}</span><span>Cap {{ slTotal }}</span></div>
+          </div>
+          <div class="d-flex gap-2 mt-3">
+            <button type="button" class="btn btn-sm btn-outline-primary flex-grow-1" (click)="navigate.emit('/dashboard/leave-request')">Apply Leave</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary flex-grow-1" (click)="navigate.emit('/dashboard/wfh-request')">Apply WFH</button>
+          </div>
+        </div>
+
+        <app-announcements-widget
+          [items]="dashboard?.upcoming_announcements || []"
+          [canManage]="canManageAnnouncements"
+          (changed)="announcementsChanged.emit()"
+        ></app-announcements-widget>
+      </div>
+    </div>
+  }
+</div>

@@ -16,4 +16,8 @@ export class HrDashboardService {
   refreshDashboard(): Observable<any> {
     return this.http.get(this.endpoints.hrDashboard + '?t=' + Date.now());
   }
+
+  getManagementDashboard(): Observable<any> {
+    return this.http.get(this.endpoints.managementDashboard + '?t=' + Date.now());
+  }
 }

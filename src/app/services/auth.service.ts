@@ -139,6 +139,28 @@ export class AuthService {
     return normalizedAllowed.some((role) => normalizedUserRoles.includes(role));
   }
 
+  /**
+   * Strict Management-role-only check (no is_superuser / is_staff / Admin / HR bypass).
+   * Matches backend `core.permissions.is_management_only`.
+   */
+  isManagementOnly(): boolean {
+    const user = this.readStoredUser();
+    for (const r of Array.isArray(user?.roles) ? user.roles : []) {
+      const tokens =
+        typeof r === 'string'
+          ? [r]
+          : r
+          ? [r.name, r.code].filter(Boolean).map(String)
+          : [];
+      for (const t of tokens) {
+        if (t.trim().toLowerCase().replace(/_/g, ' ') === 'management') {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   updateUser(data: any): Observable<any> {
     if (!this.isLoggedIn()) {
       return throwError(() => new Error('User is not authenticated'));
