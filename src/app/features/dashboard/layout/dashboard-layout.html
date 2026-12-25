@@ -340,8 +340,8 @@
         </div>
       }
 
-      <!-- Telecalling CRM Section (Management: All; Telecaller: Workspace; Digital Marketing: Upload & Sources) -->
-      @if (hasRole(['Management', 'Telecaller', 'Digital Marketing'])) {
+      <!-- Telecalling CRM Section (Management: All; Admin: Pledges & Review; Telecaller: Workspace; Digital Marketing: Upload & Sources) -->
+      @if (hasRole(['Management', 'Admin', 'Telecaller', 'Digital Marketing'])) {
         <div class="nav-group">
           <div class="nav-section-title">
             <i class="bi bi-telephone-inbound-fill"></i>
@@ -352,6 +352,11 @@
             @if (hasRole(['Management'])) {
               <a routerLink="/dashboard/tele-crm/dashboard" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
                 <i class="bi bi-graph-up-arrow"></i><span>Overview</span>
+              </a>
+            }
+            @if (hasRole(['Management', 'Admin'])) {
+              <a routerLink="/dashboard/tele-crm/pledges" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
+                <i class="bi bi-cash-coin"></i><span>Pledges &amp; Review</span>
               </a>
             }
             @if (hasRole(['Management', 'Telecaller'])) {

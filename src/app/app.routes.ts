@@ -438,7 +438,14 @@ export const routes: Routes = [
       { path: 'tele-crm/call-history', redirectTo: 'tele-crm/activity', pathMatch: 'full' },
       { path: 'tele-crm/integrity', redirectTo: 'tele-crm/activity', pathMatch: 'full' },
       { path: 'tele-crm/campaigns', redirectTo: 'tele-crm/settings', pathMatch: 'full' },
-      { path: 'tele-crm/pledges', redirectTo: 'tele-crm/dashboard', pathMatch: 'full' },
+      {
+        path: 'tele-crm/pledges',
+        canActivate: [teleCrmRoleGuard(['Management', 'Admin'])],
+        loadComponent: () =>
+          import('./features/tele-crm/tele-crm-pledges/tele-crm-pledges').then(
+            (m) => m.TeleCrmPledgesComponent
+          ),
+      },
     ],
   },
   // Fallback

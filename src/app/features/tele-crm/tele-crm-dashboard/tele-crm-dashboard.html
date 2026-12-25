@@ -90,6 +90,20 @@
       </div>
     }
 
+    <!-- Pledged vs Conversion Review Bar -->
+    <div class="tcrm-panel py-2 px-3 mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2 small border-start border-4 border-info">
+      <div class="d-flex gap-3 flex-wrap align-items-center">
+        <span><i class="bi bi-cash-coin text-info me-1"></i><strong>Pledge &amp; Conversion Review:</strong></span>
+        <span>Open Pledges: <strong class="text-warning-emphasis">{{ k.pledged_open_count || 0 }} (₹{{ k.pledged_open_amount || 0 | number:'1.0-0' }})</strong></span>
+        <span>Pending Review (Converted): <strong class="text-info">{{ k.reported_paid_pending_count || 0 }} (₹{{ k.reported_paid_pending_amount || 0 | number:'1.0-0' }})</strong></span>
+        <span>Verified Paid: <strong class="text-success">₹{{ k.verified_collected_amount | number:'1.0-0' }}</strong></span>
+      </div>
+      <div class="d-flex gap-2">
+        <a routerLink="/dashboard/tele-crm/pledges" [queryParams]="{ tab: 'pledged' }" class="btn btn-sm btn-outline-warning">View Pledged</a>
+        <a routerLink="/dashboard/tele-crm/pledges" [queryParams]="{ tab: 'reported_paid' }" class="btn btn-sm btn-info text-dark fw-semibold">Review Conversions</a>
+      </div>
+    </div>
+
     <!-- Funnel & SLA -->
     <div class="row g-3 mb-3">
       <div class="col-12 col-lg-7">

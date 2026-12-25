@@ -1,0 +1,297 @@
+<div class="tcrm-page">
+  <div class="tcrm-hero-card mb-3">
+    <div>
+      <h4><i class="bi bi-cash-coin me-2"></i>Pledges &amp; Conversion Review</h4>
+      <div class="small opacity-75">
+        Review converted calls sent by telecallers, verify receipts, and monitor open pledged commitments.
+      </div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      @if (isManagement) {
+        <button type="button" class="btn btn-outline-light btn-sm" (click)="markLapsed()">
+          <i class="bi bi-calendar-x me-1"></i>Flag Overdue as Lapsed
+        </button>
+      }
+      <button type="button" class="btn btn-light btn-sm fw-semibold" (click)="loadPledges()">
+        <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+      </button>
+    </div>
+  </div>
+
+  <!-- Summary Status Cards -->
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-md-3">
+      <div
+        class="tcrm-kpi-card"
+        role="button"
+        [class.border-info]="activeTab === 'reported_paid'"
+        (click)="switchTab('reported_paid')"
+      >
+        <div class="kpi-label">Pending Review (Converted)</div>
+        <div class="kpi-val text-info">{{ counts['reported_paid'] || 0 }}</div>
+        <div class="kpi-sub">Needs Admin / Management verification</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div
+        class="tcrm-kpi-card"
+        role="button"
+        [class.border-warning]="activeTab === 'pledged'"
+        (click)="switchTab('pledged')"
+      >
+        <div class="kpi-label">Pledged (Awaiting Payment)</div>
+        <div class="kpi-val text-warning-emphasis">{{ counts['pledged'] || 0 }}</div>
+        <div class="kpi-sub">Open reminder commitments</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div
+        class="tcrm-kpi-card"
+        role="button"
+        [class.border-success]="activeTab === 'verified_paid'"
+        (click)="switchTab('verified_paid')"
+      >
+        <div class="kpi-label">Verified Paid</div>
+        <div class="kpi-val text-success">{{ counts['verified_paid'] || 0 }}</div>
+        <div class="kpi-sub">Confirmed revenue</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div
+        class="tcrm-kpi-card"
+        role="button"
+        [class.border-danger]="activeTab === 'lapsed'"
+        (click)="switchTab('lapsed')"
+      >
+        <div class="kpi-label">Lapsed</div>
+        <div class="kpi-val text-danger">{{ counts['lapsed'] || 0 }}</div>
+        <div class="kpi-sub">Past due date</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs & Search -->
+  <div class="tcrm-panel mb-3 py-2 px-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div class="btn-group btn-group-sm flex-wrap">
+      <button type="button" class="btn" [class.btn-info]="activeTab === 'reported_paid'" [class.btn-outline-secondary]="activeTab !== 'reported_paid'" (click)="switchTab('reported_paid')">
+        Pending Review ({{ counts['reported_paid'] || 0 }})
+      </button>
+      <button type="button" class="btn" [class.btn-warning]="activeTab === 'pledged'" [class.btn-outline-secondary]="activeTab !== 'pledged'" (click)="switchTab('pledged')">
+        Pledged ({{ counts['pledged'] || 0 }})
+      </button>
+      <button type="button" class="btn" [class.btn-success]="activeTab === 'verified_paid'" [class.btn-outline-secondary]="activeTab !== 'verified_paid'" (click)="switchTab('verified_paid')">
+        Verified Paid ({{ counts['verified_paid'] || 0 }})
+      </button>
+      <button type="button" class="btn" [class.btn-danger]="activeTab === 'lapsed'" [class.btn-outline-secondary]="activeTab !== 'lapsed'" (click)="switchTab('lapsed')">
+        Lapsed ({{ counts['lapsed'] || 0 }})
+      </button>
+      <button type="button" class="btn" [class.btn-primary]="activeTab === 'all'" [class.btn-outline-secondary]="activeTab !== 'all'" (click)="switchTab('all')">
+        All
+      </button>
+    </div>
+
+    <div class="input-group input-group-sm" style="max-width: 280px;">
+      <input
+        type="text"
+        class="form-control"
+        [(ngModel)]="searchQuery"
+        placeholder="Search name, code, ref, caller..."
+        (keyup.enter)="loadPledges()"
+      />
+      <button type="button" class="btn btn-outline-primary" (click)="loadPledges()">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="tcrm-table-card">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 small">
+        <thead class="table-light">
+          <tr>
+            <th>Pledge / Lead</th>
+            <th>Contact</th>
+            <th>Telecaller</th>
+            <th>Campaign / Project</th>
+            <th>Amount</th>
+            <th>Mode / Ref</th>
+            <th>Due / Verified</th>
+            <th>Status</th>
+            <th class="text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading) {
+            <tr><td colspan="9" class="text-center py-4 text-muted">Loading entries...</td></tr>
+          } @else {
+            @for (p of pledges; track p.id) {
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ p.pledge_code }}</div>
+                  <div class="x-small text-muted">{{ p.lead_code || '--' }}</div>
+                </td>
+                <td>
+                  <div class="fw-semibold">{{ p.contact_name }}</div>
+                  <div class="x-small text-muted">{{ p.phone || p.masked_phone }} @if (p.language) { · {{ p.language }} }</div>
+                </td>
+                <td>{{ p.caller_name || '--' }}</td>
+                <td>
+                  <div>{{ p.campaign_name || '--' }}</div>
+                  <div class="x-small text-muted">{{ p.project_name || '--' }}</div>
+                </td>
+                <td class="fw-bold">
+                  ₹{{ p.amount | number:'1.0-2' }}
+                  <div class="x-small fw-normal text-muted text-uppercase">{{ p.frequency }}</div>
+                </td>
+                <td>
+                  <div class="text-uppercase x-small fw-semibold">{{ p.payment_mode }}</div>
+                  @if (p.external_reference) {
+                    <div class="x-small text-muted">{{ p.external_reference }}</div>
+                  }
+                </td>
+                <td class="x-small">
+                  @if (p.status === 'verified_paid' && p.verified_at) {
+                    <div class="text-success fw-semibold">{{ p.verified_at | date:'short' }}</div>
+                    <div class="text-muted">by {{ p.verified_by_name || '--' }}</div>
+                  } @else if (p.due_date) {
+                    <span [class.text-danger]="p.is_overdue" [class.fw-bold]="p.is_overdue">
+                      {{ p.due_date }}
+                    </span>
+                    @if (p.is_overdue) {
+                      <span class="badge bg-danger ms-1">Overdue</span>
+                    }
+                  } @else {
+                    <span class="text-muted">{{ p.created_at | date:'shortDate' }}</span>
+                  }
+                </td>
+                <td>
+                  <span class="badge" [ngClass]="statusBadgeClass(p.status)">
+                    {{ statusLabel(p.status) }}
+                  </span>
+                </td>
+                <td class="text-end">
+                  @if (p.status === 'reported_paid') {
+                    <button type="button" class="btn btn-sm btn-success" (click)="openVerifyModal(p)">
+                      <i class="bi bi-patch-check me-1"></i>Verify
+                    </button>
+                  } @else if (p.status === 'pledged' || p.status === 'lapsed') {
+                    <div class="d-flex justify-content-end gap-1 flex-wrap">
+                      <button type="button" class="btn btn-sm btn-outline-info" (click)="openMarkPaidModal(p)">
+                        Mark Paid
+                      </button>
+                      <button type="button" class="btn btn-sm btn-outline-success" (click)="openVerifyModal(p)">
+                        Verify
+                      </button>
+                    </div>
+                  } @else {
+                    <span class="x-small text-muted">—</span>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="9" class="text-center py-4 text-muted">
+                  No {{ activeTab === 'all' ? '' : statusLabel(activeTab).toLowerCase() }} entries found.
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Verify Payment Modal -->
+@if (verifyTarget) {
+  <div class="tcrm-modal-backdrop" (click)="verifyTarget = null">
+    <div class="tcrm-modal-card" (click)="$event.stopPropagation()">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-patch-check text-success me-2"></i>Verify Payment &amp; Convert</h5>
+        <button type="button" class="btn-close" (click)="verifyTarget = null"></button>
+      </div>
+      <div class="alert alert-light border small mb-3">
+        <strong>{{ verifyTarget.contact_name }}</strong> ({{ verifyTarget.pledge_code }} · {{ verifyTarget.lead_code }})<br />
+        <span class="text-muted">Caller: {{ verifyTarget.caller_name || '--' }} · Current status: {{ statusLabel(verifyTarget.status) }}</span>
+      </div>
+      <div class="row g-2 mb-3">
+        <div class="col-6">
+          <label class="form-label small fw-semibold">Verified Amount (₹) *</label>
+          <input type="number" class="form-control form-control-sm" [(ngModel)]="verifyAmount" min="1" />
+        </div>
+        <div class="col-6">
+          <label class="form-label small fw-semibold">Payment Mode</label>
+          <select class="form-select form-select-sm" [(ngModel)]="verifyPaymentMode">
+            <option value="upi">UPI</option>
+            <option value="bank_transfer">Bank Transfer</option>
+            <option value="card">Card</option>
+            <option value="cash">Cash</option>
+            <option value="cheque">Cheque</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="col-12">
+          <label class="form-label small fw-semibold">Bank / Receipt / UTR Reference</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="verifyReceiptId" placeholder="e.g. UTR-123456" />
+        </div>
+        <div class="col-12">
+          <label class="form-label small fw-semibold">Verification Notes</label>
+          <textarea class="form-control form-control-sm" rows="2" [(ngModel)]="verifyNotes" placeholder="Optional confirmation notes..."></textarea>
+        </div>
+      </div>
+      <div class="d-flex justify-content-end gap-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="verifyTarget = null">Cancel</button>
+        <button type="button" class="btn btn-success btn-sm" [disabled]="verifying" (click)="submitVerify()">
+          {{ verifying ? 'Verifying...' : 'Confirm & Mark Converted' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Mark Paid Modal -->
+@if (markPaidTarget) {
+  <div class="tcrm-modal-backdrop" (click)="markPaidTarget = null">
+    <div class="tcrm-modal-card" (click)="$event.stopPropagation()">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-arrow-right-circle text-info me-2"></i>Mark Paid / Send to Review</h5>
+        <button type="button" class="btn-close" (click)="markPaidTarget = null"></button>
+      </div>
+      <div class="alert alert-light border small mb-3">
+        <strong>{{ markPaidTarget.contact_name }}</strong> ({{ markPaidTarget.pledge_code }})
+      </div>
+      <div class="row g-2 mb-3">
+        <div class="col-6">
+          <label class="form-label small fw-semibold">Paid Amount (₹) *</label>
+          <input type="number" class="form-control form-control-sm" [(ngModel)]="markPaidAmount" min="1" />
+        </div>
+        <div class="col-6">
+          <label class="form-label small fw-semibold">Payment Mode</label>
+          <select class="form-select form-select-sm" [(ngModel)]="markPaidMode">
+            <option value="upi">UPI</option>
+            <option value="bank_transfer">Bank Transfer</option>
+            <option value="card">Card</option>
+            <option value="cash">Cash</option>
+            <option value="cheque">Cheque</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="col-12">
+          <label class="form-label small fw-semibold">Receipt / Txn Ref</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="markPaidRef" placeholder="Optional UTR / Ref" />
+        </div>
+        <div class="col-12">
+          <label class="form-label small fw-semibold">Notes</label>
+          <textarea class="form-control form-control-sm" rows="2" [(ngModel)]="markPaidNotes" placeholder="Optional payment details..."></textarea>
+        </div>
+      </div>
+      <div class="d-flex justify-content-end gap-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="markPaidTarget = null">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm" [disabled]="markingPaid" (click)="submitMarkPaid()">
+          {{ markingPaid ? 'Saving...' : 'Move to Pending Review' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

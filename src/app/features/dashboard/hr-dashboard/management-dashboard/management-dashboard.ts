@@ -175,7 +175,7 @@ export class ManagementDashboardComponent {
     return [
       { label: 'Leave Requests', count: a.pending_leaves || 0, icon: 'bi-calendar2-minus', tone: 'amber', route: '/dashboard/approvals' },
       { label: 'WFH Requests', count: a.pending_wfh || 0, icon: 'bi-house-heart', tone: 'indigo', route: '/dashboard/approvals' },
-      { label: 'Paid Pledges to Verify', count: a.reported_paid_pledges || 0, icon: 'bi-cash-coin', tone: 'rose', route: '/dashboard/tele-crm/dashboard' },
+      { label: 'Paid Pledges to Verify', count: a.reported_paid_pledges || 0, icon: 'bi-cash-coin', tone: 'rose', route: '/dashboard/tele-crm/pledges?tab=reported_paid' },
       { label: 'LOP Reviews', count: a.pending_lop_reviews || 0, icon: 'bi-sliders2', tone: 'violet', route: '/dashboard/payroll/lop-approvals' },
       { label: 'Exit Final Calls', count: a.pending_exits_am || 0, icon: 'bi-door-open', tone: 'rose', route: '/dashboard/exit/approvals' },
       { label: 'Exit RM Reviews', count: a.pending_exits_rm || 0, icon: 'bi-person-dash', tone: 'amber', route: '/dashboard/exit/approvals' },

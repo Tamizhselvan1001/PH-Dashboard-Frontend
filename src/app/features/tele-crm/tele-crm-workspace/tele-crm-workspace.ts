@@ -16,6 +16,7 @@ export class TeleCrmWorkspaceComponent implements OnInit, OnDestroy {
   queueCounts: Record<string, number> = {
     new: 0,
     retries: 0,
+    pledged: 0,
     due_today: 0,
     overdue: 0,
     interested_later: 0,
@@ -79,6 +80,14 @@ export class TeleCrmWorkspaceComponent implements OnInit, OnDestroy {
   returnDueDate = '';
   returnExternalRef = '';
   savingReturnCall = false;
+
+  // Mark Pledged Entry Paid / Converted modal state
+  markPaidPledge: any = null;
+  markPaidAmount: number | null = null;
+  markPaidMode = 'upi';
+  markPaidRef = '';
+  markPaidNotes = '';
+  savingMarkPaid = false;
 
   readonly languageOptions = ['Tamil', 'Hindi', 'Telugu', 'Malayalam', 'Kannada', 'English', 'Other'];
   readonly scriptLanguages = ['English', 'Tamil', 'Hindi', 'Telugu', 'Malayalam'] as const;
@@ -585,6 +594,60 @@ export class TeleCrmWorkspaceComponent implements OnInit, OnDestroy {
     const m = Math.floor(secs / 60);
     const s = secs % 60;
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  openMarkPaidModal(pledge: any): void {
+    this.markPaidPledge = pledge;
+    this.markPaidAmount = Number(pledge.amount) > 0 ? Number(pledge.amount) : null;
+    this.markPaidMode = pledge.payment_mode || 'upi';
+    this.markPaidRef = pledge.external_reference || '';
+    this.markPaidNotes = '';
+  }
+
+  submitMarkPaid(): void {
+    if (!this.markPaidPledge || this.savingMarkPaid) return;
+    const amt = Number(this.markPaidAmount);
+    if (!amt || amt <= 0) {
+      this.toast.error('Please enter a valid Paid Amount greater than 0.');
+      return;
+    }
+    this.savingMarkPaid = true;
+    this.crm
+      .markPledgePaid(this.markPaidPledge.id, {
+        paid_amount: amt,
+        payment_mode: this.markPaidMode,
+        external_reference: this.markPaidRef.trim(),
+        notes: this.markPaidNotes.trim(),
+      })
+      .subscribe({
+        next: () => {
+          this.savingMarkPaid = false;
+          const convertedTaskId = this.markPaidPledge.task;
+          this.markPaidPledge = null;
+          this.toast.success('Marked Paid / Converted and sent to Management & Admin review.');
+          this.loadQueues(this.activeQueue);
+          if (this.currentTask?.id === convertedTaskId) {
+            this.openTaskFromQueue(this.currentTask);
+          }
+          this.cdr.detectChanges();
+        },
+        error: () => {
+          this.savingMarkPaid = false;
+          this.cdr.detectChanges();
+        },
+      });
+  }
+
+  get currentOpenPledge(): any {
+    return (this.currentTask?.pledges || []).find((p: any) => p.status === 'pledged') || null;
+  }
+
+  get currentReportedPaidPledge(): any {
+    return (this.currentTask?.pledges || []).find((p: any) => p.status === 'reported_paid') || null;
+  }
+
+  get currentVerifiedPledge(): any {
+    return (this.currentTask?.pledges || []).find((p: any) => p.status === 'verified_paid') || null;
   }
 
   get needsCallbackInput(): boolean {

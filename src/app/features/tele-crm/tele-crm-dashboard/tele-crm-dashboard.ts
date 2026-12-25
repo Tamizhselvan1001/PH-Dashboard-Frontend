@@ -1,12 +1,13 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { TeleCrmService } from '../../../services/tele-crm.service';
 
 @Component({
   selector: 'app-tele-crm-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './tele-crm-dashboard.html',
   styleUrls: ['../tele-crm-shared.scss'],
 })

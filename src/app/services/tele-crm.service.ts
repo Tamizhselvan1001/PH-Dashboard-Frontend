@@ -275,13 +275,18 @@ export class TeleCrmService {
     return this.http.post(`${this.base}allocation/run/`, {});
   }
 
-  // Pledges & Verification (Admin & Management)
-  getPledges(filters: { status?: string; project_id?: any; campaign_id?: any } = {}): Observable<any> {
+  // Pledges & Verification (Admin & Management review; owner Telecaller mark-paid)
+  getPledges(filters: { status?: string; project_id?: any; campaign_id?: any; q?: string } = {}): Observable<any> {
     let params = new HttpParams();
     if (filters.status) params = params.set('status', filters.status);
     if (filters.project_id) params = params.set('project_id', String(filters.project_id));
     if (filters.campaign_id) params = params.set('campaign_id', String(filters.campaign_id));
+    if (filters.q) params = params.set('q', filters.q);
     return this.http.get(`${this.base}pledges/`, { params });
+  }
+
+  markPledgePaid(id: number, payload: any): Observable<any> {
+    return this.http.post(`${this.base}pledges/${id}/mark-paid/`, payload);
   }
 
   verifyPledge(id: number, payload: any): Observable<any> {
