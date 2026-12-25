@@ -7,6 +7,7 @@
         class="icon-btn"
         (click)="toggleSidebar()"
         aria-label="Toggle navigation"
+        title="Toggle menu"
       >
         <i class="bi bi-list"></i>
       </button>
@@ -51,7 +52,7 @@
               (error)="avatarBroken = true"
             />
           } @else {
-            <span class="fw-bold" style="font-size: 0.78rem;">{{ userInitials }}</span>
+            <span class="fw-bold" style="font-size: 0.78rem">{{ userInitials }}</span>
           }
         </button>
 
@@ -80,433 +81,148 @@
     </div>
   </header>
 
-  <!-- Sidebar Drawer Backdrop -->
+  <!-- Mobile Backdrop -->
   @if (sidebarOpen) {
     <div class="sidebar-backdrop" (click)="closeSidebar()"></div>
   }
 
-  <!-- Collapsible Sidebar -->
-  <aside class="sidebar" [class.open]="sidebarOpen">
-    <div class="sidebar-header">
-      <span class="fw-semibold">Navigation</span>
-      <button type="button" class="close-btn" (click)="closeSidebar()" aria-label="Close">
-        <i class="bi bi-x-lg"></i>
-      </button>
-    </div>
+  <!-- Shell Body: Persistent Dual-Pane App Rail + Contextual Sub-Menu + Main Content -->
+  <div class="shell-body">
+    <aside
+      class="dual-nav"
+      [class.mobile-open]="sidebarOpen"
+      [class.submenu-collapsed]="!desktopSubmenuOpen"
+      aria-label="Primary navigation"
+    >
+      <!-- Pane 1: Primary Module Icon Rail -->
+      <div class="app-rail">
+        <div class="rail-modules">
+          @for (mod of visibleModules; track mod.id) {
+            <button
+              type="button"
+              class="rail-btn"
+              [class.active]="activeModule?.id === mod.id"
+              [title]="mod.label"
+              [attr.aria-label]="mod.label"
+              (click)="selectModule(mod.id)"
+            >
+              <i class="bi" [ngClass]="mod.icon"></i>
+              <span class="rail-label">{{ mod.shortLabel }}</span>
+            </button>
+          }
+        </div>
 
-    <nav class="sidebar-nav">
-      <!-- HRMS Section -->
-      @if (hasRole(['Admin', 'Management', 'HR', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Employee', 'Finance', 'Appraisal Manager'])) {
-        <div class="nav-group">
-          <div class="nav-section-title">
-            <i class="bi bi-people-fill"></i>
-            <span>HRMS</span>
+        <div class="rail-footer">
+          <button
+            type="button"
+            class="rail-btn rail-logout"
+            title="Log Out"
+            aria-label="Log Out"
+            (click)="logout()"
+          >
+            <i class="bi bi-box-arrow-right"></i>
+            <span class="rail-label">Exit</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Pane 2: Contextual Sub-Menu for Active Module -->
+      <div class="context-pane">
+        <div class="context-header">
+          <div class="context-title-wrap">
+            <i class="bi" [ngClass]="activeModule?.icon"></i>
+            <span class="context-title">{{ activeModule?.label || 'Menu' }}</span>
           </div>
+          <button
+            type="button"
+            class="close-btn d-lg-none"
+            (click)="closeSidebar()"
+            aria-label="Close navigation"
+          >
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
 
-          <div class="nav-submenu">
-              @if (hasRole(['Admin', 'Management', 'HR', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Employee', 'Finance', 'Appraisal Manager'])) {
-                <a
-                  routerLink="/dashboard/hr-dashboard"
-                  routerLinkActive="active"
-                  class="nav-link-item nav-sub-item"
-                  (click)="closeSidebar()"
-                >
-                  <i class="bi bi-speedometer2"></i>
-                  <span>HR Dashboard</span>
-                </a>
-              }
-              @if (hasRole(['Admin', 'Management', 'HR', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Employee'])) {
-                <a
-                  routerLink="/dashboard/hr-attendance"
-                  routerLinkActive="active"
-                  class="nav-link-item nav-sub-item"
-                  (click)="closeSidebar()"
-                >
-                  <i class="bi bi-calendar3"></i>
-                  <span>Attendance Matrix</span>
-                </a>
-              }
-              @if (hasRole(['Admin', 'Management', 'HR'])) {
-                <a
-                  routerLink="/dashboard/hr-checkinout"
-                  routerLinkActive="active"
-                  class="nav-link-item nav-sub-item"
-                  (click)="closeSidebar()"
-                >
-                  <i class="bi bi-clock-history"></i>
-                  <span>Check In/Out List</span>
-                </a>
-              }
-              @if (hasRole(['Admin', 'Management', 'HR'])) {
-                <a
-                  routerLink="/dashboard/hr-holidays"
-                  routerLinkActive="active"
-                  class="nav-link-item nav-sub-item"
-                  (click)="closeSidebar()"
-                >
-                  <i class="bi bi-calendar-event"></i>
-                  <span>Holidays Calendar</span>
-                </a>
-              }
-              @if (hasRole(['Admin', 'Management'])) {
-                <a
-                  routerLink="/dashboard/hr-announcements"
-                  routerLinkActive="active"
-                  class="nav-link-item nav-sub-item"
-                  (click)="closeSidebar()"
-                >
-                  <i class="bi bi-megaphone"></i>
-                  <span>Announcements</span>
-                </a>
-              }
-              @if (hasRole(['Admin', 'Management', 'HR'])) {
-                <a
-                  routerLink="/dashboard/hr-admin"
-                  routerLinkActive="active"
-                  class="nav-link-item nav-sub-item"
-                  (click)="closeSidebar()"
-                >
-                  <i class="bi bi-shield-lock"></i>
-                  <span>Admin Actions</span>
-                </a>
-              }
-              @if (hasRole(['Admin', 'Management', 'HR'])) {
-                <a
-                  routerLink="/dashboard/hr-monitoring"
-                  routerLinkActive="active"
-                  class="nav-link-item nav-sub-item"
-                  (click)="closeSidebar()"
-                >
-                  <i class="bi bi-display"></i>
-                  <span>Daily Monitoring</span>
-                </a>
-              }
-              @if (hasRole(['Admin', 'Management', 'HR'])) {
-                <a
-                  routerLink="/dashboard/hr-break-monitoring"
-                  routerLinkActive="active"
-                  class="nav-link-item nav-sub-item"
-                  (click)="closeSidebar()"
-                >
-                  <i class="bi bi-cup-hot"></i>
-                  <span>Break Monitoring</span>
-                </a>
-              }
-              @if (hasRole(['Admin', 'Management', 'HR', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Employee'])) {
-                <a
-                  routerLink="/dashboard/leave-request"
-                  routerLinkActive="active"
-                  class="nav-link-item nav-sub-item"
-                  (click)="closeSidebar()"
-                >
-                  <i class="bi bi-calendar-plus"></i>
-                  <span>Leave Request</span>
-                </a>
-              }
-              @if (hasRole(['Admin', 'Management', 'HR', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Employee'])) {
-                <a
-                  routerLink="/dashboard/wfh-request"
-                  routerLinkActive="active"
-                  class="nav-link-item nav-sub-item"
-                  (click)="closeSidebar()"
-                >
-                  <i class="bi bi-house-check"></i>
-                  <span>WFH Request</span>
-                </a>
-              }
-              @if (hasRole(['Admin', 'Management', 'HR'])) {
-                <a
-                  routerLink="/dashboard/approvals"
-                  routerLinkActive="active"
-                  class="nav-link-item nav-sub-item"
-                  (click)="closeSidebar()"
-                >
-                  <i class="bi bi-check2-square"></i>
-                  <span>Approvals</span>
-                </a>
-              }
-              @if (hasRole(['Admin', 'Management', 'HR'])) {
-                <a
-                  routerLink="/dashboard/hr-employee-create"
-                  routerLinkActive="active"
-                  class="nav-link-item nav-sub-item"
-                  (click)="closeSidebar()"
-                >
-                  <i class="bi bi-person-plus"></i>
-                  <span>Employee Directory</span>
-                </a>
-              }
-              @if (hasRole(['Admin', 'Management', 'HR', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Employee', 'Finance', 'Appraisal Manager'])) {
-                <a
-                  routerLink="/dashboard/profile"
-                  routerLinkActive="active"
-                  class="nav-link-item nav-sub-item"
-                  (click)="closeSidebar()"
-                >
-                  <i class="bi bi-person-badge"></i>
-                  <span>My Profile</span>
-                </a>
+        <!-- Quick Jump Search across ALL accessible pages -->
+        <div class="context-search">
+          <i class="bi bi-search search-icon"></i>
+          <input
+            type="text"
+            class="search-input"
+            [(ngModel)]="navSearch"
+            placeholder="Jump to page..."
+            aria-label="Search navigation pages"
+          />
+          @if (navSearch) {
+            <button
+              type="button"
+              class="search-clear"
+              (click)="navSearch = ''"
+              aria-label="Clear search"
+            >
+              <i class="bi bi-x-circle-fill"></i>
+            </button>
+          }
+        </div>
+
+        <nav class="context-list">
+          @if (navSearch.trim()) {
+            <div class="search-meta">
+              {{ searchResults.length }} matching page{{ searchResults.length === 1 ? '' : 's' }}
+            </div>
+            @for (item of searchResults; track item.route) {
+              <a
+                [routerLink]="item.route"
+                routerLinkActive="active"
+                class="nav-link-item"
+                (click)="onNavItemClick(item.moduleId)"
+              >
+                <i class="bi" [ngClass]="item.icon"></i>
+                <span class="nav-text">
+                  <span class="nav-label">{{ item.label }}</span>
+                  <span class="nav-hint">{{ item.moduleLabel }}</span>
+                </span>
+              </a>
+            } @empty {
+              <div class="search-empty">
+                <i class="bi bi-compass fs-4 d-block mb-1"></i>
+                No pages match "{{ navSearch }}"
+              </div>
+            }
+          } @else if (activeModule) {
+            @for (item of activeModule.items; track item.route) {
+              <a
+                [routerLink]="item.route"
+                routerLinkActive="active"
+                class="nav-link-item"
+                (click)="onNavItemClick()"
+              >
+                <i class="bi" [ngClass]="item.icon"></i>
+                <span class="nav-label">{{ item.label }}</span>
+              </a>
+            }
+          }
+        </nav>
+
+        <div class="context-footer">
+          <div class="user-chip">
+            <div class="user-chip-avatar">{{ userInitials }}</div>
+            <div class="user-chip-meta">
+              <div class="user-chip-name">{{ userName }}</div>
+              @if (empId) {
+                <div class="user-chip-id">{{ empId }}</div>
               }
             </div>
-        </div>
-      }
-
-      <!-- Policies, SOPs & Circulars Section -->
-      <div class="nav-group">
-        <div class="nav-section-title">
-          <i class="bi bi-journal-bookmark-fill"></i>
-          <span>Policies, SOPs &amp; Circulars</span>
-        </div>
-
-        <div class="nav-submenu">
-          <a routerLink="/dashboard/policies/library" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-            <i class="bi bi-book"></i><span>Policies &amp; SOPs</span>
-          </a>
-          @if (hasRole(['Admin', 'Management', 'HR'])) {
-            <a routerLink="/dashboard/policies/manage" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-              <i class="bi bi-shield-check"></i><span>Manage &amp; Compliance</span>
-            </a>
-          }
+          </div>
         </div>
       </div>
+    </aside>
 
-      <!-- Asset Management Section -->
-      @if (hasRole(['Admin', 'Management', 'HR', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Employee', 'Asset Manager', 'Appraisal Manager'])) {
-        <div class="nav-group">
-          <div class="nav-section-title">
-            <i class="bi bi-pc-display-horizontal"></i>
-            <span>Asset Management</span>
-          </div>
-
-          <div class="nav-submenu">
-            @if (hasRole(['Admin', 'Management', 'Asset Manager'])) {
-              <a routerLink="/dashboard/assets/dashboard" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-                <i class="bi bi-speedometer2"></i><span>Asset Dashboard</span>
-              </a>
-              <a routerLink="/dashboard/assets/inventory" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-                <i class="bi bi-box-seam"></i><span>Asset Inventory</span>
-              </a>
-              <a routerLink="/dashboard/assets/allocations" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-                <i class="bi bi-person-check"></i><span>Asset Allocation</span>
-              </a>
-              <a routerLink="/dashboard/assets/transfers" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-                <i class="bi bi-arrow-left-right"></i><span>Asset Transfers</span>
-              </a>
-              <a routerLink="/dashboard/assets/returns" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-                <i class="bi bi-arrow-return-left"></i><span>Asset Returns</span>
-              </a>
-              <a routerLink="/dashboard/assets/maintenance" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-                <i class="bi bi-tools"></i><span>Maintenance & Repairs</span>
-              </a>
-              <a routerLink="/dashboard/assets/audit" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-                <i class="bi bi-clipboard-check"></i><span>Asset Audit</span>
-              </a>
-              <a routerLink="/dashboard/assets/history" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-                <i class="bi bi-clock-history"></i><span>Asset History</span>
-              </a>
-              <a routerLink="/dashboard/assets/reports" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-                <i class="bi bi-file-earmark-bar-graph"></i><span>Asset Reports</span>
-              </a>
-              <a routerLink="/dashboard/assets/settings" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-                <i class="bi bi-gear"></i><span>Asset Settings</span>
-              </a>
-            }
-            <a routerLink="/dashboard/assets/my-assets" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-              <i class="bi bi-laptop"></i><span>My Assets & Requests</span>
-            </a>
-          </div>
-        </div>
-      }
-
-      <!-- Task Management Section -->
-      @if (hasRole(['Admin', 'Management', 'HR', 'Digital Marketing', 'Team Lead', 'Telecaller', 'Employee', 'Finance'])) {
-        <div class="nav-group">
-          <div class="nav-section-title">
-            <i class="bi bi-check2-circle"></i>
-            <span>Task Management</span>
-          </div>
-
-          <div class="nav-submenu">
-            <a
-              routerLink="/dashboard/tasks"
-              routerLinkActive="active"
-              class="nav-link-item nav-sub-item"
-              (click)="closeSidebar()"
-            >
-              <i class="bi bi-kanban"></i>
-              <span>Tasks Workspace</span>
-            </a>
-          </div>
-        </div>
-      }
-
-      <!-- Telecalling CRM Section (Management: All; Admin: Pledges & Review; Telecaller: Workspace; Digital Marketing: Upload & Sources) -->
-      @if (hasRole(['Management', 'Admin', 'Telecaller', 'Digital Marketing'])) {
-        <div class="nav-group">
-          <div class="nav-section-title">
-            <i class="bi bi-telephone-inbound-fill"></i>
-            <span>Telecalling CRM</span>
-          </div>
-
-          <div class="nav-submenu">
-            @if (hasRole(['Management'])) {
-              <a routerLink="/dashboard/tele-crm/dashboard" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-                <i class="bi bi-graph-up-arrow"></i><span>Overview</span>
-              </a>
-            }
-            @if (hasRole(['Management', 'Admin'])) {
-              <a routerLink="/dashboard/tele-crm/pledges" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-                <i class="bi bi-cash-coin"></i><span>Pledges &amp; Review</span>
-              </a>
-            }
-            @if (hasRole(['Management', 'Telecaller'])) {
-              <a routerLink="/dashboard/tele-crm/workspace" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-                <i class="bi bi-headset"></i><span>Telecaller Workspace</span>
-              </a>
-            }
-            @if (hasRole(['Management'])) {
-              <a routerLink="/dashboard/tele-crm/leads" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-                <i class="bi bi-people-fill"></i><span>Leads &amp; Contacts</span>
-              </a>
-            }
-            @if (hasRole(['Management', 'Digital Marketing'])) {
-              <a routerLink="/dashboard/tele-crm/imports" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-                <i class="bi bi-cloud-arrow-up"></i><span>Upload &amp; Sources</span>
-              </a>
-            }
-            @if (hasRole(['Management'])) {
-              <a routerLink="/dashboard/tele-crm/activity" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-                <i class="bi bi-telephone-fill"></i><span>Call History &amp; Activity</span>
-              </a>
-            }
-            @if (hasRole(['Management'])) {
-              <a routerLink="/dashboard/tele-crm/settings" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-                <i class="bi bi-gear"></i><span>CRM Setup</span>
-              </a>
-            }
-          </div>
-        </div>
-      }
-
-      <!-- Payroll & Payslips Section -->
-      <div class="nav-group">
-        <div class="nav-section-title">
-          <i class="bi bi-cash-coin"></i>
-          <span>Payroll &amp; Payslips</span>
-        </div>
-
-        <div class="nav-submenu">
-          @if (hasRole(['Management'])) {
-            <a routerLink="/dashboard/payroll/dashboard" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-              <i class="bi bi-speedometer2"></i><span>Payroll Dashboard</span>
-            </a>
-            <a routerLink="/dashboard/payroll/salaries" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-              <i class="bi bi-currency-rupee"></i><span>Salary Structures</span>
-            </a>
-            <a routerLink="/dashboard/payroll/runs" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-              <i class="bi bi-file-earmark-spreadsheet"></i><span>Run Payroll &amp; Payslips</span>
-            </a>
-            <a routerLink="/dashboard/payroll/loans" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-              <i class="bi bi-wallet2"></i><span>Loans &amp; Advances</span>
-            </a>
-            <a routerLink="/dashboard/payroll/settings" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-              <i class="bi bi-gear"></i><span>Payroll Settings</span>
-            </a>
-          }
-          @if (hasRole(['HR', 'Management'])) {
-            <a routerLink="/dashboard/payroll/lop-approvals" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-              <i class="bi bi-clock-history"></i><span>LOP Approvals</span>
-            </a>
-            <a routerLink="/dashboard/payroll/bank-details" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-              <i class="bi bi-bank"></i><span>Bank &amp; Statutory</span>
-            </a>
-          }
-          <a routerLink="/dashboard/payroll/my-payslips" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-            <i class="bi bi-file-earmark-text"></i><span>My Payslips &amp; Bank</span>
-          </a>
-        </div>
-      </div>
-
-      <!-- Yearly Appraisal Section -->
-      <div class="nav-group">
-        <div class="nav-section-title">
-          <i class="bi bi-award-fill"></i>
-          <span>Yearly Appraisal</span>
-        </div>
-
-        <div class="nav-submenu">
-          <a routerLink="/dashboard/appraisal/my" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-            <i class="bi bi-stars"></i><span>My Appraisal &amp; Goals</span>
-          </a>
-          @if (hasRole(['Admin', 'Management', 'HR', 'Appraisal Manager', 'Team Lead'])) {
-            <a routerLink="/dashboard/appraisal/reviews" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-              <i class="bi bi-clipboard2-check"></i><span>Team Reviews</span>
-            </a>
-          }
-          @if (hasRole(['Admin', 'Management', 'HR'])) {
-            <a routerLink="/dashboard/appraisal/setup" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-              <i class="bi bi-sliders2"></i><span>Cycles &amp; Templates</span>
-            </a>
-          }
-        </div>
-      </div>
-
-      <!-- Letters & Others Section -->
-      <div class="nav-group">
-        <div class="nav-section-title">
-          <i class="bi bi-envelope-paper-fill"></i>
-          <span>Letters &amp; Others</span>
-        </div>
-
-        <div class="nav-submenu">
-          <a routerLink="/dashboard/letters/my" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-            <i class="bi bi-file-earmark-text"></i><span>My Letters</span>
-          </a>
-          @if (hasRole(['Management'])) {
-            <a routerLink="/dashboard/letters/manage" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-              <i class="bi bi-folder-check"></i><span>Manage All Letters</span>
-            </a>
-          }
-        </div>
-      </div>
-
-      <!-- Exit Management Section -->
-      <div class="nav-group">
-        <div class="nav-section-title">
-          <i class="bi bi-door-open-fill"></i>
-          <span>Exit Management</span>
-        </div>
-
-        <div class="nav-submenu">
-          <a routerLink="/dashboard/exit/my-resignation" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-            <i class="bi bi-box-arrow-right"></i><span>My Resignation</span>
-          </a>
-          @if (hasRole(['Admin', 'Management', 'HR', 'Appraisal Manager', 'Team Lead'])) {
-            <a routerLink="/dashboard/exit/approvals" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-              <i class="bi bi-clipboard2-check"></i><span>Exit Approvals</span>
-            </a>
-          }
-          @if (hasRole(['Admin', 'Management', 'HR', 'Asset Manager', 'Finance', 'Appraisal Manager'])) {
-            <a routerLink="/dashboard/exit/clearances" routerLinkActive="active" class="nav-link-item nav-sub-item" (click)="closeSidebar()">
-              <i class="bi bi-list-check"></i><span>Clearances &amp; F&amp;F</span>
-            </a>
-          }
-        </div>
-      </div>
-    </nav>
-
-    <div class="sidebar-footer">
-      <button type="button" class="nav-link-item text-danger w-100 border-0 bg-transparent" (click)="logout()">
-        <i class="bi bi-box-arrow-right"></i>
-        <span>Log Out</span>
-      </button>
-    </div>
-  </aside>
-
-  <!-- Main Content -->
-  <main class="shell-content">
-    <router-outlet />
-  </main>
+    <!-- Main Content -->
+    <main class="shell-content">
+      <router-outlet />
+    </main>
+  </div>
 
   <!-- Global Top-Right Toast Notifications -->
   @if (toastService.toasts().length) {
