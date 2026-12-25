@@ -304,12 +304,48 @@ export class TeleCrmLeadsComponent implements OnInit {
     });
   }
 
-  filterByCaller(userId: number): void {
+  filterByCaller(userId: number, status = '', attempts = ''): void {
     this.activeTab = 'all';
     this.filterUnassigned = false;
-    this.filterAssignedTo = this.filterAssignedTo === String(userId) ? '' : String(userId);
+    this.filterStatus = status;
+    this.filterAttempts = attempts;
+    if (!status && !attempts && this.filterAssignedTo === String(userId)) {
+      this.filterAssignedTo = '';
+    } else {
+      this.filterAssignedTo = String(userId);
+    }
     this.allPage = 1;
     this.loadTasks();
+  }
+
+  get targetCallerWorkload(): any {
+    if (!this.targetCallerId) return null;
+    return (this.workload.callers || []).find((c: any) => c.user_id === this.targetCallerId) || null;
+  }
+
+  get pendingAllotCount(): number {
+    if (this.selectedTaskIds.size > 0) return this.selectedTaskIds.size;
+    return Math.min(this.allTasksTotal, Math.max(0, Number(this.bulkAllotCount || 0)));
+  }
+
+  get capacityWarningMessage(): string {
+    const c = this.targetCallerWorkload;
+    if (!c) return '';
+    const adding = this.pendingAllotCount;
+    if (adding <= 0) return '';
+    const currentOpen = Number(c.actionable_open_count ?? c.open_tasks ?? 0);
+    const cap = Number(c.daily_capacity || 0);
+    const projected = currentOpen + adding;
+    if (cap > 0 && projected > cap) {
+      return `Warning: ${c.full_name} already has ${currentOpen} actionable open lead(s) (daily capacity: ${cap}). Allotting ${adding} more will bring them to ${projected} / ${cap}. You can still proceed if needed.`;
+    }
+    return '';
+  }
+
+  callerProgressPercent(c: any): number {
+    const cap = Number(c.daily_capacity || 0);
+    if (cap <= 0) return 0;
+    return Math.min(100, Math.round((Number(c.called_today || 0) / cap) * 100));
   }
 
   toggleTask(id: number): void {

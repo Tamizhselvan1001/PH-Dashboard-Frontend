@@ -28,7 +28,7 @@ export class TeleCrmSettingsComponent implements OnInit {
     campaign_type: 'new_lead',
     script: '',
     scripts_by_language: this.emptyScripts(),
-    max_retry_attempts: 4,
+    max_retry_attempts: 2,
     sla_first_contact_minutes: 15,
     cost_spent: 0,
   };
@@ -100,7 +100,7 @@ export class TeleCrmSettingsComponent implements OnInit {
           campaign_type: 'new_lead',
           script: '',
           scripts_by_language: this.emptyScripts(),
-          max_retry_attempts: 4,
+          max_retry_attempts: 2,
           sla_first_contact_minutes: 15,
           cost_spent: 0,
         };

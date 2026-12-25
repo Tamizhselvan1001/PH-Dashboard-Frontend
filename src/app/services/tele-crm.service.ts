@@ -293,6 +293,10 @@ export class TeleCrmService {
     return this.http.post(`${this.base}pledges/${id}/verify/`, payload);
   }
 
+  rejectPledge(id: number, reason: string, outcome: 'return_to_caller' | 'cancel_no_payment' = 'return_to_caller'): Observable<any> {
+    return this.http.post(`${this.base}pledges/${id}/reject/`, { reason, outcome });
+  }
+
   markLapsedPledges(): Observable<any> {
     return this.http.post(`${this.base}pledges/mark-lapsed/`, {});
   }

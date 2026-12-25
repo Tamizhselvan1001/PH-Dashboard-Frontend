@@ -17,6 +17,7 @@ export class TeleCrmWorkspaceComponent implements OnInit, OnDestroy {
     new: 0,
     retries: 0,
     pledged: 0,
+    payment_rejected: 0,
     due_today: 0,
     overdue: 0,
     interested_later: 0,
@@ -376,6 +377,14 @@ export class TeleCrmWorkspaceComponent implements OnInit, OnDestroy {
     else this.followUpDate = iso;
   }
 
+  setPledgeDueDays(days: number, forReturnModal = false): void {
+    const dt = new Date();
+    dt.setDate(dt.getDate() + days);
+    const iso = dt.toISOString().slice(0, 10);
+    if (forReturnModal) this.returnDueDate = iso;
+    else this.pledgeDueDate = iso;
+  }
+
   submitDisposition(): void {
     if (!this.currentTask || !this.activeAttempt || !this.selectedDisposition || this.savingDisposition) {
       return;
@@ -403,11 +412,15 @@ export class TeleCrmWorkspaceComponent implements OnInit, OnDestroy {
         this.toast.error('Please enter a valid Pledge Amount greater than 0.');
         return;
       }
+      if (!this.pledgeDueDate) {
+        this.toast.error('Please select a Follow-up / Due Date for this Pledged call.');
+        return;
+      }
       payload.pledge_amount = amt;
       payload.pledge_frequency = this.pledgeFrequency;
       payload.pledge_payment_mode = this.pledgePaymentMode;
       payload.pledge_project_id = this.pledgeProjectId;
-      payload.pledge_due_date = this.pledgeDueDate || null;
+      payload.pledge_due_date = this.pledgeDueDate;
       payload.external_reference = this.externalReference;
     } else if (this.selectedDisposition === 'connected_paid') {
       const amt = Number(this.pledgeAmount);
@@ -511,10 +524,14 @@ export class TeleCrmWorkspaceComponent implements OnInit, OnDestroy {
         this.toast.error('Please enter a valid Pledge Amount greater than 0.');
         return;
       }
+      if (!this.returnDueDate) {
+        this.toast.error('Please select a Follow-up / Due Date for this Pledged call.');
+        return;
+      }
       payload.pledge_amount = amt;
       payload.pledge_frequency = this.returnFrequency;
       payload.pledge_payment_mode = this.returnPaymentMode;
-      payload.pledge_due_date = this.returnDueDate || null;
+      payload.pledge_due_date = this.returnDueDate;
       payload.external_reference = this.returnExternalRef;
     } else if (this.returnDisposition === 'connected_paid') {
       const amt = Number(this.returnAmount);
@@ -640,6 +657,10 @@ export class TeleCrmWorkspaceComponent implements OnInit, OnDestroy {
 
   get currentOpenPledge(): any {
     return (this.currentTask?.pledges || []).find((p: any) => p.status === 'pledged') || null;
+  }
+
+  get currentRejectedPledge(): any {
+    return (this.currentTask?.pledges || []).find((p: any) => p.status === 'payment_rejected') || null;
   }
 
   get currentReportedPaidPledge(): any {

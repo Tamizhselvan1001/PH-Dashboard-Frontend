@@ -14,13 +14,14 @@ import { ToastService } from '../../../services/toast.service';
   styleUrls: ['../tele-crm-shared.scss'],
 })
 export class TeleCrmPledgesComponent implements OnInit {
-  activeTab: 'reported_paid' | 'pledged' | 'verified_paid' | 'lapsed' | 'all' = 'reported_paid';
+  activeTab: 'reported_paid' | 'pledged' | 'payment_rejected' | 'verified_paid' | 'lapsed' | 'cancelled' | 'all' = 'reported_paid';
   searchQuery = '';
   loading = false;
   pledges: any[] = [];
   counts: Record<string, number> = {
     pledged: 0,
     reported_paid: 0,
+    payment_rejected: 0,
     verified_paid: 0,
     lapsed: 0,
     cancelled: 0,
@@ -35,6 +36,12 @@ export class TeleCrmPledgesComponent implements OnInit {
   verifyReceiptId = '';
   verifyNotes = '';
   verifying = false;
+
+  // Reject Modal (Management & Admin — NEVER sends back to pledged!)
+  rejectTarget: any = null;
+  rejectReason = '';
+  rejectOutcome: 'return_to_caller' | 'cancel_no_payment' = 'return_to_caller';
+  rejecting = false;
 
   // Mark Paid Modal (moves pledged -> reported_paid review)
   markPaidTarget: any = null;
@@ -56,14 +63,14 @@ export class TeleCrmPledgesComponent implements OnInit {
     this.isManagement = this.auth.hasRole(['Management']);
     this.route.queryParamMap.subscribe((params) => {
       const tab = (params.get('tab') || '').trim();
-      if (['reported_paid', 'pledged', 'verified_paid', 'lapsed', 'all'].includes(tab)) {
+      if (['reported_paid', 'pledged', 'payment_rejected', 'verified_paid', 'lapsed', 'cancelled', 'all'].includes(tab)) {
         this.activeTab = tab as any;
       }
       this.loadPledges();
     });
   }
 
-  switchTab(tab: 'reported_paid' | 'pledged' | 'verified_paid' | 'lapsed' | 'all'): void {
+  switchTab(tab: 'reported_paid' | 'pledged' | 'payment_rejected' | 'verified_paid' | 'lapsed' | 'cancelled' | 'all'): void {
     this.activeTab = tab;
     this.loadPledges();
   }
@@ -176,13 +183,44 @@ export class TeleCrmPledgesComponent implements OnInit {
     });
   }
 
+  openRejectModal(pledge: any): void {
+    this.rejectTarget = pledge;
+    this.rejectReason = '';
+    this.rejectOutcome = 'return_to_caller';
+  }
+
+  submitReject(): void {
+    if (!this.rejectTarget || this.rejecting) return;
+    if (!this.rejectReason.trim()) {
+      this.toast.error('Please enter a rejection reason.');
+      return;
+    }
+    this.rejecting = true;
+    this.crm
+      .rejectPledge(this.rejectTarget.id, this.rejectReason.trim(), this.rejectOutcome)
+      .subscribe({
+        next: (res) => {
+          this.rejecting = false;
+          this.rejectTarget = null;
+          this.toast.success(res?.detail || 'Entry rejected.');
+          this.loadPledges();
+          this.cdr.detectChanges();
+        },
+        error: () => {
+          this.rejecting = false;
+          this.cdr.detectChanges();
+        },
+      });
+  }
+
   statusLabel(status: string): string {
     const map: Record<string, string> = {
-      pledged: 'Pledged (Awaiting Payment)',
+      pledged: 'Pledged (Follow-Up)',
       reported_paid: 'Converted — Pending Review',
+      payment_rejected: 'Rejected (Caller Action)',
       verified_paid: 'Verified Paid',
       lapsed: 'Lapsed',
-      cancelled: 'Cancelled',
+      cancelled: 'Cancelled (No Payment)',
     };
     return map[status] || status;
   }
@@ -191,6 +229,7 @@ export class TeleCrmPledgesComponent implements OnInit {
     const map: Record<string, string> = {
       pledged: 'bg-warning-subtle text-dark border border-warning-subtle',
       reported_paid: 'bg-info-subtle text-dark border border-info-subtle',
+      payment_rejected: 'bg-danger-subtle text-danger border border-danger-subtle',
       verified_paid: 'bg-success-subtle text-success border border-success-subtle',
       lapsed: 'bg-danger-subtle text-danger border border-danger-subtle',
       cancelled: 'bg-secondary-subtle text-muted',

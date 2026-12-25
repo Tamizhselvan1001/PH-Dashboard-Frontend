@@ -16,24 +16,61 @@
     </div>
   </div>
 
-  <!-- Telecaller Workload Strip (Click to filter All Leads by Telecaller) -->
+  <!-- Telecaller Workload Strip (Clear Called Today vs Daily Capacity + Actionable Breakdown) -->
   <div class="row g-2 mb-3">
     @for (c of workload.callers; track c.user_id) {
-      <div class="col-6 col-md-3">
+      <div class="col-12 col-sm-6 col-xl-3">
         <div
-          class="tcrm-kpi-card"
+          class="tcrm-kpi-card h-100"
           style="cursor: pointer;"
           [class.border-primary]="filterAssignedTo === ('' + c.user_id) && activeTab === 'all'"
           (click)="filterByCaller(c.user_id)"
         >
-          <div class="d-flex justify-content-between">
+          <div class="d-flex justify-content-between align-items-center">
             <div class="fw-semibold small">{{ c.full_name }}</div>
             <span class="badge" [class.bg-success]="c.is_available" [class.bg-secondary]="!c.is_available">
               {{ c.is_available ? 'Avail' : 'Away' }}
             </span>
           </div>
-          <div class="kpi-val mt-1">{{ c.open_tasks }} <span class="fs-6 fw-normal text-muted">/ {{ c.daily_capacity }}</span></div>
-          <div class="x-small text-muted">{{ (c.languages || []).join(', ') || 'Any' }} · Click to filter</div>
+          <div class="d-flex justify-content-between align-items-baseline mt-1">
+            <div class="kpi-val mb-0" style="font-size: 1.35rem;">
+              {{ c.called_today || 0 }}
+              <span class="fs-6 fw-normal text-muted">/ {{ c.daily_capacity }}</span>
+            </div>
+            <span class="x-small text-muted">Called Today</span>
+          </div>
+          <div class="progress my-2" style="height: 5px;">
+            <div
+              class="progress-bar"
+              [class.bg-primary]="callerProgressPercent(c) < 80"
+              [class.bg-warning]="callerProgressPercent(c) >= 80 && callerProgressPercent(c) < 100"
+              [class.bg-danger]="callerProgressPercent(c) >= 100"
+              [style.width.%]="callerProgressPercent(c)"
+            ></div>
+          </div>
+          <div class="d-flex flex-wrap gap-1 x-small" (click)="$event.stopPropagation()">
+            <button type="button" class="badge border-0 bg-primary-subtle text-primary" (click)="filterByCaller(c.user_id, 'assigned', 'fresh')">
+              Fresh: {{ c.fresh_count || 0 }}
+            </button>
+            <button type="button" class="badge border-0 bg-warning-subtle text-dark" (click)="filterByCaller(c.user_id, 'in_progress', 'no_answer')">
+              Retries: {{ c.retries_count || 0 }}
+            </button>
+            <button type="button" class="badge border-0 bg-info-subtle text-dark" (click)="filterByCaller(c.user_id, 'follow_up', '')">
+              Due: {{ c.due_today_count || 0 }}
+            </button>
+            <button type="button" class="badge border-0 bg-light text-muted border" (click)="filterByCaller(c.user_id, 'interested_later', '')">
+              Later: {{ c.later_count || 0 }}
+            </button>
+            <span class="badge bg-success-subtle text-success">
+              Pledged: {{ c.pledged_count || 0 }}
+            </span>
+            @if ((c.rejected_count || 0) > 0) {
+              <span class="badge bg-danger text-white">
+                Rejected: {{ c.rejected_count }}
+              </span>
+            }
+          </div>
+          <div class="x-small text-muted mt-1">{{ (c.languages || []).join(', ') || 'Any' }} · Open now: {{ c.actionable_open_count ?? c.open_tasks }}</div>
         </div>
       </div>
     }
@@ -190,6 +227,12 @@
         </div>
 
         <!-- Bulk Allotment Toolbar -->
+        @if (capacityWarningMessage) {
+          <div class="alert alert-warning py-1 px-2 mt-2 mb-0 x-small d-flex align-items-center gap-2">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <span>{{ capacityWarningMessage }}</span>
+          </div>
+        }
         <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mt-2 pt-2 border-top">
           <div class="x-small text-muted">
             Matching <strong>{{ allTasksTotal }}</strong> lead(s) across <strong>{{ allTotalPages }}</strong> page(s)

@@ -79,11 +79,17 @@
       <button type="button" class="btn" [class.btn-warning]="activeTab === 'pledged'" [class.btn-outline-secondary]="activeTab !== 'pledged'" (click)="switchTab('pledged')">
         Pledged ({{ counts['pledged'] || 0 }})
       </button>
+      <button type="button" class="btn" [class.btn-danger]="activeTab === 'payment_rejected'" [class.btn-outline-secondary]="activeTab !== 'payment_rejected'" (click)="switchTab('payment_rejected')">
+        Rejected ({{ counts['payment_rejected'] || 0 }})
+      </button>
       <button type="button" class="btn" [class.btn-success]="activeTab === 'verified_paid'" [class.btn-outline-secondary]="activeTab !== 'verified_paid'" (click)="switchTab('verified_paid')">
         Verified Paid ({{ counts['verified_paid'] || 0 }})
       </button>
       <button type="button" class="btn" [class.btn-danger]="activeTab === 'lapsed'" [class.btn-outline-secondary]="activeTab !== 'lapsed'" (click)="switchTab('lapsed')">
         Lapsed ({{ counts['lapsed'] || 0 }})
+      </button>
+      <button type="button" class="btn" [class.btn-secondary]="activeTab === 'cancelled'" [class.btn-outline-secondary]="activeTab !== 'cancelled'" (click)="switchTab('cancelled')">
+        Cancelled ({{ counts['cancelled'] || 0 }})
       </button>
       <button type="button" class="btn" [class.btn-primary]="activeTab === 'all'" [class.btn-outline-secondary]="activeTab !== 'all'" (click)="switchTab('all')">
         All
@@ -154,12 +160,19 @@
                   @if (p.status === 'verified_paid' && p.verified_at) {
                     <div class="text-success fw-semibold">{{ p.verified_at | date:'short' }}</div>
                     <div class="text-muted">by {{ p.verified_by_name || '--' }}</div>
+                  } @else if ((p.status === 'payment_rejected' || p.status === 'cancelled') && p.rejection_reason) {
+                    <div class="text-danger fw-semibold">{{ p.rejection_reason }}</div>
+                    @if (p.rejected_by_name) {
+                      <div class="text-muted">by {{ p.rejected_by_name }}</div>
+                    }
                   } @else if (p.due_date) {
-                    <span [class.text-danger]="p.is_overdue" [class.fw-bold]="p.is_overdue">
+                    <span [class.text-danger]="p.is_overdue" [class.text-warning-emphasis]="p.is_due_today" [class.fw-bold]="p.is_overdue || p.is_due_today">
                       {{ p.due_date }}
                     </span>
                     @if (p.is_overdue) {
                       <span class="badge bg-danger ms-1">Overdue</span>
+                    } @else if (p.is_due_today) {
+                      <span class="badge bg-warning text-dark ms-1">Due Today</span>
                     }
                   } @else {
                     <span class="text-muted">{{ p.created_at | date:'shortDate' }}</span>
@@ -172,9 +185,14 @@
                 </td>
                 <td class="text-end">
                   @if (p.status === 'reported_paid') {
-                    <button type="button" class="btn btn-sm btn-success" (click)="openVerifyModal(p)">
-                      <i class="bi bi-patch-check me-1"></i>Verify
-                    </button>
+                    <div class="d-flex justify-content-end gap-1 flex-wrap">
+                      <button type="button" class="btn btn-sm btn-success" (click)="openVerifyModal(p)">
+                        <i class="bi bi-patch-check me-1"></i>Verify
+                      </button>
+                      <button type="button" class="btn btn-sm btn-outline-danger" (click)="openRejectModal(p)">
+                        <i class="bi bi-x-circle me-1"></i>Reject
+                      </button>
+                    </div>
                   } @else if (p.status === 'pledged' || p.status === 'lapsed') {
                     <div class="d-flex justify-content-end gap-1 flex-wrap">
                       <button type="button" class="btn btn-sm btn-outline-info" (click)="openMarkPaidModal(p)">
@@ -290,6 +308,52 @@
         <button type="button" class="btn btn-outline-secondary btn-sm" (click)="markPaidTarget = null">Cancel</button>
         <button type="button" class="btn btn-primary btn-sm" [disabled]="markingPaid" (click)="submitMarkPaid()">
           {{ markingPaid ? 'Saving...' : 'Move to Pending Review' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Reject Payment Modal -->
+@if (rejectTarget) {
+  <div class="tcrm-modal-backdrop" (click)="rejectTarget = null">
+    <div class="tcrm-modal-card" (click)="$event.stopPropagation()">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-x-circle text-danger me-2"></i>Reject Payment Verification</h5>
+        <button type="button" class="btn-close" (click)="rejectTarget = null"></button>
+      </div>
+      <div class="alert alert-light border small mb-3">
+        <strong>{{ rejectTarget.contact_name }}</strong> ({{ rejectTarget.pledge_code }} · ₹{{ rejectTarget.amount | number:'1.0-2' }})<br />
+        <span class="text-muted">Caller: {{ rejectTarget.caller_name || '--' }} · Ref: {{ rejectTarget.external_reference || 'None' }}</span>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label small fw-semibold d-block">What should happen to this lead? *</label>
+        <div class="form-check p-2 border rounded mb-2" [class.bg-light]="rejectOutcome === 'return_to_caller'">
+          <input class="form-check-input ms-0 me-2" type="radio" id="rejReturn" name="rejectOutcome" value="return_to_caller" [(ngModel)]="rejectOutcome" />
+          <label class="form-check-label small" for="rejReturn">
+            <strong>Send back to Telecaller's Rejected Payments Queue</strong>
+            <div class="x-small text-muted">Does <strong>NOT</strong> return to Pledged. Caller gets the rejection reason, can re-submit payment details for review, or mark any other status.</div>
+          </label>
+        </div>
+        <div class="form-check p-2 border rounded" [class.bg-light]="rejectOutcome === 'cancel_no_payment'">
+          <input class="form-check-input ms-0 me-2" type="radio" id="rejCancel" name="rejectOutcome" value="cancel_no_payment" [(ngModel)]="rejectOutcome" />
+          <label class="form-check-label small" for="rejCancel">
+            <strong>Cancel / No Payment (Close Permanently)</strong>
+            <div class="x-small text-muted">Closes the lead and records it under Cancelled with no verified revenue.</div>
+          </label>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Rejection Reason *</label>
+        <textarea class="form-control form-control-sm" rows="3" [(ngModel)]="rejectReason" placeholder="e.g., No payment received in bank statement / Wrong UTR number..."></textarea>
+      </div>
+
+      <div class="d-flex justify-content-end gap-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="rejectTarget = null">Cancel</button>
+        <button type="button" class="btn btn-danger btn-sm" [disabled]="!rejectReason.trim() || rejecting" (click)="submitReject()">
+          {{ rejecting ? 'Rejecting...' : (rejectOutcome === 'return_to_caller' ? 'Reject & Return to Caller' : 'Reject & Cancel') }}
         </button>
       </div>
     </div>
