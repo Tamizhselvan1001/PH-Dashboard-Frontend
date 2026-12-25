@@ -8,7 +8,7 @@
     <div class="d-flex align-items-center gap-2 flex-wrap">
       @if (isReadOnly) {
         <span class="badge bg-info-subtle text-dark border px-2 py-1">
-          <i class="bi bi-eye me-1"></i>Read-Only Access (All Tasks)
+          <i class="bi bi-eye me-1"></i>Read-Only (My &amp; Team Tasks)
         </span>
       }
       @if (canManage) {
@@ -64,9 +64,11 @@
       </button>
       @if (tasksDropdownOpen) {
         <div class="tab-dropdown-menu">
-          <button type="button" class="tab-dropdown-item" [class.active]="activeTab === 'all'" (click)="switchTab('all')">
-            <i class="bi bi-grid"></i> All Tasks
-          </button>
+          @if (canViewAll) {
+            <button type="button" class="tab-dropdown-item" [class.active]="activeTab === 'all'" (click)="switchTab('all')">
+              <i class="bi bi-grid"></i> All Tasks
+            </button>
+          }
           <button type="button" class="tab-dropdown-item" [class.active]="activeTab === 'my'" (click)="switchTab('my')">
             <i class="bi bi-person-check"></i> My Tasks
           </button>
@@ -100,166 +102,141 @@
     }
   </div>
 
-  <!-- ═══ TAB 1: TASK DASHBOARD ═══ -->
+  <!-- ═══ TAB 1: TASK DASHBOARD (COMPACT) ═══ -->
   @if (activeTab === 'dashboard') {
-    <div class="card-panel mb-3">
-      <div class="row g-2 align-items-end">
-        <div class="col-md-3">
-          <label class="form-label small fw-semibold">Department</label>
-          <select class="form-select form-select-sm" [(ngModel)]="filterDepartment">
-            <option value="">All Departments</option>
-            @for (d of departments; track d.name) {
-              <option [value]="d.name">{{ d.name }}</option>
-            }
-          </select>
-        </div>
-        <div class="col-md-3">
-          <label class="form-label small fw-semibold">From Date</label>
-          <input type="date" class="form-control form-control-sm" [(ngModel)]="filterDateFrom" />
-        </div>
-        <div class="col-md-3">
-          <label class="form-label small fw-semibold">To Date</label>
-          <input type="date" class="form-control form-control-sm" [(ngModel)]="filterDateTo" />
-        </div>
-        <div class="col-md-3 d-flex gap-2">
-          <button type="button" class="btn btn-primary btn-sm" (click)="applyCurrentFilters()">Filter</button>
-          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="resetFilters()">Reset</button>
+    <div class="card-panel compact-panel mb-2">
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <select class="form-select form-select-sm" style="width: 175px;" [(ngModel)]="filterDepartment">
+          <option value="">All Departments</option>
+          @for (d of departments; track d.name) {
+            <option [value]="d.name">{{ d.name }}</option>
+          }
+        </select>
+        <input type="date" class="form-control form-control-sm" style="width: 145px;" [(ngModel)]="filterDateFrom" title="From Date" />
+        <input type="date" class="form-control form-control-sm" style="width: 145px;" [(ngModel)]="filterDateTo" title="To Date" />
+        <button type="button" class="btn btn-primary btn-sm" (click)="applyCurrentFilters()">Filter</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="resetFilters()">Reset</button>
+
+        <div class="ms-auto d-flex flex-wrap gap-1 align-items-center x-small">
+          <span class="mini-chip">Daily: <strong>{{ reportData.kpis?.daily_tasks || 0 }}</strong></span>
+          <span class="mini-chip">Weekly: <strong>{{ reportData.kpis?.weekly_tasks || 0 }}</strong></span>
+          <span class="mini-chip">Monthly: <strong>{{ reportData.kpis?.monthly_tasks || 0 }}</strong></span>
+          <span class="mini-chip">Indiv: <strong>{{ reportData.kpis?.individual_tasks || 0 }}</strong></span>
+          <span class="mini-chip">Team: <strong>{{ reportData.kpis?.team_tasks || 0 }}</strong></span>
         </div>
       </div>
     </div>
 
-    <div class="kpi-grid mb-3">
-      <div class="kpi-card kpi-primary">
-        <div class="kpi-top">
-          <span class="kpi-label">Total Tasks</span>
-          <span class="kpi-icon-pill pill-purple"><i class="bi bi-layers"></i></span>
-        </div>
-        <strong class="kpi-val">{{ reportData.kpis?.total_tasks || 0 }}</strong>
+    <div class="compact-kpi-row mb-2">
+      <div class="ckpi ckpi-purple">
+        <span class="ckpi-lbl">Total</span>
+        <strong class="ckpi-val">{{ reportData.kpis?.total_tasks || 0 }}</strong>
       </div>
-      <div class="kpi-card">
-        <div class="kpi-top">
-          <span class="kpi-label">Today's Tasks</span>
-          <span class="kpi-icon-pill pill-indigo"><i class="bi bi-calendar-check"></i></span>
-        </div>
-        <strong class="kpi-val">{{ reportData.kpis?.todays_tasks || 0 }}</strong>
+      <div class="ckpi ckpi-indigo">
+        <span class="ckpi-lbl">Today</span>
+        <strong class="ckpi-val">{{ reportData.kpis?.todays_tasks || 0 }}</strong>
       </div>
-      <div class="kpi-card">
-        <div class="kpi-top">
-          <span class="kpi-label">Daily Tasks</span>
-          <span class="kpi-icon-pill pill-amber"><i class="bi bi-sun"></i></span>
-        </div>
-        <strong class="kpi-val">{{ reportData.kpis?.daily_tasks || 0 }}</strong>
+      <div class="ckpi">
+        <span class="ckpi-lbl">Pending</span>
+        <strong class="ckpi-val text-secondary">{{ reportData.kpis?.pending_tasks || 0 }}</strong>
       </div>
-      <div class="kpi-card">
-        <div class="kpi-top">
-          <span class="kpi-label">Weekly Tasks</span>
-          <span class="kpi-icon-pill pill-cyan"><i class="bi bi-calendar-week"></i></span>
-        </div>
-        <strong class="kpi-val">{{ reportData.kpis?.weekly_tasks || 0 }}</strong>
+      <div class="ckpi ckpi-blue">
+        <span class="ckpi-lbl">In Progress</span>
+        <strong class="ckpi-val text-primary">{{ reportData.kpis?.in_progress_tasks || 0 }}</strong>
       </div>
-      <div class="kpi-card">
-        <div class="kpi-top">
-          <span class="kpi-label">Monthly Tasks</span>
-          <span class="kpi-icon-pill pill-purple"><i class="bi bi-calendar-month"></i></span>
-        </div>
-        <strong class="kpi-val">{{ reportData.kpis?.monthly_tasks || 0 }}</strong>
+      <div class="ckpi ckpi-green">
+        <span class="ckpi-lbl">Completed</span>
+        <strong class="ckpi-val text-success">{{ reportData.kpis?.completed_tasks || 0 }}</strong>
       </div>
-      <div class="kpi-card">
-        <div class="kpi-top">
-          <span class="kpi-label">Individual</span>
-          <span class="kpi-icon-pill pill-slate"><i class="bi bi-person"></i></span>
-        </div>
-        <strong class="kpi-val">{{ reportData.kpis?.individual_tasks || 0 }}</strong>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-top">
-          <span class="kpi-label">Team Tasks</span>
-          <span class="kpi-icon-pill pill-indigo"><i class="bi bi-people"></i></span>
-        </div>
-        <strong class="kpi-val">{{ reportData.kpis?.team_tasks || 0 }}</strong>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-top">
-          <span class="kpi-label">Pending</span>
-          <span class="kpi-icon-pill pill-slate"><i class="bi bi-hourglass-split"></i></span>
-        </div>
-        <strong class="kpi-val text-secondary">{{ reportData.kpis?.pending_tasks || 0 }}</strong>
-      </div>
-      <div class="kpi-card kpi-info">
-        <div class="kpi-top">
-          <span class="kpi-label">In Progress</span>
-          <span class="kpi-icon-pill pill-blue"><i class="bi bi-lightning-charge"></i></span>
-        </div>
-        <strong class="kpi-val text-primary">{{ reportData.kpis?.in_progress_tasks || 0 }}</strong>
-      </div>
-      <div class="kpi-card kpi-success">
-        <div class="kpi-top">
-          <span class="kpi-label">Completed</span>
-          <span class="kpi-icon-pill pill-green"><i class="bi bi-check2-circle"></i></span>
-        </div>
-        <strong class="kpi-val text-success">{{ reportData.kpis?.completed_tasks || 0 }}</strong>
-      </div>
-      <div class="kpi-card kpi-danger">
-        <div class="kpi-top">
-          <span class="kpi-label">Overdue</span>
-          <span class="kpi-icon-pill pill-red"><i class="bi bi-exclamation-octagon"></i></span>
-        </div>
-        <strong class="kpi-val text-danger">{{ reportData.kpis?.overdue_tasks || 0 }}</strong>
+      <div class="ckpi ckpi-red" style="cursor: pointer;" (click)="filterOverdueOnly = true; switchTab(canViewAll ? 'all' : 'my')">
+        <span class="ckpi-lbl">Overdue</span>
+        <strong class="ckpi-val text-danger">{{ reportData.kpis?.overdue_tasks || 0 }}</strong>
       </div>
     </div>
 
-    <div class="row g-3">
+    <div class="row g-2">
       <div class="col-lg-6">
-        <div class="card-panel h-100">
-          <h6 class="fw-bold mb-3">Department-wise Performance</h6>
-          @for (d of reportData.department_performance; track d.name) {
-            <div class="mb-2">
-              <div class="d-flex justify-content-between small mb-1">
-                <span class="fw-semibold">{{ d.name }}</span>
-                <span>{{ d.completed }}/{{ d.total }} ({{ d.completion_percent }}%)</span>
-              </div>
-              <div class="progress" style="height: 8px;">
-                <div class="progress-bar bg-success" [style.width.%]="d.completion_percent"></div>
-              </div>
+        <div class="card-panel compact-panel h-100">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <h6 class="fw-bold mb-0 small">Department Performance <span class="badge bg-light text-dark border ms-1">{{ reportData.department_performance?.length || 0 }}</span></h6>
+            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none small" (click)="showDeptPanel = !showDeptPanel">
+              {{ showDeptPanel ? 'Hide' : 'Show' }}
+            </button>
+          </div>
+          @if (showDeptPanel) {
+            <div class="compact-scroll-box">
+              @for (d of reportData.department_performance; track d.name) {
+                <div class="mb-2">
+                  <div class="d-flex justify-content-between small mb-1">
+                    <span class="fw-semibold">{{ d.name }}</span>
+                    <span>{{ d.completed }}/{{ d.total }} ({{ d.completion_percent }}%)</span>
+                  </div>
+                  <div class="progress" style="height: 6px;">
+                    <div class="progress-bar bg-success" [style.width.%]="d.completion_percent"></div>
+                  </div>
+                </div>
+              } @empty {
+                <p class="text-muted small mb-0 py-2">No department task data yet.</p>
+              }
             </div>
-          } @empty {
-            <p class="text-muted small mb-0">No department task data yet.</p>
           }
         </div>
       </div>
       <div class="col-lg-6">
-        <div class="card-panel h-100">
-          <h6 class="fw-bold mb-3">Overdue Task Alerts</h6>
-          @for (o of reportData.overdue_list; track o.id) {
-            <div class="d-flex justify-content-between align-items-center border-bottom py-2 small">
-              <div>
-                <div class="fw-semibold">{{ o.task_title }}</div>
-                <span class="text-muted">{{ o.instance_code }} • Due {{ o.due_date }}</span>
-              </div>
-              <span class="badge-pill badge-danger">Overdue</span>
+        <div class="card-panel compact-panel h-100">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <h6 class="fw-bold mb-0 small">Overdue Task Alerts <span class="badge bg-danger-subtle text-danger ms-1">{{ reportData.overdue_list?.length || 0 }}</span></h6>
+            <div class="d-flex align-items-center gap-2">
+              @if ((reportData.overdue_list?.length || 0) > 0) {
+                <button type="button" class="btn btn-link btn-sm p-0 text-danger text-decoration-none small" (click)="filterOverdueOnly = true; switchTab(canViewAll ? 'all' : 'my')">
+                  View All
+                </button>
+              }
+              <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none small" (click)="showOverduePanel = !showOverduePanel">
+                {{ showOverduePanel ? 'Hide' : 'Show' }}
+              </button>
             </div>
-          } @empty {
-            <p class="text-muted small mb-0">No overdue tasks right now.</p>
+          </div>
+          @if (showOverduePanel) {
+            <div class="compact-scroll-box">
+              @for (o of reportData.overdue_list; track o.id) {
+                <div class="d-flex justify-content-between align-items-center border-bottom py-1 small">
+                  <div class="text-truncate me-2">
+                    <span class="fw-semibold">{{ o.task_title }}</span>
+                    <span class="text-muted ms-1">({{ o.instance_code }} &bull; Due {{ o.due_date }})</span>
+                  </div>
+                  <span class="badge-pill badge-danger flex-shrink-0">Overdue</span>
+                </div>
+              } @empty {
+                <p class="text-muted small mb-0 py-2">No overdue tasks right now.</p>
+              }
+            </div>
           }
         </div>
       </div>
 
       <div class="col-12">
-        <div class="card-panel">
+        <div class="card-panel compact-panel">
           <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
-            <h6 class="fw-bold mb-0">
+            <h6 class="fw-bold mb-0 small">
               Active Tasks Overview ({{ totalCount }})
               @if (totalPages > 1) {
-                <span class="small fw-normal text-muted ms-1">&bull; Page {{ page }} of {{ totalPages }}</span>
+                <span class="fw-normal text-muted ms-1">&bull; Page {{ page }} of {{ totalPages }}</span>
               }
             </h6>
-            <button type="button" class="btn btn-outline-primary btn-xs" (click)="switchTab(canManage ? 'all' : 'my')">
-              Open Full View
-            </button>
+            <div class="d-flex align-items-center gap-2">
+              <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none small" (click)="showActiveOverview = !showActiveOverview">
+                {{ showActiveOverview ? 'Collapse' : 'Expand' }}
+              </button>
+              <button type="button" class="btn btn-outline-primary btn-xs" (click)="switchTab(canViewAll ? 'all' : 'my')">
+                Open Full View
+              </button>
+            </div>
           </div>
-          <div class="table-responsive">
+          @if (showActiveOverview) {
+          <div class="table-responsive compact-table-scroll">
             <table class="table table-sm table-hover align-middle mb-0 task-table-clean">
-              <thead>
+              <thead class="sticky-top bg-white">
                 <tr>
                   <th class="text-nowrap">Code</th>
                   <th>Task & Department</th>
@@ -280,7 +257,12 @@
                     </td>
                     <td><span class="badge-pill" [ngClass]="priorityBadgeClass(inst.priority)">{{ inst.priority }}</span></td>
                     <td class="small text-nowrap">{{ inst.reporter_name || 'System' }}</td>
-                    <td class="small text-nowrap">{{ inst.due_date }}</td>
+                    <td class="small text-nowrap">
+                      {{ inst.due_date }}
+                      @if (inst.due_time) {
+                        <div class="x-small text-muted">{{ inst.due_time | slice:0:5 }}</div>
+                      }
+                    </td>
                     <td><span class="badge-pill" [ngClass]="statusBadgeClass(inst.status)">{{ inst.status }}</span></td>
                     <td class="small">
                       @if (inst.assignments?.length) {
@@ -345,6 +327,7 @@
                 </button>
               </div>
             </div>
+          }
           }
         </div>
       </div>
@@ -467,15 +450,19 @@
                   <label class="form-check-label small fw-semibold">Schedule Active</label>
                 </div>
               </div>
-              <div class="col-md-4">
+              <div class="col-md-3">
                 <label class="form-label small fw-semibold">Start Date</label>
                 <input type="date" class="form-control form-control-sm" [(ngModel)]="createForm.start_date" />
               </div>
-              <div class="col-md-4">
+              <div class="col-md-3">
                 <label class="form-label small fw-semibold">Due Date</label>
                 <input type="date" class="form-control form-control-sm" [(ngModel)]="createForm.due_date" />
               </div>
-              <div class="col-md-4">
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold">Due Time <small class="text-muted fw-normal">(Optional)</small></label>
+                <input type="time" class="form-control form-control-sm" [(ngModel)]="createForm.due_time" />
+              </div>
+              <div class="col-md-3">
                 <label class="form-label small fw-semibold">Estimated Hours</label>
                 <select class="form-select form-select-sm" [(ngModel)]="estimatedHoursPreset" (change)="onEstimatedHoursPresetChange()">
                   @for (opt of estimatedHourOptions; track opt.value) {
@@ -500,17 +487,13 @@
                   <div class="recurrence-box">
                     <h6 class="fw-bold small text-uppercase mb-2">Recurrence Rules ({{ createForm.frequency }})</h6>
                     <div class="row g-2">
-                      <div class="col-md-4">
+                      <div class="col-md-6">
                         <label class="form-label small">Recurrence Start</label>
                         <input type="date" class="form-control form-control-sm" [(ngModel)]="createForm.recurrence_start_date" />
                       </div>
-                      <div class="col-md-4">
+                      <div class="col-md-6">
                         <label class="form-label small">Recurrence End (Optional)</label>
                         <input type="date" class="form-control form-control-sm" [(ngModel)]="createForm.recurrence_end_date" />
-                      </div>
-                      <div class="col-md-4">
-                        <label class="form-label small">Due Time</label>
-                        <input type="time" class="form-control form-control-sm" [(ngModel)]="createForm.due_time" />
                       </div>
 
                       @if (createForm.frequency === 'DAILY') {
@@ -1110,90 +1093,230 @@
     }
   }
 
-  <!-- ═══ TAB 9: TASK REQUESTS ═══ -->
+  <!-- ═══ TAB 9: TASK REQUESTS (SELF-ONLY WITH FULL TASK DETAILS) ═══ -->
   @if (activeTab === 'requests') {
-    @if (!isReadOnly) {
-      <div class="card-panel mb-3">
-        <h6 class="fw-bold mb-2">New Inter-Department Task Request</h6>
-        <div class="row g-2">
-          <div class="col-md-4">
-            <input type="text" class="form-control form-control-sm" [(ngModel)]="requestForm.title" placeholder="Request Title *" />
+    <div class="card-panel compact-panel mb-2">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+          <h6 class="fw-bold mb-0">Task Requests <span class="badge bg-light text-dark border ms-1">{{ requests.length }}</span></h6>
+          <small class="text-muted">Any employee can request a task strictly for themselves — all task allotment details are captured upfront.</small>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" (click)="showRequestForm = !showRequestForm">
+          <i class="bi" [class.bi-plus-circle]="!showRequestForm" [class.bi-chevron-up]="showRequestForm"></i>
+          {{ showRequestForm ? ' Hide Form' : ' New Self Task Request' }}
+        </button>
+      </div>
+
+      @if (showRequestForm) {
+        <div class="border-top mt-2 pt-2">
+          <div class="alert alert-info py-1 px-2 small mb-2 d-flex align-items-center gap-2">
+            <i class="bi bi-person-check-fill"></i>
+            <span>This request is <strong>strictly for you</strong>. Upon approval, the task (with full schedule &amp; details below) will be assigned to your account.</span>
           </div>
-          <div class="col-md-2">
-            <select
-              class="form-select form-select-sm"
-              [(ngModel)]="requestForm.requesting_department"
-              [disabled]="!canManage && !!currentEmployeeDepartment"
-            >
-              <option value="">From Dept</option>
-              @for (d of departments; track d.name) { <option [value]="d.name">{{ d.name }}</option> }
-            </select>
-          </div>
-          <div class="col-md-2">
-            <select class="form-select form-select-sm" [(ngModel)]="requestForm.requested_department">
-              <option value="">To Dept</option>
-              @for (d of departments; track d.name) { <option [value]="d.name">{{ d.name }}</option> }
-            </select>
-          </div>
-          <div class="col-md-2">
-            <select class="form-select form-select-sm" [(ngModel)]="requestForm.priority">
-              <option value="LOW">Low</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="HIGH">High</option>
-              <option value="URGENT">Urgent</option>
-            </select>
-          </div>
-          <div class="col-md-2">
-            <input type="date" class="form-control form-control-sm" [(ngModel)]="requestForm.required_date" />
-          </div>
-          <div class="col-md-10">
-            <input type="text" class="form-control form-control-sm" [(ngModel)]="requestForm.description" placeholder="Request description..." />
-          </div>
-          <div class="col-md-2">
-            <button type="button" class="btn btn-primary btn-sm w-100" (click)="submitTaskRequest()">Submit Request</button>
+          <div class="row g-2">
+            <div class="col-md-6">
+              <label class="form-label x-small fw-semibold mb-1">Task Title *</label>
+              <input type="text" class="form-control form-control-sm" [(ngModel)]="requestForm.title" placeholder="Clear task title *" />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label x-small fw-semibold mb-1">Project</label>
+              <select class="form-select form-select-sm" [(ngModel)]="requestForm.project">
+                <option value="">-- Optional Project --</option>
+                @for (p of projects; track p.id) { <option [value]="p.id">{{ p.name }}</option> }
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label x-small fw-semibold mb-1">Target Department</label>
+              <input
+                type="text"
+                class="form-control form-control-sm bg-light"
+                [value]="currentEmployeeDepartment || 'My Department'"
+                readonly
+                disabled
+              />
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label x-small fw-semibold mb-1">Description</label>
+              <textarea rows="2" class="form-control form-control-sm" [(ngModel)]="requestForm.description" placeholder="Scope and expected deliverables..."></textarea>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label x-small fw-semibold mb-1">Instructions / Checklist</label>
+              <textarea rows="2" class="form-control form-control-sm" [(ngModel)]="requestForm.instructions" placeholder="Steps, acceptance criteria, references..."></textarea>
+            </div>
+
+            <div class="col-6 col-md-2">
+              <label class="form-label x-small fw-semibold mb-1">Task Type</label>
+              <select class="form-select form-select-sm" [(ngModel)]="requestForm.task_type">
+                <option value="INDIVIDUAL">Individual</option>
+                <option value="TEAM">Team</option>
+                <option value="DEPARTMENT">Department</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label x-small fw-semibold mb-1">Frequency</label>
+              <select class="form-select form-select-sm" [(ngModel)]="requestForm.frequency">
+                <option value="ONE_TIME">One-Time</option>
+                <option value="DAILY">Daily</option>
+                <option value="WEEKLY">Weekly</option>
+                <option value="MONTHLY">Monthly</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label x-small fw-semibold mb-1">Priority</label>
+              <select class="form-select form-select-sm" [(ngModel)]="requestForm.priority">
+                <option value="LOW">Low</option>
+                <option value="MEDIUM">Medium</option>
+                <option value="HIGH">High</option>
+                <option value="URGENT">Urgent</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label x-small fw-semibold mb-1">Start Date</label>
+              <input type="date" class="form-control form-control-sm" [(ngModel)]="requestForm.start_date" />
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label x-small fw-semibold mb-1">Due Date *</label>
+              <input type="date" class="form-control form-control-sm" [(ngModel)]="requestForm.required_date" />
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label x-small fw-semibold mb-1">Due Time</label>
+              <input type="time" class="form-control form-control-sm" [(ngModel)]="requestForm.due_time" />
+            </div>
+
+            <div class="col-6 col-md-2">
+              <label class="form-label x-small fw-semibold mb-1">Est. Hours</label>
+              <input type="number" step="0.5" min="0" class="form-control form-control-sm" [(ngModel)]="requestForm.estimated_hours" />
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label x-small fw-semibold mb-1">Target Count</label>
+              <input type="number" min="1" class="form-control form-control-sm" [(ngModel)]="requestForm.target_count" placeholder="Optional" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label x-small fw-semibold mb-1">Supporting Attachment</label>
+              <input type="file" class="form-control form-control-sm" (change)="onRequestFileChange($event)" />
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+              <div class="small text-muted mb-1">
+                <i class="bi bi-shield-check text-success me-1"></i>Review approval on completion is <strong>mandatory</strong>.
+              </div>
+            </div>
+
+            @if (requestForm.frequency !== 'ONE_TIME') {
+              <div class="col-12">
+                <div class="p-2 rounded bg-light border row g-2 align-items-center">
+                  @if (requestForm.frequency === 'DAILY') {
+                    <div class="col-md-3">
+                      <label class="form-label x-small fw-semibold mb-1">Every N Days</label>
+                      <input type="number" min="1" class="form-control form-control-sm" [(ngModel)]="requestForm.interval_days" />
+                    </div>
+                  }
+                  @if (requestForm.frequency === 'WEEKLY') {
+                    <div class="col-md-6">
+                      <label class="form-label x-small fw-semibold mb-1 d-block">Repeat On Weekdays</label>
+                      <div class="d-flex flex-wrap gap-1">
+                        @for (wd of weekdayOptions; track wd.id) {
+                          <button
+                            type="button"
+                            class="btn btn-xs"
+                            [class.btn-primary]="requestForm.weekdays.includes(wd.id)"
+                            [class.btn-outline-secondary]="!requestForm.weekdays.includes(wd.id)"
+                            (click)="toggleRequestWeekday(wd.id)"
+                          >{{ wd.label }}</button>
+                        }
+                      </div>
+                    </div>
+                  }
+                  @if (requestForm.frequency === 'MONTHLY') {
+                    <div class="col-md-3">
+                      <label class="form-label x-small fw-semibold mb-1">Monthly Rule</label>
+                      <select class="form-select form-select-sm" [(ngModel)]="requestForm.monthly_mode">
+                        <option value="SPECIFIC_DATE">Specific Date(s)</option>
+                        <option value="FIRST_DAY">First Day</option>
+                        <option value="LAST_DAY">Last Day</option>
+                      </select>
+                    </div>
+                    @if (requestForm.monthly_mode === 'SPECIFIC_DATE') {
+                      <div class="col-md-5">
+                        <label class="form-label x-small fw-semibold mb-1 d-block">Select Day(s)</label>
+                        <div class="d-flex flex-wrap gap-1">
+                          @for (md of monthDayOptions; track md) {
+                            <button
+                              type="button"
+                              class="btn btn-xs px-1 py-0"
+                              [class.btn-primary]="requestForm.monthly_days.includes(md)"
+                              [class.btn-outline-secondary]="!requestForm.monthly_days.includes(md)"
+                              (click)="toggleRequestMonthDay(md)"
+                            >{{ md }}</button>
+                          }
+                        </div>
+                      </div>
+                    }
+                  }
+                  <div class="col-6 col-md-2">
+                    <label class="form-label x-small fw-semibold mb-1">Recurrence Start</label>
+                    <input type="date" class="form-control form-control-sm" [(ngModel)]="requestForm.recurrence_start_date" />
+                  </div>
+                  <div class="col-6 col-md-2">
+                    <label class="form-label x-small fw-semibold mb-1">Recurrence End</label>
+                    <input type="date" class="form-control form-control-sm" [(ngModel)]="requestForm.recurrence_end_date" />
+                  </div>
+                </div>
+              </div>
+            }
+
+            <div class="col-md-9">
+              <input type="text" class="form-control form-control-sm" [(ngModel)]="requestForm.comments" placeholder="Additional remarks / justification (optional)..." />
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+              <button type="button" class="btn btn-outline-secondary btn-sm flex-grow-1" (click)="resetRequestForm()">Clear</button>
+              <button type="button" class="btn btn-primary btn-sm flex-grow-1" (click)="submitTaskRequest()">Submit Request</button>
+            </div>
           </div>
         </div>
-      </div>
-    }
+      }
+    </div>
 
-    <div class="card-panel">
-      <h6 class="fw-bold mb-2">Department Task Requests ({{ requests.length }})</h6>
-      <div class="table-responsive">
+    <div class="card-panel compact-panel">
+      <div class="table-responsive compact-table-scroll">
         <table class="table table-sm align-middle mb-0 task-table-clean">
-          <thead>
+          <thead class="sticky-top bg-white">
             <tr>
               <th>Code</th>
-              <th>Title</th>
-              <th>From → To</th>
-              <th>Required Date</th>
+              <th>Task &amp; Details</th>
+              <th>Schedule</th>
+              <th>Meta</th>
               <th>Status</th>
-              <th>Assigned / Linked Task</th>
-              @if (canManage) { <th>Approval Action</th> }
+              <th>Requester / Linked</th>
+              @if (canManage) { <th>Approval</th> }
             </tr>
           </thead>
           <tbody>
             @for (r of requests; track r.id) {
               <tr>
-                <td class="small fw-semibold">{{ r.request_code }}</td>
-                <td>
+                <td class="small fw-semibold text-nowrap">{{ r.request_code }}</td>
+                <td style="max-width: 280px;">
                   <div class="fw-semibold">{{ r.title }}</div>
-                  <small class="text-muted">{{ r.description }}</small>
+                  <small class="text-muted d-block text-truncate">{{ r.description || r.instructions || '—' }}</small>
+                  @if (r.project_name) { <span class="badge bg-light text-dark border x-small">{{ r.project_name }}</span> }
                 </td>
-                <td class="small">{{ r.requesting_department || '—' }} → {{ r.requested_department || '—' }}</td>
-                <td class="small">{{ r.required_date }}</td>
+                <td class="small text-nowrap">
+                  <div>{{ r.start_date || r.requested_date }} → {{ r.required_date }}</div>
+                  <small class="text-muted">{{ r.frequency }} &bull; {{ r.task_type }}</small>
+                </td>
+                <td class="small text-nowrap">
+                  <span class="badge-pill" [ngClass]="priorityBadgeClass(r.priority)">{{ r.priority }}</span>
+                  <div class="x-small text-muted">{{ r.estimated_hours ? r.estimated_hours + 'h' : '—' }}{{ r.target_count ? ' • Target ' + r.target_count : '' }}</div>
+                </td>
                 <td><span class="badge-pill" [ngClass]="statusBadgeClass(r.approval_status)">{{ r.approval_status }}</span></td>
                 <td class="small">
-                  {{ r.assigned_employee_detail?.name || 'Unassigned' }}
-                  @if (r.linked_task_code) { <span class="badge-pill badge-purple ms-1">{{ r.linked_task_code }}</span> }
+                  <div>{{ r.requested_by_detail?.name || 'Employee' }}</div>
+                  @if (r.linked_task_code) { <span class="badge-pill badge-purple">{{ r.linked_task_code }}</span> }
                 </td>
                 @if (canManage) {
-                  <td>
+                  <td class="text-nowrap">
                     @if (r.approval_status === 'PENDING') {
-                      <div class="d-flex gap-1 align-items-center">
-                        <select class="form-select form-select-sm" style="width: 140px;" [(ngModel)]="requestAssignMap[r.id]">
-                          <option value="">Assign Emp...</option>
-                          @for (e of employees; track e.id) { <option [value]="e.id">{{ e.name }}</option> }
-                        </select>
+                      <div class="d-inline-flex gap-1">
                         <button type="button" class="btn btn-xs btn-success" (click)="processTaskRequest(r, 'APPROVE')">Approve</button>
                         <button type="button" class="btn btn-xs btn-danger" (click)="processTaskRequest(r, 'REJECT')">Reject</button>
                       </div>
@@ -1211,10 +1334,10 @@
       </div>
     </div>
 
-    @if (canViewAll && pendingApprovals.length > 0) {
-      <div class="card-panel mt-3">
-        <h6 class="fw-bold mb-2">Pending Deadline Extension Requests ({{ pendingApprovals.length }})</h6>
-        <div class="table-responsive">
+    @if ((canManage || canViewAll) && pendingApprovals.length > 0) {
+      <div class="card-panel compact-panel mt-2">
+        <h6 class="fw-bold mb-2 small">Pending Deadline Extension Requests ({{ pendingApprovals.length }})</h6>
+        <div class="table-responsive compact-scroll-box">
           <table class="table table-sm align-middle mb-0 task-table-clean">
             <thead>
               <tr><th>Requested By</th><th>Requested Due Date</th><th>Remarks</th>@if (canManage) { <th>Actions</th> }</tr>
@@ -1590,6 +1713,10 @@
           <div class="col-md-4">
             <label class="form-label small fw-semibold">Due Date</label>
             <input type="date" class="form-control form-control-sm" [(ngModel)]="editTaskForm.due_date" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Due Time <small class="text-muted fw-normal">(Optional)</small></label>
+            <input type="time" class="form-control form-control-sm" [(ngModel)]="editTaskForm.due_time" />
           </div>
           <div class="col-md-4">
             <label class="form-label small fw-semibold">Estimated Hours</label>

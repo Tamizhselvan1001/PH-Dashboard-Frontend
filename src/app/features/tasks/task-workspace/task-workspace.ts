@@ -154,6 +154,7 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
     department: string;
     project: string;
     due_date: string;
+    due_time: string;
     estimated_hours: number;
     is_active: boolean;
     assigned_by: string;
@@ -169,6 +170,7 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
     department: '',
     project: '',
     due_date: '',
+    due_time: '',
     estimated_hours: 1,
     is_active: true,
     assigned_by: '',
@@ -179,14 +181,36 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
   extensionRemarks = '';
   submissionFile: File | null = null;
 
-  // Task Request Form + Approval
+  // Dashboard compact UI toggles
+  showDeptPanel = true;
+  showOverduePanel = true;
+  showActiveOverview = true;
+  showRequestForm = false;
+  requestFile: File | null = null;
+
+  // Task Request Form (Full task-allotment details; strictly self-only)
   requestForm: any = {
     title: '',
     description: '',
+    instructions: '',
+    project: '',
+    task_type: 'INDIVIDUAL',
+    frequency: 'ONE_TIME',
+    priority: 'MEDIUM',
     requesting_department: '',
     requested_department: '',
-    priority: 'MEDIUM',
+    start_date: this.todayStr(),
     required_date: this.todayStr(),
+    due_time: '18:00',
+    estimated_hours: 1,
+    target_count: null,
+    requires_approval: true,
+    interval_days: 1,
+    weekdays: [0],
+    monthly_mode: 'SPECIFIC_DATE',
+    monthly_days: [1],
+    recurrence_start_date: this.todayStr(),
+    recurrence_end_date: '',
     comments: '',
   };
   requestAssignMap: Record<number, number | string> = {};
@@ -239,14 +263,16 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
         }
       }
       const normalized = roleTokens.map((x) => x.trim().toLowerCase().replace(/_/g, ' '));
+      const isStrictAdminOrMgmt =
+        Boolean(user?.is_superuser) ||
+        normalized.some((x) => ['admin', 'management'].includes(x));
       this.canManage =
-        Boolean(user?.is_superuser || user?.is_staff) ||
-        normalized.some((x) => ['admin', 'management', 'manager', 'team lead'].includes(x));
+        isStrictAdminOrMgmt || normalized.some((x) => ['manager', 'team lead'].includes(x));
       this.canEditTasks =
-        Boolean(user?.is_superuser || user?.is_staff) ||
-        normalized.some((x) => ['admin', 'management', 'manager', 'hr'].includes(x));
+        isStrictAdminOrMgmt || normalized.some((x) => ['manager', 'hr'].includes(x));
       const isFinance = normalized.includes('finance');
-      this.canViewAll = this.canManage || isFinance;
+      // STRICT: Only Management and Admin (or superuser) can see all tasks org-wide
+      this.canViewAll = isStrictAdminOrMgmt;
       this.isReadOnly = isFinance && !this.canManage;
     } catch {
       this.canManage = false;
@@ -528,11 +554,11 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
     if (tab === 'dashboard' || tab === 'reports') {
       this.loadDashboardReport();
       if (tab === 'dashboard') {
-        this.loadInstances(this.canManage ? 'all' : 'my');
+        this.loadInstances(this.canViewAll ? 'all' : 'my');
       }
     } else if (tab === 'all') {
-      this.loadInstances('all');
-      if (this.canManage) {
+      this.loadInstances(this.canViewAll ? 'all' : 'team');
+      if (this.canViewAll) {
         this.loadTemplates();
       } else {
         this.templates = [];
@@ -1036,21 +1062,99 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
     });
   }
 
+  onRequestFileChange(event: any): void {
+    this.requestFile = event?.target?.files?.[0] || null;
+  }
+
+  toggleRequestWeekday(dayId: number): void {
+    const arr: number[] = Array.isArray(this.requestForm.weekdays) ? [...this.requestForm.weekdays] : [];
+    const idx = arr.indexOf(dayId);
+    if (idx >= 0) arr.splice(idx, 1);
+    else arr.push(dayId);
+    this.requestForm.weekdays = arr.sort((a, b) => a - b);
+  }
+
+  toggleRequestMonthDay(day: number): void {
+    const arr: number[] = Array.isArray(this.requestForm.monthly_days) ? [...this.requestForm.monthly_days] : [];
+    const idx = arr.indexOf(day);
+    if (idx >= 0) arr.splice(idx, 1);
+    else arr.push(day);
+    this.requestForm.monthly_days = arr.sort((a, b) => a - b);
+  }
+
+  resetRequestForm(): void {
+    this.requestForm = {
+      title: '',
+      description: '',
+      instructions: '',
+      project: '',
+      task_type: 'INDIVIDUAL',
+      frequency: 'ONE_TIME',
+      priority: 'MEDIUM',
+      requesting_department: this.currentEmployeeDepartment || '',
+      requested_department: this.currentEmployeeDepartment || '',
+      start_date: this.todayStr(),
+      required_date: this.todayStr(),
+      due_time: '18:00',
+      estimated_hours: 1,
+      target_count: null,
+      requires_approval: true,
+      interval_days: 1,
+      weekdays: [0],
+      monthly_mode: 'SPECIFIC_DATE',
+      monthly_days: [1],
+      recurrence_start_date: this.todayStr(),
+      recurrence_end_date: '',
+      comments: '',
+    };
+    this.requestFile = null;
+  }
+
   submitTaskRequest(): void {
-    if (this.isReadOnly) return;
     this.clearMessages();
     if (!this.requestForm.title?.trim()) {
       this.bannerError = 'Request title is required.';
       return;
     }
-    this.taskService.createRequest(this.requestForm).subscribe({
+    const fd = new FormData();
+    fd.append('title', this.requestForm.title.trim());
+    fd.append('description', this.requestForm.description || '');
+    fd.append('instructions', this.requestForm.instructions || '');
+    if (this.requestForm.project) fd.append('project', String(this.requestForm.project));
+    fd.append('task_type', this.requestForm.task_type || 'INDIVIDUAL');
+    fd.append('frequency', this.requestForm.frequency || 'ONE_TIME');
+    fd.append('priority', this.requestForm.priority || 'MEDIUM');
+    fd.append('requested_department', this.requestForm.requested_department || this.currentEmployeeDepartment || '');
+    fd.append('start_date', this.requestForm.start_date || this.todayStr());
+    fd.append('required_date', this.requestForm.required_date || this.requestForm.start_date || this.todayStr());
+    if (this.requestForm.due_time) fd.append('due_time', this.requestForm.due_time);
+    if (this.requestForm.estimated_hours !== null && this.requestForm.estimated_hours !== '') {
+      fd.append('estimated_hours', String(this.requestForm.estimated_hours));
+    }
+    if (this.requestForm.target_count !== null && this.requestForm.target_count !== '') {
+      fd.append('target_count', String(this.requestForm.target_count));
+    }
+    fd.append('requires_approval', 'true');
+    if (this.requestForm.frequency !== 'ONE_TIME') {
+      fd.append('interval_days', String(this.requestForm.interval_days || 1));
+      fd.append('weekdays', JSON.stringify(this.requestForm.weekdays || []));
+      fd.append('monthly_mode', this.requestForm.monthly_mode || 'SPECIFIC_DATE');
+      fd.append('monthly_days', JSON.stringify(this.requestForm.monthly_days || []));
+      fd.append('recurrence_start_date', this.requestForm.recurrence_start_date || this.requestForm.start_date || this.todayStr());
+      if (this.requestForm.recurrence_end_date) {
+        fd.append('recurrence_end_date', this.requestForm.recurrence_end_date);
+      }
+    }
+    if (this.requestForm.comments) fd.append('comments', this.requestForm.comments);
+    if (this.requestFile) fd.append('attachment', this.requestFile);
+
+    this.taskService.createRequest(fd).subscribe({
       next: (res) => {
-        this.bannerMessage = `Task Request ${res.request_code} submitted.`;
-        this.requestForm.title = '';
-        this.requestForm.description = '';
-        this.requestForm.comments = '';
-        this.requestForm.requesting_department = this.currentEmployeeDepartment || '';
+        this.bannerMessage = `Self Task Request ${res.request_code} submitted for approval.`;
+        this.resetRequestForm();
+        this.showRequestForm = false;
         this.loadRequests();
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.bannerError = err?.error?.detail || 'Failed to submit request.';
@@ -1060,13 +1164,13 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
   }
 
   processTaskRequest(req: any, action: 'APPROVE' | 'REJECT'): void {
-    const assigned_employee = this.requestAssignMap[req.id] || null;
     this.taskService
-      .processRequest(req.id, { action, assigned_employee })
+      .processRequest(req.id, { action })
       .subscribe({
         next: () => {
-          this.bannerMessage = `Request ${req.request_code} ${action === 'APPROVE' ? 'approved' : 'rejected'}.`;
+          this.bannerMessage = `Request ${req.request_code} ${action === 'APPROVE' ? 'approved and assigned to requester' : 'rejected'}.`;
           this.loadRequests();
+          this.cdr.detectChanges();
         },
         error: (err) => {
           this.bannerError = err?.error?.detail || 'Failed to process request.';
@@ -1093,6 +1197,7 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
       department: isInstance ? item.department_name || '' : item.department || '',
       project: item.project ? String(item.project) : '',
       due_date: item.due_date || '',
+      due_time: (item.due_time || item.end_time || '').toString().slice(0, 5),
       estimated_hours: Number(item.estimated_hours || 1),
       is_active: item.is_active !== undefined ? Boolean(item.is_active) : true,
       assigned_by: item.assigned_by ? String(item.assigned_by) : '',
@@ -1113,6 +1218,9 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
           this.editTaskForm.project = detail?.project ? String(detail.project) : '';
           if (!this.editTaskForm.due_date && detail?.due_date) {
             this.editTaskForm.due_date = detail.due_date;
+          }
+          if (!this.editTaskForm.due_time && (detail?.end_time || detail?.recurrence?.due_time)) {
+            this.editTaskForm.due_time = String(detail.end_time || detail.recurrence.due_time).slice(0, 5);
           }
           this.editTaskForm.estimated_hours = Number(detail?.estimated_hours ?? this.editTaskForm.estimated_hours);
           this.editTaskForm.is_active = detail?.is_active !== undefined ? Boolean(detail.is_active) : true;
@@ -1161,6 +1269,7 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
       instructions: this.editTaskForm.instructions,
       priority: this.editTaskForm.priority,
       department: this.editTaskForm.department,
+      due_time: this.editTaskForm.due_time || '',
       project: this.editTaskForm.project || null,
       due_date: this.editTaskForm.due_date || null,
       estimated_hours: this.editTaskForm.estimated_hours,
