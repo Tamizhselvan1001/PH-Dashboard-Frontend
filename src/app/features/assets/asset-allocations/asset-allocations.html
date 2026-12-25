@@ -80,7 +80,12 @@
                 <td>{{ r.urgency }}</td>
                 <td><span class="badge bg-info-subtle text-dark">{{ r.status }}</span></td>
                 <td class="text-end">
-                  @if (r.status === 'APPROVED') {
+                  @if (r.status === 'PENDING' && canApproveRequests) {
+                    <div class="d-inline-flex gap-1">
+                      <button type="button" class="btn btn-xs btn-success" [disabled]="saving" (click)="reviewRequest(r, 'approve')">Approve</button>
+                      <button type="button" class="btn btn-xs btn-outline-danger" [disabled]="saving" (click)="reviewRequest(r, 'reject')">Reject</button>
+                    </div>
+                  } @else if (r.status === 'APPROVED' && canOperateAssets) {
                     <button type="button" class="btn btn-xs btn-primary" (click)="openAllocate(r)">Allocate Asset</button>
                   } @else { <span class="text-muted">—</span> }
                 </td>

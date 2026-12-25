@@ -699,11 +699,11 @@
             <button type="button" class="btn btn-link btn-sm p-0" (click)="navigate.emit('/dashboard/tasks')">Open</button>
           </div>
           <div class="d-flex flex-column gap-2 small">
-            <div class="compact-list-row"><span>Overdue Instances</span><strong class="text-danger">{{ ops.tasks?.overdue ?? 0 }}</strong></div>
-            <div class="compact-list-row"><span>Due Today</span><strong>{{ ops.tasks?.due_today ?? 0 }}</strong></div>
-            <div class="compact-list-row"><span>In Progress</span><strong>{{ ops.tasks?.in_progress ?? 0 }}</strong></div>
-            <div class="compact-list-row"><span>Submitted for Review</span><strong class="text-warning">{{ ops.tasks?.submitted_for_review ?? 0 }}</strong></div>
-            <div class="compact-list-row"><span>Completed Today</span><strong class="text-success">{{ ops.tasks?.completed_today ?? 0 }}</strong></div>
+            <div class="compact-list-row" (click)="navigate.emit('/dashboard/tasks?tab=all&overdue_only=true')"><span>Overdue Instances</span><strong class="text-danger">{{ ops.tasks?.overdue ?? 0 }}</strong></div>
+            <div class="compact-list-row" (click)="navigate.emit('/dashboard/tasks?tab=all')"><span>Due Today</span><strong>{{ ops.tasks?.due_today ?? 0 }}</strong></div>
+            <div class="compact-list-row" (click)="navigate.emit('/dashboard/tasks?tab=all&status=IN_PROGRESS')"><span>In Progress</span><strong>{{ ops.tasks?.in_progress ?? 0 }}</strong></div>
+            <div class="compact-list-row" (click)="navigate.emit('/dashboard/tasks?tab=all&status=SUBMITTED_FOR_REVIEW')"><span>Submitted for Review</span><strong class="text-warning">{{ ops.tasks?.submitted_for_review ?? 0 }}</strong></div>
+            <div class="compact-list-row" (click)="navigate.emit('/dashboard/tasks?tab=all&status=COMPLETED')"><span>Completed Today</span><strong class="text-success">{{ ops.tasks?.completed_today ?? 0 }}</strong></div>
           </div>
         </div>
       </div>

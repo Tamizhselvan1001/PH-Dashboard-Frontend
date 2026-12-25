@@ -179,11 +179,11 @@ export class ManagementDashboardComponent {
       { label: 'LOP Reviews', count: a.pending_lop_reviews || 0, icon: 'bi-sliders2', tone: 'violet', route: '/dashboard/payroll/lop-approvals' },
       { label: 'Exit Final Calls', count: a.pending_exits_am || 0, icon: 'bi-door-open', tone: 'rose', route: '/dashboard/exit/approvals' },
       { label: 'Exit RM Reviews', count: a.pending_exits_rm || 0, icon: 'bi-person-dash', tone: 'amber', route: '/dashboard/exit/approvals' },
-      { label: 'Asset Requests', count: a.pending_asset_requests || 0, icon: 'bi-laptop', tone: 'cyan', route: '/dashboard/assets/allocations' },
+      { label: 'Asset Requests', count: a.pending_asset_requests || 0, icon: 'bi-laptop', tone: 'cyan', route: '/dashboard/assets/allocations?tab=requests' },
       { label: 'Asset Procurements', count: a.pending_asset_procurements || 0, icon: 'bi-cart-check', tone: 'indigo', route: '/dashboard/assets/inventory' },
       { label: 'Asset Disposals', count: a.pending_asset_disposals || 0, icon: 'bi-trash3', tone: 'rose', route: '/dashboard/assets/returns' },
-      { label: 'Task Approvals', count: a.pending_task_approvals || 0, icon: 'bi-check2-square', tone: 'emerald', route: '/dashboard/tasks' },
-      { label: 'Task Requests', count: a.pending_task_requests || 0, icon: 'bi-inboxes', tone: 'cyan', route: '/dashboard/tasks' },
+      { label: 'Task Approvals', count: a.pending_task_approvals || 0, icon: 'bi-check2-square', tone: 'emerald', route: '/dashboard/tasks?tab=all&status=SUBMITTED_FOR_REVIEW' },
+      { label: 'Task Requests', count: a.pending_task_requests || 0, icon: 'bi-inboxes', tone: 'cyan', route: '/dashboard/tasks?tab=requests' },
       { label: 'Letter Acks Pending', count: a.pending_letter_acks || 0, icon: 'bi-envelope-paper', tone: 'slate', route: '/dashboard/letters/manage' },
     ];
   }

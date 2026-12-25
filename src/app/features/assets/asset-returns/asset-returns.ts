@@ -1,7 +1,8 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { forkJoin } from 'rxjs';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { AssetService } from '../../../services/asset.service';
 
 @Component({
@@ -42,8 +43,10 @@ export class AssetReturnsComponent implements OnInit {
 
   loadAll(): void {
     forkJoin({
-      returns: this.assetService.getReturns(),
-      inventory: this.assetService.getInventory({ status: 'ALLOCATED' }),
+      returns: this.assetService.getReturns().pipe(catchError(() => of([]))),
+      inventory: this.assetService
+        .getInventory({ status: 'ALLOCATED' })
+        .pipe(catchError(() => of({ data: [] }))),
     }).subscribe({
       next: ({ returns, inventory }) => {
         this.returns = returns || [];

@@ -1,7 +1,8 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { forkJoin } from 'rxjs';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { AssetService } from '../../../services/asset.service';
 import { EmployeeHrService } from '../../../services/employee-hr.service';
 
@@ -42,10 +43,12 @@ export class AssetTransfersComponent implements OnInit {
 
   loadAll(): void {
     forkJoin({
-      transfers: this.assetService.getTransfers(),
-      inventory: this.assetService.getInventory(),
-      employees: this.hrService.getEmployees({ is_active: 'true' }),
-      locations: this.assetService.getLocations(true),
+      transfers: this.assetService.getTransfers().pipe(catchError(() => of([]))),
+      inventory: this.assetService.getInventory().pipe(catchError(() => of({ data: [] }))),
+      employees: this.hrService
+        .getEmployees({ is_active: 'true' })
+        .pipe(catchError(() => of({ data: [] }))),
+      locations: this.assetService.getLocations(true).pipe(catchError(() => of([]))),
     }).subscribe({
       next: ({ transfers, inventory, employees, locations }) => {
         this.transfers = transfers || [];

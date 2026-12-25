@@ -1,9 +1,13 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { forkJoin } from 'rxjs';
+import { ActivatedRoute } from '@angular/router';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { AssetService } from '../../../services/asset.service';
 import { EmployeeHrService } from '../../../services/employee-hr.service';
+import { AuthService } from '../../../services/auth.service';
+import { ToastService } from '../../../services/toast.service';
 
 @Component({
   selector: 'app-asset-allocations',
@@ -21,6 +25,8 @@ export class AssetAllocationsComponent implements OnInit {
   saving = false;
   showModal = false;
   handoverFile: File | null = null;
+  canApproveRequests = false;
+  canOperateAssets = false;
 
   form: any = {
     asset: '',
@@ -36,25 +42,55 @@ export class AssetAllocationsComponent implements OnInit {
   constructor(
     private assetService: AssetService,
     private hrService: EmployeeHrService,
+    private authService: AuthService,
+    private toast: ToastService,
+    private route: ActivatedRoute,
     private cdr: ChangeDetectorRef
-  ) {}
+  ) {
+    this.canApproveRequests = this.authService.hasRole(['Admin', 'Management']);
+    this.canOperateAssets = this.authService.hasRole(['Asset Manager']);
+  }
 
   ngOnInit(): void {
+    const requestedTab = this.route.snapshot.queryParamMap.get('tab');
+    if (requestedTab === 'requests') {
+      this.activeTab = 'requests';
+    }
     this.loadAll();
   }
 
   loadAll(): void {
     forkJoin({
-      allocations: this.assetService.getAllocations(),
-      requests: this.assetService.getRequests(),
-      inventory: this.assetService.getInventory({ status: 'AVAILABLE' }),
-      employees: this.hrService.getEmployees({ is_active: 'true' }),
+      allocations: this.assetService.getAllocations().pipe(catchError(() => of([]))),
+      requests: this.assetService.getRequests().pipe(catchError(() => of([]))),
+      inventory: this.assetService
+        .getInventory({ status: 'AVAILABLE' })
+        .pipe(catchError(() => of({ data: [] }))),
+      employees: this.hrService
+        .getEmployees({ is_active: 'true' })
+        .pipe(catchError(() => of({ data: [] }))),
     }).subscribe({
       next: ({ allocations, requests, inventory, employees }) => {
         this.allocations = allocations || [];
         this.requests = requests || [];
         this.availableAssets = inventory?.data || [];
         this.employees = employees?.data || employees || [];
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  reviewRequest(req: any, action: 'approve' | 'reject'): void {
+    this.saving = true;
+    this.assetService.approveRejectRequest(req.id, action).subscribe({
+      next: () => {
+        this.saving = false;
+        this.toast.success(`Asset request ${action === 'approve' ? 'approved' : 'rejected'}.`);
+        this.loadAll();
+      },
+      error: (err) => {
+        this.saving = false;
+        this.toast.error(err?.error?.detail || `Failed to ${action} request.`);
         this.cdr.detectChanges();
       },
     });
@@ -100,7 +136,11 @@ export class AssetAllocationsComponent implements OnInit {
         this.showModal = false;
         this.loadAll();
       },
-      error: () => { this.saving = false; this.cdr.detectChanges(); },
+      error: (err) => {
+        this.saving = false;
+        this.toast.error(err?.error?.detail || 'Failed to allocate asset.');
+        this.cdr.detectChanges();
+      },
     });
   }
 }

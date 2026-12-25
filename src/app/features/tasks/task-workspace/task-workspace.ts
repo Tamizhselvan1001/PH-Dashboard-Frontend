@@ -1,6 +1,7 @@
 import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { forkJoin, Observable, of, Subscription } from 'rxjs';
 import { TaskService } from '../../../services/task.service';
 
@@ -215,7 +216,11 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
     'CANCELLED',
   ];
 
-  constructor(private taskService: TaskService, private cdr: ChangeDetectorRef) {
+  constructor(
+    private taskService: TaskService,
+    private cdr: ChangeDetectorRef,
+    private route: ActivatedRoute
+  ) {
     try {
       const user = JSON.parse(localStorage.getItem('user') || '{}');
       this.currentEmpId = user?.emp_id || localStorage.getItem('emp_id') || '';
@@ -255,7 +260,39 @@ export class TaskWorkspaceComponent implements OnInit, OnDestroy {
     this.loadReferenceData();
     this.loadPendingApprovals();
     this.loadDashboardReport();
-    this.switchTab(this.canViewAll ? 'dashboard' : 'my');
+
+    const qp = this.route.snapshot.queryParamMap;
+    const requestedTab = qp.get('tab') as TaskTab | null;
+    const requestedStatus = qp.get('status');
+    const requestedOverdue = qp.get('overdue_only');
+
+    if (requestedStatus && this.statusOptions.includes(requestedStatus)) {
+      this.filterStatus = requestedStatus;
+    }
+    if (requestedOverdue === 'true' || requestedOverdue === '1') {
+      this.filterOverdueOnly = true;
+    }
+
+    const allowedTabs: TaskTab[] = [
+      'dashboard',
+      'create',
+      'all',
+      'my',
+      'team',
+      'daily',
+      'weekly',
+      'monthly',
+      'requests',
+      'reports',
+      'settings',
+    ];
+    if (requestedTab && allowedTabs.includes(requestedTab)) {
+      this.switchTab(requestedTab);
+    } else if (this.filterStatus || this.filterOverdueOnly) {
+      this.switchTab(this.canViewAll ? 'all' : 'my');
+    } else {
+      this.switchTab(this.canViewAll ? 'dashboard' : 'my');
+    }
   }
 
   loadPendingApprovals(): void {

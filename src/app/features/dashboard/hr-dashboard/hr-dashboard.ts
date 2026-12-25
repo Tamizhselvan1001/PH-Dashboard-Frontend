@@ -321,7 +321,7 @@ export class HrDashboardComponent implements OnInit, OnDestroy {
   }
 
   navigateTo(path: string): void {
-    this.router.navigate([path]);
+    this.router.navigateByUrl(path);
   }
 
   private clearMessages(): void {
